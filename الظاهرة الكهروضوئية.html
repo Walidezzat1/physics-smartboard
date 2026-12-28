@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+
+<style id="mobile-canvas-touch-fix">
+    canvas {
+        touch-action: none !important; /* منع اهتزاز وتمرير الصفحة أثناء التفاعل واللمس */
+        user-select: none !important;
+        -webkit-user-select: none !important;
+    }
+</style>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة الظاهرة الكهروضوئية - أ. وليد عزت</title>
+    <!-- استدعاء مكتبة Tailwind CSS للتنسيق -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- خطوط عربية -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', sans-serif; }
+    </style>
+<script>if(self!==top)document.documentElement.classList.add("in-board")</script><style>.in-board .sim-back,.in-board .home-back-btn{display:none!important}</style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 p-4 md:p-8">
+
+<style id="home-back-btn-styles">
+    .home-back-btn {
+        position: fixed !important;
+        top: 16px !important;
+        left: 16px !important;
+        z-index: 999999 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+        padding: 10px 18px !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3), 0 8px 10px -6px rgba(0,0,0,0.3) !important;
+        border: 1px solid #475569 !important;
+        font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        text-decoration: none !important;
+        line-height: 1.2 !important;
+        height: auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        max-width: none !important;
+        max-height: none !important;
+        transform: none !important;
+        scale: none !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+        letter-spacing: normal !important;
+        word-spacing: normal !important;
+        text-transform: none !important;
+        transition: all 0.2s ease !important;
+    }
+    .home-back-btn:hover {
+        background-color: #2563eb !important;
+        border-color: #60a5fa !important;
+        color: #ffffff !important;
+        text-decoration: none !important;
+    }
+    .home-back-icon {
+        width: 18px !important;
+        height: 18px !important;
+        min-width: 18px !important;
+        min-height: 18px !important;
+        max-width: 18px !important;
+        max-height: 18px !important;
+        stroke: #ffffff !important;
+        fill: none !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        float: none !important;
+        transition: none !important;
+        transform: none !important;
+        scale: none !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+    }
+    .home-back-text {
+        color: #ffffff !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        transform: none !important;
+        scale: none !important;
+        display: inline !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+    }
+</style>
+
+    <!-- زر العودة للرئيسية -->
+    <a href="المنصة.html" class="home-back-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" class="home-back-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="home-back-text">الرئيسية</span>
+    </a>
+
+
+    
+
+
+    <!-- الترويسة -->
+    <header class="mb-8 text-center">
+        <h1 class="text-3xl md:text-4xl font-bold text-slate-900 mb-2">
+            مختبر الفيزياء الحديثة: الظاهرة الكهروضوئية
+        </h1>
+        <p class="text-slate-600 text-lg">
+            محاكاة تفاعلية لدراسة العلاقة بين تيار التشبع، جهد القطع، شدة الإضاءة، وتردد الضوء
+        </p>
+    </header>
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- العمود الأيمن: لوحة التحكم والشرح -->
+        <div class="lg:col-span-1 space-y-6">
+            
+            <!-- بطاقة التحكم -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-xl font-bold text-slate-800 mb-6 flex items-center border-b pb-2">
+                    <span class="text-blue-600 ml-2">⚙️</span> لوحة التحكم
+                </h2>
+
+                <!-- متحكم شدة الإضاءة -->
+                <div class="mb-6">
+                    <label class="flex justify-between text-sm font-semibold mb-2">
+                        <span>شدة الإضاءة (Intensity)</span>
+                        <span id="intensityDisplay" class="text-blue-600 font-bold">60%</span>
+                    </label>
+                    <input type="range" id="intensitySlider" min="10" max="100" value="60"
+                        class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                    <p class="text-xs text-slate-500 mt-1">تؤثر على عدد الفوتونات (تيار التشبع).</p>
+                </div>
+
+                <!-- نمط ثبات الشدة -->
+                <div class="mb-6 bg-amber-50 p-3 rounded-xl border border-amber-100">
+                    <p class="text-sm font-bold text-amber-900 mb-2">عند تغيير التردد/الطول الموجي:</p>
+                    <div class="flex flex-col gap-2 text-sm text-amber-800">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="mode" value="n" id="modeN" checked class="accent-amber-600">
+                            <span>ثبات معدل الفوتونات (n) - <span class="text-xs opacity-80">التيار لا يتأثر</span></span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="mode" value="I" id="modeI" class="accent-amber-600">
+                            <span>ثبات الطاقة الكلية (I) - <span class="text-xs opacity-80">التيار يقل بزيادة التردد</span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- متحكم الطول الموجي -->
+                <div class="mb-6">
+                    <label class="flex justify-between text-sm font-semibold mb-2">
+                        <span>الطول الموجي (λ)</span>
+                        <span id="wavelengthDisplay" class="font-bold">450 nm</span>
+                    </label>
+                    <input type="range" id="wavelengthSlider" min="200" max="750" value="450"
+                        class="w-full h-2 rounded-lg appearance-none cursor-pointer"
+                        style="background: linear-gradient(to left, #000000 0%, #000000 30.9%, #8a2be2 36.4%, #0000ff 43.6%, #00ffff 52.7%, #00ff00 56.4%, #ffff00 69.1%, #ff0000 80.9%, #ff0000 100%);">
+                    <p class="text-xs text-slate-500 mt-1">يتحكم في طاقة الفوتون (تردد الضوء).</p>
+                </div>
+
+                <!-- متحكم التردد -->
+                <div class="mb-6">
+                    <label class="flex justify-between text-sm font-semibold mb-2">
+                        <span>التردد (f)</span>
+                        <span id="frequencyDisplay" class="font-bold">667 THz</span>
+                    </label>
+                    <input type="range" id="frequencySlider" min="400" max="1500" value="667"
+                        class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-slate-200">
+                    <p class="text-xs text-slate-500 mt-1">يتناسب عكسياً مع الطول الموجي وطردياً مع الطاقة.</p>
+                </div>
+
+                <!-- إضافة ترددات متعددة -->
+                <div class="mb-6 p-4 bg-indigo-50 border border-indigo-100 rounded-xl">
+                    <label class="block text-sm font-bold text-indigo-900 mb-2">
+                        إضافة عدة ترددات معاً للمقارنة (THz)
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="multiFreqInput" placeholder="مثال: 500, 600, 800"
+                            class="flex-1 p-2 border border-indigo-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" dir="ltr">
+                        <button id="addMultiFreqBtn"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                            إضافة للرسم
+                        </button>
+                    </div>
+                    <p class="text-xs text-indigo-700 mt-2">اكتب الترددات وافصل بينها بفاصلة لترسمها فوراً.</p>
+                </div>
+
+                <!-- قائمة مادة المهبط -->
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold mb-2">نوع مادة المهبط (Target Material)</label>
+                    <select id="materialSelect" class="w-full p-2 border border-slate-300 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <!-- سيتم تعبئتها بواسطة JS -->
+                    </select>
+                </div>
+
+                <!-- أزرار الحفظ -->
+                <div class="flex gap-2">
+                    <button id="saveCurveBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium transition-colors text-sm">
+                        حفظ المنحنى للمقارنة
+                    </button>
+                    <button id="clearCurvesBtn" class="hidden bg-red-100 hover:bg-red-200 text-red-700 px-4 py-2 rounded-lg font-medium transition-colors text-sm">
+                        مسح
+                    </button>
+                </div>
+
+                <!-- أزرار المقارنة السريعة -->
+                <div class="mt-4 pt-4 border-t border-slate-200">
+                    <p class="text-xs font-bold text-slate-500 mb-2 text-center">توليد منحنيات مقارنة تلقائياً:</p>
+                    <div class="flex flex-col gap-2">
+                        <div class="flex gap-2">
+                            <button id="compIntensityBtn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-lg font-medium transition-colors text-xs border border-slate-300">
+                                مقارنة شدة الإضاءة
+                            </button>
+                            <button id="compWavelengthBtn" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-lg font-medium transition-colors text-xs border border-slate-300">
+                                مقارنة الترددات (ثبات n)
+                            </button>
+                        </div>
+                        <button id="compEnergyBtn" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-800 py-2 rounded-lg font-medium transition-colors text-xs border border-amber-300">
+                            تأثير زيادة التردد (مع ثبات الطاقة الكلية I)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- بطاقة ملاحظات الأستاذ -->
+            <div class="bg-emerald-50 p-6 rounded-2xl border border-emerald-100 text-emerald-900">
+                <h3 class="font-bold mb-3 flex items-center">
+                    <span class="text-xl ml-2">👨‍🏫</span> تحليل الأستاذ:
+                </h3>
+                <div class="space-y-2 text-sm leading-relaxed" id="analysisContainer">
+                    <!-- سيتم تحديث المحتوى عبر JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- العمود الأيسر: الرسم البياني والمحاكاة المرئية -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+            
+            <!-- منطقة الرسم البياني -->
+            <div class="bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative">
+                <h3 class="text-lg font-bold text-center mb-4">منحنى التيار - الجهد (I-V Curve)</h3>
+                
+                <div class="w-full overflow-x-auto flex justify-center">
+                    <svg id="mainGraphSvg" width="600" height="400" class="bg-slate-50 rounded-lg border border-slate-100">
+                        <!-- سيتم رسم المنحنيات والمحاور هنا بواسطة JS -->
+                    </svg>
+                </div>
+                
+                <!-- مفتاح الرسم البياني للمنحنيات المحفوظة -->
+                <div id="curvesLegend" class="hidden mt-4 flex flex-wrap gap-3 text-xs border-t pt-4">
+                    <span class="font-bold ml-2">المنحنيات المحفوظة:</span>
+                    <div id="legendContainer" class="flex flex-wrap gap-3"></div>
+                </div>
+            </div>
+
+            <!-- تجارب مقترحة للطلاب -->
+            <div class="bg-blue-50 p-6 rounded-2xl border border-blue-100">
+                <h3 class="font-bold text-blue-900 mb-3 text-lg">🧪 تجارب مقترحة لإثبات القوانين:</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-blue-800">
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-blue-50">
+                        <strong class="block text-blue-600 mb-1">1. تأثير شدة الإضاءة:</strong>
+                        ثبت الطول الموجي والمادة، وغير (شدة الإضاءة). ستلاحظ تغير <span class="font-bold">تيار التشبع</span> فقط، بينما يظل <span class="font-bold">جهد القطع</span> ثابتاً.
+                    </div>
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-blue-50">
+                        <strong class="block text-blue-600 mb-1">2. تأثير تردد الضوء (اللون):</strong>
+                        ثبت الشدة والمادة، وغير (الطول الموجي). ستلاحظ تغير <span class="font-bold">جهد القطع</span>، بينما يظل <span class="font-bold">تيار التشبع</span> ثابتاً.
+                    </div>
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-blue-50 md:col-span-2">
+                        <strong class="block text-blue-600 mb-1">3. تأثير نوع المادة (دالة الشغل):</strong>
+                        ثبت جميع المؤشرات، وغير (مادة المهبط). ستلاحظ أن جهد القطع يتغير، وربما يتوقف الانبعاث تماماً إذا كانت دالة الشغل للمادة الجديدة أكبر من طاقة الفوتون!
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم المعادلات الفيزيائية -->
+            <div class="bg-indigo-50 p-6 rounded-2xl border border-indigo-100">
+                <h3 class="font-bold text-indigo-900 mb-4 text-lg flex items-center">
+                    <span class="text-xl ml-2">🧮</span> المعادلات الفيزيائية المرتبطة:
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-indigo-900" dir="ltr">
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-indigo-50 text-center flex flex-col justify-center">
+                        <span class="block text-xs text-indigo-400 mb-1 font-sans">Photon Energy (طاقة الفوتون)</span>
+                        <span class="font-mono font-bold text-lg">E = h · f = h · c / λ</span>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-indigo-50 text-center flex flex-col justify-center">
+                        <span class="block text-xs text-indigo-400 mb-1 font-sans">Einstein's Equation (معادلة أينشتاين)</span>
+                        <span class="font-mono font-bold text-lg">K<sub>max</sub> = E - Φ</span>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-indigo-50 text-center flex flex-col justify-center">
+                        <span class="block text-xs text-indigo-400 mb-1 font-sans">Stopping Potential (جهد القطع)</span>
+                        <span class="font-mono font-bold text-lg">V<sub>s</sub> = - K<sub>max</sub> / e</span>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-indigo-50 text-center flex flex-col justify-center">
+                        <span class="block text-xs text-indigo-400 mb-1 font-sans">Wave Equation (معادلة الموجة)</span>
+                        <span class="font-mono font-bold text-lg">c = λ · f</span>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-indigo-50 text-center flex flex-col justify-center md:col-span-2">
+                        <span class="block text-xs text-indigo-400 mb-1 font-sans">Light Intensity (شدة الضوء الكلية)</span>
+                        <span class="font-mono font-bold text-lg">I = n · E = n · h · f</span>
+                        <span class="block text-[10px] text-indigo-500 mt-1 font-sans" dir="rtl">(حيث n هو معدل سقوط الفوتونات والذي يمثله شريط الشدة في المحاكاة)</span>
+                    </div>
+                </div>
+                <div class="mt-4 text-xs text-indigo-800 bg-white/60 p-3 rounded-lg leading-relaxed">
+                    <strong class="block mb-2 border-b border-indigo-200 pb-1" dir="rtl">مفتاح الرموز:</strong>
+                    <ul class="grid grid-cols-2 md:grid-cols-3 gap-x-2 gap-y-3" dir="rtl">
+                        <li><strong class="text-indigo-600">h:</strong> ثابت بلانك</li>
+                        <li><strong class="text-indigo-600">c:</strong> سرعة الضوء</li>
+                        <li><strong class="text-indigo-600">λ:</strong> الطول الموجي</li>
+                        <li><strong class="text-indigo-600">f:</strong> التردد</li>
+                        <li><strong class="text-indigo-600">Φ:</strong> دالة الشغل للمادة</li>
+                        <li><strong class="text-indigo-600">K<sub>max</sub>:</strong> أقصى طاقة حركية</li>
+                        <li><strong class="text-indigo-600">e:</strong> شحنة الإلكترون</li>
+                        <li><strong class="text-indigo-600">V<sub>s</sub>:</strong> جهد القطع</li>
+                        <li><strong class="text-indigo-600">I:</strong> شدة الضوء</li>
+                        <li><strong class="text-indigo-600">n:</strong> معدل السقوط</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- قسم الشرح المتقدم -->
+            <div class="bg-amber-50 p-6 rounded-2xl border border-amber-200 shadow-sm">
+                <h3 class="font-bold text-amber-900 mb-4 text-lg flex items-center">
+                    <span class="text-xl ml-2">💡</span> مفاهيم متقدمة: ماذا يُقصد بـ "ثبات شدة الضوء"؟
+                </h3>
+                <div class="space-y-4 text-sm text-amber-900 leading-relaxed">
+                    <div class="bg-white/70 p-4 rounded-xl border border-amber-100">
+                        <strong class="text-amber-700 block mb-2 text-base">1. المعنى المدرسي الشائع (ثبات معدل الفوتونات <span class="font-serif">n</span>):</strong>
+                        يُستخدم مصطلح "الشدة" مجازاً ليعني <strong>(عدد الفوتونات الساقطة)</strong>. إذا ثبتنا الشدة وزدنا التردد، فإن عدد الإلكترونات المتحررة يظل ثابتاً، وبالتالي <span class="bg-amber-200 px-1 rounded font-bold">يظل تيار التشبع ثابتاً</span>.
+                    </div>
+                    <div class="bg-white/70 p-4 rounded-xl border border-amber-100">
+                        <strong class="text-amber-700 block mb-2 text-base">2. المعنى الأكاديمي الدقيق (ثبات الطاقة الكلية <span class="font-serif">I</span>):</strong>
+                        الشدة الحقيقية هي الطاقة الكلية <span class="font-serif">(I = n · h · f)</span>. للحفاظ على ثباتها مع زيادة التردد <span class="font-serif">(f)</span>، يجب أن <strong>يقل</strong> عدد الفوتونات <span class="font-serif">(n)</span>. وبنقصانها، <span class="bg-amber-200 px-1 rounded font-bold">يقل تيار التشبع</span>.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- تذييل الصفحة / حقوق الإعداد -->
+    <footer class="mt-12 text-center pb-4">
+        <div class="inline-block bg-white px-8 py-4 rounded-full shadow-sm border border-slate-200">
+            <p class="text-lg font-bold text-slate-800">
+                إعداد الموجه الفني للفيزياء: <span class="text-blue-700">أ/ وليد عزت</span>
+            </p>
+        </div>
+    </footer>
+
+    <!-- المنطق البرمجي JavaScript -->
+    <script>
+        // الثوابت والبيانات
+        const h_c = 1240;
+        const materials = [
+            { id: 1, name: 'سيزيوم (Cs)', phi: 2.10 },
+            { id: 2, name: 'بوتاسيوم (K)', phi: 2.29 },
+            { id: 3, name: 'صوديوم (Na)', phi: 2.36 },
+            { id: 4, name: 'كالسيوم (Ca)', phi: 2.90 },
+            { id: 5, name: 'ألومنيوم (Al)', phi: 4.08 },
+            { id: 6, name: 'زنك (Zn)', phi: 4.31 },
+            { id: 7, name: 'نحاس (Cu)', phi: 4.70 },
+            { id: 8, name: 'بلاتين (Pt)', phi: 6.35 }
+        ];
+        const colors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+
+        // الحالة (State)
+        let state = {
+            intensity: 60,
+            wavelength: 450,
+            material: materials[2], // Default: Sodium
+            savedCurves: [],
+            controlMode: 'n',
+            referenceI: 60 * (1240 / 450)
+        };
+
+        // المتغيرات الفيزيائية المحسوبة
+        let photonEnergy = 0;
+        let maxKineticEnergy = 0;
+        let vCut = null;
+        let frequencyTHz = 0;
+        let lightColor = '';
+
+        // عناصر DOM
+        const els = {
+            intensityDisplay: document.getElementById('intensityDisplay'),
+            intensitySlider: document.getElementById('intensitySlider'),
+            wavelengthDisplay: document.getElementById('wavelengthDisplay'),
+            wavelengthSlider: document.getElementById('wavelengthSlider'),
+            frequencyDisplay: document.getElementById('frequencyDisplay'),
+            frequencySlider: document.getElementById('frequencySlider'),
+            materialSelect: document.getElementById('materialSelect'),
+            modeRadios: document.getElementsByName('mode'),
+            analysisContainer: document.getElementById('analysisContainer'),
+            mainGraphSvg: document.getElementById('mainGraphSvg'),
+            curvesLegend: document.getElementById('curvesLegend'),
+            legendContainer: document.getElementById('legendContainer'),
+            clearCurvesBtn: document.getElementById('clearCurvesBtn'),
+            multiFreqInput: document.getElementById('multiFreqInput')
+        };
+
+        // التهيئة
+        function init() {
+            // تعبئة قائمة المواد
+            materials.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.textContent = `${m.name} (Φ = ${m.phi} eV)`;
+                if(m.id === state.material.id) opt.selected = true;
+                els.materialSelect.appendChild(opt);
+            });
+
+            // ربط الأحداث
+            els.intensitySlider.addEventListener('input', (e) => handleIntensityChange(Number(e.target.value)));
+            els.wavelengthSlider.addEventListener('input', (e) => handleWavelengthChange(Number(e.target.value)));
+            els.frequencySlider.addEventListener('input', (e) => handleFrequencyChange(Number(e.target.value)));
+            els.materialSelect.addEventListener('change', (e) => {
+                state.material = materials.find(m => m.id === Number(e.target.value));
+                updateAll();
+            });
+            els.modeRadios.forEach(r => r.addEventListener('change', (e) => handleControlModeToggle(e.target.value)));
+            
+            document.getElementById('saveCurveBtn').addEventListener('click', handleSaveCurve);
+            els.clearCurvesBtn.addEventListener('click', handleClearCurves);
+            document.getElementById('compIntensityBtn').addEventListener('click', handleCompareIntensities);
+            document.getElementById('compWavelengthBtn').addEventListener('click', handleCompareWavelengths);
+            document.getElementById('compEnergyBtn').addEventListener('click', handleCompareConstantEnergy);
+            document.getElementById('addMultiFreqBtn').addEventListener('click', handleAddMultiFreq);
+
+            updateAll();
+        }
+
+        // الوظائف المساعدة
+        function wavelengthToColor(wavelength) {
+            let r, g, b;
+            if (wavelength >= 380 && wavelength < 440) { r = -(wavelength - 440) / (440 - 380); g = 0.0; b = 1.0; }
+            else if (wavelength >= 440 && wavelength < 490) { r = 0.0; g = (wavelength - 440) / (490 - 440); b = 1.0; }
+            else if (wavelength >= 490 && wavelength < 510) { r = 0.0; g = 1.0; b = -(wavelength - 510) / (510 - 490); }
+            else if (wavelength >= 510 && wavelength < 580) { r = (wavelength - 510) / (580 - 510); g = 1.0; b = 0.0; }
+            else if (wavelength >= 580 && wavelength < 645) { r = 1.0; g = -(wavelength - 645) / (645 - 580); b = 0.0; }
+            else if (wavelength >= 645 && wavelength <= 780) { r = 1.0; g = 0.0; b = 0.0; }
+            else { r = 0.0; g = 0.0; b = 0.0; }
+            
+            let factor = 1.0;
+            if (wavelength >= 380 && wavelength < 420) factor = 0.3 + 0.7 * (wavelength - 380) / (420 - 380);
+            else if (wavelength >= 701 && wavelength <= 780) factor = 0.3 + 0.7 * (780 - wavelength) / (780 - 700);
+
+            r = Math.round(255 * Math.pow(r * factor, 0.8));
+            g = Math.round(255 * Math.pow(g * factor, 0.8));
+            b = Math.round(255 * Math.pow(b * factor, 0.8));
+            return `rgb(${r},${g},${b})`;
+        }
+
+        const mapX = (v) => 50 + ((v + 5) / 10) * 500;
+        const mapY = (i) => 350 - (i / 120) * 300;
+
+        function generatePath(curveIntensity, curveVCut) {
+            if (curveVCut === null) return "";
+            let path = "";
+            let started = false;
+            for (let v = -5; v <= 5; v += 0.1) {
+                let i = 0;
+                if (v >= curveVCut) i = curveIntensity * (1 - Math.exp(-2 * (v - curveVCut)));
+                const x = mapX(v);
+                const y = mapY(i);
+                if (!started) { path += `M ${x} ${y} `; started = true; }
+                else { path += `L ${x} ${y} `; }
+            }
+            return path;
+        }
+
+        // الحسابات والتحديثات
+        function calculatePhysics() {
+            photonEnergy = h_c / state.wavelength;
+            maxKineticEnergy = photonEnergy - state.material.phi;
+            vCut = maxKineticEnergy >= 0 ? -maxKineticEnergy : null;
+            lightColor = wavelengthToColor(state.wavelength);
+            frequencyTHz = Math.round(300000 / state.wavelength);
+        }
+
+        function updateUI() {
+            els.intensityDisplay.textContent = `${state.intensity}%`;
+            els.intensitySlider.value = state.intensity;
+            
+            els.wavelengthDisplay.textContent = `${state.wavelength} nm`;
+            els.wavelengthDisplay.style.color = lightColor;
+            els.wavelengthSlider.value = state.wavelength;
+
+            els.frequencyDisplay.textContent = `${frequencyTHz} THz`;
+            els.frequencyDisplay.style.color = lightColor;
+            els.frequencySlider.value = frequencyTHz;
+
+            // تحديث بطاقة الأستاذ
+            let analysisHtml = `<p>طاقة الفوتون الساقط (E): <strong>${photonEnergy.toFixed(2)} eV</strong></p>
+                                <p>دالة شغل المادة (Φ): <strong>${state.material.phi} eV</strong></p>
+                                <div class="mt-4 p-3 bg-white/60 rounded-lg">`;
+            if (maxKineticEnergy < 0) {
+                analysisHtml += `<p class="text-red-600 font-medium">🚨 طاقة الفوتون أقل من دالة الشغل (E &lt; Φ). لن يحدث انبعاث كهروضوئي! التيار = صفر.</p>`;
+            } else {
+                analysisHtml += `<p class="text-green-700 font-medium mb-1">✅ الانبعاث مستمر! طاقة الفوتون تكفي لتحرير الإلكترونات.</p>
+                                 <ul class="list-disc list-inside space-y-1">
+                                    <li>أقصى طاقة حركية: <strong>${maxKineticEnergy.toFixed(2)} eV</strong></li>
+                                    <li>جهد القطع (V<sub>s</sub>): <strong>${vCut.toFixed(2)} فولت</strong></li>
+                                    <li>تيار التشبع يتناسب مع الشدة: <strong>${state.intensity}%</strong></li>
+                                 </ul>`;
+            }
+            analysisHtml += `</div>`;
+            els.analysisContainer.innerHTML = analysisHtml;
+
+            // تحديث المفتاح
+            if (state.savedCurves.length > 0) {
+                els.curvesLegend.classList.remove('hidden');
+                els.clearCurvesBtn.classList.remove('hidden');
+                els.legendContainer.innerHTML = state.savedCurves.map(c => 
+                    `<div class="flex items-center bg-slate-50 px-2 py-1 rounded border border-slate-200">
+                        <div class="w-3 h-0.5 ml-2" style="background-color: ${c.color}"></div>
+                        <span dir="ltr">f = ${Math.round(300000/c.wavelength)} THz | ${c.intensity}%</span>
+                    </div>`
+                ).join('');
+            } else {
+                els.curvesLegend.classList.add('hidden');
+                els.clearCurvesBtn.classList.add('hidden');
+            }
+        }
+
+        function drawGraph() {
+            let svgHtml = '';
+            // شبكة
+            for(let i=0; i<=10; i++) {
+                svgHtml += `<line x1="${mapX(i-5)}" y1="${mapY(0)}" x2="${mapX(i-5)}" y2="${mapY(120)}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 4" />`;
+            }
+            for(let i=0; i<7; i++) {
+                svgHtml += `<line x1="${mapX(-5)}" y1="${mapY(i*20)}" x2="${mapX(5)}" y2="${mapY(i*20)}" stroke="#e2e8f0" stroke-width="1" />`;
+            }
+
+            // المحاور
+            svgHtml += `<line x1="${mapX(-5)}" y1="${mapY(0)}" x2="${mapX(5)}" y2="${mapY(0)}" stroke="#334155" stroke-width="2" />`;
+            svgHtml += `<text x="${mapX(4.5)}" y="${mapY(-5)}" class="text-xs fill-slate-600 font-bold">الجهد (فولت)</text>`;
+            svgHtml += `<line x1="${mapX(0)}" y1="${mapY(0)}" x2="${mapX(0)}" y2="${mapY(120)}" stroke="#334155" stroke-width="2" />`;
+            svgHtml += `<text x="${mapX(0.2)}" y="${mapY(115)}" class="text-xs fill-slate-600 font-bold">التيار (I)</text>`;
+
+            // علامات X
+            [-4, -3, -2, -1, 0, 1, 2, 3, 4].forEach(v => {
+                svgHtml += `<line x1="${mapX(v)}" y1="${mapY(0)-4}" x2="${mapX(v)}" y2="${mapY(0)+4}" stroke="#334155" stroke-width="2" />`;
+                svgHtml += `<text x="${mapX(v)}" y="${mapY(-8)}" text-anchor="middle" class="text-[10px] fill-slate-500">${v}</text>`;
+            });
+
+            // المنحنيات المحفوظة
+            state.savedCurves.forEach(curve => {
+                const pathData = generatePath(curve.intensity, curve.vCut);
+                if(pathData) {
+                    svgHtml += `<path d="${pathData}" fill="none" stroke="${curve.color}" stroke-width="2" opacity="0.6" stroke-dasharray="5,5" />`;
+                }
+                if(curve.vCut !== null) {
+                    svgHtml += `<circle cx="${mapX(curve.vCut)}" cy="${mapY(0)}" r="4" fill="${curve.color}" opacity="0.6" />`;
+                }
+            });
+
+            // المنحنى النشط
+            if (vCut !== null) {
+                const activePath = generatePath(state.intensity, vCut);
+                svgHtml += `<path d="${activePath}" fill="none" stroke="#0f172a" stroke-width="3" />`;
+                svgHtml += `<circle cx="${mapX(vCut)}" cy="${mapY(0)}" r="5" fill="#ef4444" />`;
+                svgHtml += `<text x="${mapX(vCut)}" y="${mapY(-15)}" text-anchor="middle" class="text-xs font-bold fill-red-600">Vs</text>`;
+                svgHtml += `<line x1="${mapX(vCut)}" y1="${mapY(0)}" x2="${mapX(vCut)}" y2="${mapY(state.intensity)}" stroke="#ef4444" stroke-width="1" stroke-dasharray="3 3" />`;
+                svgHtml += `<line x1="${mapX(vCut)}" y1="${mapY(state.intensity)}" x2="${mapX(5)}" y2="${mapY(state.intensity)}" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3 3" />`;
+                svgHtml += `<text x="${mapX(3)}" y="${mapY(state.intensity + 3)}" class="text-xs font-bold fill-blue-600">تيار التشبع</text>`;
+            }
+
+            els.mainGraphSvg.innerHTML = svgHtml;
+        }
+
+        function updateAll() {
+            calculatePhysics();
+            updateUI();
+            drawGraph();
+        }
+
+        // معالجات الأحداث (Event Handlers)
+        function handleIntensityChange(val) {
+            state.intensity = val;
+            if (state.controlMode === 'I') {
+                state.referenceI = val * (h_c / state.wavelength);
+            }
+            updateAll();
+        }
+
+        function handleWavelengthChange(val) {
+            state.wavelength = val;
+            if (state.controlMode === 'I') {
+                const newE = h_c / val;
+                state.intensity = Math.round(Math.min(100, Math.max(1, state.referenceI / newE)));
+            }
+            updateAll();
+        }
+
+        function handleFrequencyChange(val) {
+            const wl = Math.round(300000 / val);
+            handleWavelengthChange(wl);
+        }
+
+        function handleControlModeToggle(mode) {
+            state.controlMode = mode;
+            if (mode === 'I') {
+                state.referenceI = state.intensity * (h_c / state.wavelength);
+            }
+        }
+
+        function handleSaveCurve() {
+            if (state.savedCurves.length >= 8) {
+                alert("يمكنك حفظ 8 منحنيات كحد أقصى للمقارنة.");
+                return;
+            }
+            state.savedCurves.push({
+                id: Date.now(),
+                intensity: state.intensity,
+                wavelength: state.wavelength,
+                material: state.material.name,
+                vCut: vCut,
+                color: colors[state.savedCurves.length % colors.length]
+            });
+            updateAll();
+        }
+
+        function handleClearCurves() {
+            state.savedCurves = [];
+            updateAll();
+        }
+
+        function getVCutFor(wl) {
+            const k = (h_c / wl) - state.material.phi;
+            return k >= 0 ? -k : null;
+        }
+
+        function handleCompareIntensities() {
+            state.savedCurves = [
+                { id: Date.now()+1, intensity: 30, wavelength: state.wavelength, material: state.material.name, vCut: vCut, color: colors[0] },
+                { id: Date.now()+2, intensity: 60, wavelength: state.wavelength, material: state.material.name, vCut: vCut, color: colors[1] },
+                { id: Date.now()+3, intensity: 90, wavelength: state.wavelength, material: state.material.name, vCut: vCut, color: colors[2] }
+            ];
+            updateAll();
+        }
+
+        function handleCompareWavelengths() {
+            state.savedCurves = [
+                { id: Date.now()+1, intensity: state.intensity, wavelength: 400, material: state.material.name, vCut: getVCutFor(400), color: '#8b5cf6' },
+                { id: Date.now()+2, intensity: state.intensity, wavelength: 530, material: state.material.name, vCut: getVCutFor(530), color: '#10b981' },
+                { id: Date.now()+3, intensity: state.intensity, wavelength: 650, material: state.material.name, vCut: getVCutFor(650), color: '#ef4444' }
+            ];
+            updateAll();
+        }
+
+        function handleCompareConstantEnergy() {
+            const baseI = 90 * (h_c / 650);
+            const getIntensity = (wl) => Math.round(baseI / (h_c / wl));
+            state.savedCurves = [
+                { id: Date.now()+1, intensity: getIntensity(400), wavelength: 400, material: state.material.name, vCut: getVCutFor(400), color: '#8b5cf6' },
+                { id: Date.now()+2, intensity: getIntensity(530), wavelength: 530, material: state.material.name, vCut: getVCutFor(530), color: '#10b981' },
+                { id: Date.now()+3, intensity: getIntensity(650), wavelength: 650, material: state.material.name, vCut: getVCutFor(650), color: '#ef4444' }
+            ];
+            updateAll();
+        }
+
+        function handleAddMultiFreq() {
+            const inputStr = els.multiFreqInput.value;
+            const freqs = inputStr.replace(/،/g, ',').split(',').map(f => parseFloat(f.trim())).filter(f => !isNaN(f) && f > 0);
+            if (freqs.length === 0) return;
+
+            const newCurves = freqs.map((f, index) => {
+                const wl = Math.round(300000 / f);
+                return {
+                    id: Date.now() + index,
+                    intensity: state.intensity,
+                    wavelength: wl,
+                    material: state.material.name,
+                    vCut: getVCutFor(wl),
+                    color: colors[(state.savedCurves.length + index) % colors.length]
+                };
+            });
+
+            state.savedCurves = [...state.savedCurves, ...newCurves].slice(0, 8);
+            els.multiFreqInput.value = "";
+            updateAll();
+        }
+
+        // تشغيل المحاكاة عند تحميل الصفحة
+        window.onload = init;
+
+    </script>
+</body>
+</html>

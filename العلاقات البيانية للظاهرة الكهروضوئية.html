@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+
+<style id="mobile-canvas-touch-fix">
+    canvas {
+        touch-action: none !important; /* منع اهتزاز وتمرير الصفحة أثناء التفاعل واللمس */
+        user-select: none !important;
+        -webkit-user-select: none !important;
+    }
+</style>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة التأثير الكهروضوئي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc; }
+        canvas { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); width: 100%; max-width: 320px; margin: 0 auto; display: block; }
+    </style>
+<script>if(self!==top)document.documentElement.classList.add("in-board")</script><style>.in-board .sim-back,.in-board .home-back-btn{display:none!important}</style>
+</head>
+<body class="p-4 md:p-8">
+
+<style id="home-back-btn-styles">
+    .home-back-btn {
+        position: fixed !important;
+        top: 16px !important;
+        left: 16px !important;
+        z-index: 999999 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+        padding: 10px 18px !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3), 0 8px 10px -6px rgba(0,0,0,0.3) !important;
+        border: 1px solid #475569 !important;
+        font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        text-decoration: none !important;
+        line-height: 1.2 !important;
+        height: auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        max-width: none !important;
+        max-height: none !important;
+        transform: none !important;
+        scale: none !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+        letter-spacing: normal !important;
+        word-spacing: normal !important;
+        text-transform: none !important;
+        transition: all 0.2s ease !important;
+    }
+    .home-back-btn:hover {
+        background-color: #2563eb !important;
+        border-color: #60a5fa !important;
+        color: #ffffff !important;
+        text-decoration: none !important;
+    }
+    .home-back-icon {
+        width: 18px !important;
+        height: 18px !important;
+        min-width: 18px !important;
+        min-height: 18px !important;
+        max-width: 18px !important;
+        max-height: 18px !important;
+        stroke: #ffffff !important;
+        fill: none !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        float: none !important;
+        transition: none !important;
+        transform: none !important;
+        scale: none !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+    }
+    .home-back-text {
+        color: #ffffff !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        transform: none !important;
+        scale: none !important;
+        display: inline !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+    }
+</style>
+
+    <!-- زر العودة للرئيسية -->
+    <a href="المنصة.html" class="home-back-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" class="home-back-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="home-back-text">الرئيسية</span>
+    </a>
+
+
+    
+
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <div class="bg-white p-6 rounded-2xl shadow-lg text-center">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">العلاقات البيانية الثلاثة للتأثير الكهروضوئي</h1>
+            <p class="text-slate-600 mb-4">محاكاة تفاعلية مطابقة لشرح المعلم لاستنتاجات معادلة أينشتاين: KE = E - Φ</p>
+            <div class="inline-block bg-blue-50 text-blue-800 border border-blue-200 px-5 py-2 rounded-full font-bold text-sm shadow-sm">
+                إعداد الموجه الفني للفيزياء: أ/ وليد عزت
+            </div>
+        </div>
+
+        <!-- لوحة التحكم بالتجربة -->
+        <div class="bg-white p-6 rounded-2xl shadow-lg flex flex-col md:flex-row gap-8 items-center border-t-4 border-blue-600">
+            <div class="flex-1 w-full">
+                <label class="block text-sm font-bold text-slate-700 mb-2">نوع معدن المهبط (يحدد دالة الشغل Φ):</label>
+                <select id="metalSelect" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-semibold text-slate-800 bg-slate-50 cursor-pointer">
+                    <option value="2.0">البوتاسيوم (Φ = 2.0 eV)</option>
+                    <option value="3.5">الخارصين (Φ = 3.5 eV)</option>
+                    <option value="4.5">النحاس (Φ = 4.5 eV)</option>
+                </select>
+            </div>
+            
+            <div class="flex-1 w-full">
+                <label class="block text-sm font-bold text-slate-700 mb-2">طاقة الفوتون الساقط (E): <span id="eLabel" class="text-blue-600 text-lg">5.0</span> eV</label>
+                <input type="range" id="eRange" min="0" max="10" step="0.1" value="5" class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+            </div>
+
+            <div class="flex-1 w-full bg-blue-50 p-4 rounded-xl border border-blue-200 text-center">
+                <p class="text-sm font-bold text-slate-600">طاقة الحركة العظمى للإلكترونات (KE_max)</p>
+                <p class="text-3xl font-black text-orange-600 mt-1" id="keLabel">0.00 <span class="text-lg">eV</span></p>
+            </div>
+        </div>
+
+        <!-- الرسوم البيانية الثلاثة -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="flex flex-col items-center">
+                <canvas id="canvasNu" width="320" height="300"></canvas>
+                <p class="mt-3 text-sm font-bold text-slate-800 text-center">1. العلاقة مع التردد (f)<br><span class="text-xs text-slate-500">الميل = h</span></p>
+            </div>
+            <div class="flex flex-col items-center">
+                <canvas id="canvasLambda" width="320" height="300"></canvas>
+                <p class="mt-3 text-sm font-bold text-slate-800 text-center">2. العلاقة مع مقلوب الطول الموجي (1/λ)<br><span class="text-xs text-slate-500">الميل = h.c</span></p>
+            </div>
+            <div class="flex flex-col items-center">
+                <canvas id="canvasE" width="320" height="300"></canvas>
+                <p class="mt-3 text-sm font-bold text-slate-800 text-center">3. العلاقة مع طاقة الفوتون (E)<br><span class="text-xs text-slate-500">الميل = 1 (الزاوية 45°)</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const metalSelect = document.getElementById('metalSelect');
+        const eRange = document.getElementById('eRange');
+        const eLabel = document.getElementById('eLabel');
+        const keLabel = document.getElementById('keLabel');
+
+        function drawGraph(id, title, xLabel, xInterceptLabel, slopeText, visualSlope, currentE, Ew, is45Deg) {
+            const canvas = document.getElementById(id);
+            if(!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const ox = 50; 
+            const oy = 180; 
+            const scaleY = 15; 
+            
+            const Ew_px = Ew * scaleY;
+            const x_int_px = Ew_px / visualSlope;
+
+            // رسم المحاور
+            ctx.beginPath();
+            ctx.moveTo(ox, 280); ctx.lineTo(ox, 20); 
+            ctx.moveTo(20, oy); ctx.lineTo(300, oy); 
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.5; ctx.stroke();
+
+            ctx.font = 'bold 14px "Segoe UI", sans-serif'; ctx.fillStyle = '#334155';
+            ctx.direction = 'ltr';
+            ctx.fillText('KE', ox - 30, 30);
+            ctx.fillText(xLabel, 270, oy + 20);
+
+            // دالة الشغل السالبة (متقطع)
+            ctx.beginPath();
+            ctx.setLineDash([5, 5]);
+            ctx.moveTo(ox, oy + Ew_px); 
+            ctx.lineTo(ox + x_int_px, oy);
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+            
+            // الخط الرئيسي
+            ctx.beginPath();
+            ctx.setLineDash([]);
+            ctx.moveTo(ox + x_int_px, oy);
+            const endX_px = (9 * scaleY + Ew_px) / visualSlope;
+            ctx.lineTo(ox + endX_px, oy - 9 * scaleY);
+            ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.5; ctx.stroke();
+
+            // تسميات المحاور
+            ctx.font = 'bold 15px "Segoe UI", sans-serif';
+            ctx.fillStyle = '#dc2626'; 
+            ctx.textAlign = 'right';
+            ctx.fillText('-Φ', ox - 8, oy + Ew_px + 5);
+            ctx.textAlign = 'center';
+            ctx.fillText(xInterceptLabel, ox + x_int_px, oy + 25);
+            ctx.textAlign = 'left';
+
+            ctx.fillStyle = '#059669';
+            ctx.fillText('Slope = ' + slopeText, ox + endX_px - 85, oy - 9 * scaleY + 20);
+            
+            if(is45Deg) {
+                ctx.beginPath();
+                ctx.arc(ox + x_int_px, oy, 20, 0, -Math.atan(visualSlope), true);
+                ctx.strokeStyle = '#059669'; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.fillText('45°', ox + x_int_px + 25, oy - 8);
+            }
+
+            const currentY = currentE - Ew;
+            const ptX = ox + (currentY * scaleY + Ew_px) / visualSlope;
+            const ptY = oy - currentY * scaleY;
+
+            // نقطة التفاعل
+            ctx.beginPath();
+            ctx.arc(ptX, ptY, 6, 0, 2 * Math.PI);
+            ctx.fillStyle = currentY >= 0 ? '#ea580c' : '#cbd5e1'; 
+            ctx.fill();
+
+            // توضيح الإسقاطات وطاقة الفوتون E
+            if (currentY >= 0 && currentY <= 9) {
+                ctx.beginPath();
+                ctx.setLineDash([4, 4]);
+                ctx.moveTo(ptX, ptY); ctx.lineTo(ox, ptY);
+                ctx.moveTo(ptX, ptY); ctx.lineTo(ptX, oy);
+                ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 1; ctx.stroke();
+                ctx.setLineDash([]);
+
+                const eLineX = ox - 20; 
+                ctx.beginPath();
+                ctx.moveTo(eLineX, ptY); 
+                ctx.lineTo(eLineX, oy + Ew_px); 
+                ctx.strokeStyle = '#8b5cf6'; 
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(eLineX - 5, ptY); ctx.lineTo(eLineX + 5, ptY);
+                ctx.moveTo(eLineX - 5, oy + Ew_px); ctx.lineTo(eLineX + 5, oy + Ew_px);
+                ctx.stroke();
+
+                ctx.fillStyle = '#8b5cf6';
+                ctx.font = 'bold 15px "Segoe UI", sans-serif';
+                ctx.fillText('E', eLineX - 18, (ptY + oy + Ew_px) / 2 + 5);
+            }
+        }
+
+        function updateSimulation() {
+            const Ew = parseFloat(metalSelect.value);
+            const E = parseFloat(eRange.value);
+            const KE = Math.max(0, E - Ew);
+
+            eLabel.textContent = E.toFixed(1);
+            keLabel.textContent = KE.toFixed(2);
+
+            drawGraph('canvasNu', 'Graph 1', 'f', 'f₀', 'h', 0.7, E, Ew, false);
+            drawGraph('canvasLambda', 'Graph 2', '1/λ', '1/λ₀', 'h.c', 1.2, E, Ew, false);
+            drawGraph('canvasE', 'Graph 3', 'E', 'Φ', '1', 1.0, E, Ew, true); 
+        }
+
+        metalSelect.addEventListener('input', updateSimulation);
+        eRange.addEventListener('input', updateSimulation);
+        
+        window.onload = function() {
+            document.fonts.ready.then(function() {
+                updateSimulation();
+            });
+        };
+    </script>
+</body>
+</html>

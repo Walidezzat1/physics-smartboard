@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+
+<style id="mobile-canvas-touch-fix">
+    canvas {
+        touch-action: none !important; /* منع اهتزاز وتمرير الصفحة أثناء التفاعل واللمس */
+        user-select: none !important;
+        -webkit-user-select: none !important;
+    }
+</style>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة نظائر العناصر الكاملة</title>
+    <!-- تضمين مكتبة Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تضمين مكتبة أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap');
+        body { font-family: 'Tajawal', sans-serif; }
+        
+        /* شريط تمرير مخصص */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px; width: 20px;
+            border-radius: 50%;
+            background: currentColor;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 6px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        
+        /* تخصيص التمرير لقائمة النظائر */
+        .custom-scrollbar::-webkit-scrollbar { height: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+<script>if(self!==top)document.documentElement.classList.add("in-board")</script><style>.in-board .sim-back,.in-board .home-back-btn{display:none!important}</style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 p-4 selection:bg-blue-200">
+
+<style id="home-back-btn-styles">
+    .home-back-btn {
+        position: fixed !important;
+        top: 16px !important;
+        left: 16px !important;
+        z-index: 999999 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+        padding: 10px 18px !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3), 0 8px 10px -6px rgba(0,0,0,0.3) !important;
+        border: 1px solid #475569 !important;
+        font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        text-decoration: none !important;
+        line-height: 1.2 !important;
+        height: auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        max-width: none !important;
+        max-height: none !important;
+        transform: none !important;
+        scale: none !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+        letter-spacing: normal !important;
+        word-spacing: normal !important;
+        text-transform: none !important;
+        transition: all 0.2s ease !important;
+    }
+    .home-back-btn:hover {
+        background-color: #2563eb !important;
+        border-color: #60a5fa !important;
+        color: #ffffff !important;
+        text-decoration: none !important;
+    }
+    .home-back-icon {
+        width: 18px !important;
+        height: 18px !important;
+        min-width: 18px !important;
+        min-height: 18px !important;
+        max-width: 18px !important;
+        max-height: 18px !important;
+        stroke: #ffffff !important;
+        fill: none !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        float: none !important;
+        transition: none !important;
+        transform: none !important;
+        scale: none !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+    }
+    .home-back-text {
+        color: #ffffff !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        transform: none !important;
+        scale: none !important;
+        display: inline !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+    }
+</style>
+
+    <!-- زر العودة للرئيسية -->
+    <a href="المنصة.html" class="home-back-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" class="home-back-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="home-back-text">الرئيسية</span>
+    </a>
+
+
+    
+
+
+    <!-- رأس الصفحة -->
+    <header class="max-w-5xl mx-auto bg-gradient-to-r from-blue-700 to-indigo-800 rounded-2xl shadow-lg p-6 mb-8 text-white flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <div class="p-3 bg-white/20 rounded-full">
+                <i data-lucide="atom" class="w-8 h-8 text-blue-100"></i>
+            </div>
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight">بناء النواة والنظائر (الجدول الدوري المكتمل)</h1>
+                <p class="text-blue-200 mt-1">اكتشف خصائص واستقرار جميع العناصر الـ 118 بدقة علمية</p>
+            </div>
+        </div>
+        <button onclick="reset()" class="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-sm font-medium">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            إعادة ضبط
+        </button>
+    </header>
+
+    <main class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- القسم الأيمن: العرض المرئي والمربع الدوري -->
+        <section class="space-y-6">
+            <!-- شاشة عرض النواة -->
+            <div id="nucleus-container" class="relative bg-white rounded-2xl shadow-md p-8 aspect-square flex items-center justify-center border-4 overflow-hidden transition-colors duration-500">
+                <div class="absolute top-4 right-4 flex gap-3 text-sm font-bold text-slate-500 z-10 bg-white/80 p-2 rounded-lg backdrop-blur-sm">
+                    <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-500"></span> بروتون</div>
+                    <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-500"></span> نيوترون</div>
+                </div>
+
+                <!-- رسم النواة بواسطة SVG -->
+                <svg id="nucleus-svg" width="100%" height="100%" viewBox="-100 -100 200 200" class="overflow-visible z-10"></svg>
+
+                <!-- تأثير الإشعاع للنوى غير المستقرة -->
+                <div id="radiation-pulse" class="absolute inset-0 border-[8px] border-red-500/20 rounded-xl animate-pulse pointer-events-none hidden"></div>
+            </div>
+
+            <!-- بطاقة العنصر -->
+            <div class="bg-white rounded-2xl shadow-md flex overflow-hidden">
+                <div id="element-card-bg" class="w-32 flex flex-col justify-center items-center text-white p-4">
+                    <span id="card-mass" class="text-lg font-bold opacity-80">12</span>
+                    <span id="card-symbol" class="text-5xl font-black my-1">C</span>
+                    <span id="card-protons" class="text-lg font-bold opacity-80">6</span>
+                </div>
+                <div class="flex-1 p-6 flex flex-col justify-center">
+                    <h2 id="element-title" class="text-3xl font-bold text-slate-800 mb-2">كربون-12</h2>
+                    
+                    <!-- شارات التصنيف (مستقر/مشع وطبيعي/صناعي) -->
+                    <div id="badges-container" class="flex flex-wrap items-center gap-2 mb-3">
+                        <!-- تُحدث ديناميكياً -->
+                    </div>
+
+                    <div class="text-sm text-slate-600 bg-slate-100 p-2 rounded-lg inline-block w-fit border border-slate-200">
+                        نسبة الوجود الطبيعي: <strong id="abundance-text" class="text-slate-800" dir="ltr">98.9%</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- القسم الأيسر: لوحة التحكم ومنحنى الاستقرار -->
+        <section class="space-y-6">
+            
+            <!-- لوحة التحكم باستخدام أشرطة التمرير (Sliders) -->
+            <div class="bg-white rounded-2xl shadow-md p-6 space-y-6">
+                <h3 class="text-xl font-bold text-slate-800 border-b pb-4">حدد مكونات النواة (من 1 إلى 118)</h3>
+                
+                <!-- تحكم البروتونات -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-lg font-semibold text-red-600 flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full bg-red-500 inline-block"></span>
+                            البروتونات (العدد الذري - Z)
+                        </label>
+                        <span id="protons-count" class="text-xl font-bold bg-red-100 text-red-700 px-3 py-1 rounded-lg">6</span>
+                    </div>
+                    <input type="range" id="p-slider" min="1" max="118" value="6" oninput="setProtons(this.value)" class="text-red-500">
+                    <div class="flex gap-2">
+                        <button onclick="changeProton(-1)" class="flex-1 flex justify-center items-center bg-red-50 hover:bg-red-100 text-red-700 py-2 rounded-lg border border-red-200 transition-colors">
+                            <i data-lucide="minus" class="w-5 h-5"></i>
+                        </button>
+                        <button onclick="changeProton(1)" class="flex-1 flex justify-center items-center bg-red-50 hover:bg-red-100 text-red-700 py-2 rounded-lg border border-red-200 transition-colors">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- تحكم النيوترونات -->
+                <div class="space-y-3 pt-4 border-t border-slate-100">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-lg font-semibold text-blue-600 flex items-center gap-2">
+                            <span class="w-4 h-4 rounded-full bg-blue-500 inline-block"></span>
+                            النيوترونات (N)
+                        </label>
+                        <span id="neutrons-count" class="text-xl font-bold bg-blue-100 text-blue-700 px-3 py-1 rounded-lg">6</span>
+                    </div>
+                    <input type="range" id="n-slider" min="0" max="180" value="6" oninput="setNeutrons(this.value)" class="text-blue-500">
+                    <div class="flex gap-2">
+                        <button onclick="changeNeutron(-1)" class="flex-1 flex justify-center items-center bg-blue-50 hover:bg-blue-100 text-blue-700 py-2 rounded-lg border border-blue-200 transition-colors">
+                            <i data-lucide="minus" class="w-5 h-5"></i>
+                        </button>
+                        <button onclick="changeNeutron(1)" class="flex-1 flex justify-center items-center bg-blue-50 hover:bg-blue-100 text-blue-700 py-2 rounded-lg border border-blue-200 transition-colors">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- صندوق المعلم (معلومات تعليمية) -->
+            <div class="bg-indigo-50 rounded-2xl shadow-sm border border-indigo-100 p-6">
+                <h4 class="flex items-center gap-2 font-bold text-indigo-900 mb-3 text-lg">
+                    <i data-lucide="info" class="w-5 h-5 text-indigo-600"></i>
+                    ملاحظة المعلم
+                </h4>
+                <div class="space-y-3 text-indigo-800 leading-relaxed text-sm">
+                    <p>
+                        <strong>ما هي النظائر؟</strong> هي ذرات لنفس العنصر تمتلك نفس عدد البروتونات، ولكنها تختلف في عدد النيوترونات، مما يؤدي لاختلاف عددها الكتلي.
+                    </p>
+                    <p>
+                        <strong>الاستقرار الإشعاعي:</strong> تعتمد استقرارية النواة على النسبة بين النيوترونات والبروتونات. إذا زادت النيوترونات أو قلت عن الحد الطبيعي، تصبح النواة غير مستقرة وتسعى للاستقرار عن طريق إطلاق إشعاعات (تحلل إشعاعي).
+                    </p>
+                    
+                    <div class="bg-indigo-100/50 p-3 rounded-lg my-2 border border-indigo-200">
+                        <strong class="block mb-2 text-indigo-900">عوامل تحديد نسبة الوجود في الطبيعة:</strong>
+                        <ul class="list-disc list-inside space-y-1 pr-2">
+                            <li><strong>الاستقرار النووي:</strong> النظائر الأكثر استقراراً تتواجد بنسب أعلى (الطبيعة تفضل الاستقرار).</li>
+                            <li><strong>طريقة التكوين (التخليق النجمي):</strong> التفاعلات النووية داخل النجوم القديمة حددت الكميات الأساسية المنتجة من كل نظير.</li>
+                            <li><strong>عمر النصف (للنظائر المشعة):</strong> النظائر المشعة ذات "عمر النصف" الطويل جداً (كاليورانيوم) لا زالت موجودة، بينما النظائر قصيرة العمر اضمحلت وأصبحت نادرة أو منعدمة (تُنتج صناعياً فقط).</li>
+                        </ul>
+                    </div>
+
+                    <p>
+                        في هذه المحاكاة، لاحظ كيف أن <strong class="text-red-600 bg-red-100 px-1 rounded">الكربون-12</strong> مستقر ويشكل 98.9% من الطبيعة، بينما <strong class="text-red-600 bg-red-100 px-1 rounded">الكربون-14</strong> مشع ونادر جداً ويستخدم في التأريخ الإشعاعي!
+                    </p>
+                </div>
+            </div>
+
+            <!-- منحنى الاستقرار -->
+            <div class="bg-white rounded-2xl shadow-md p-6">
+                <h3 class="text-xl font-bold text-slate-800 border-b pb-4 mb-4 flex items-center gap-2">
+                    <i data-lucide="line-chart" class="w-6 h-6 text-blue-600"></i> مخطط النظائر وحزام الاستقرار (N-Z)
+                </h3>
+                <p class="text-sm text-slate-500 mb-4">
+                    هذا المخطط يوضح مواقع النظائر (Z مقابل N). النطاق المتصل باللون الأخضر يمثل <strong>"حزام الاستقرار"</strong>. النظائر المشعة تقع <strong>خارج</strong> هذا الحزام (النقاط الحمراء). النقطة الزرقاء تحدد موقع النواة الحالية.
+                </p>
+                <div class="relative w-full aspect-square max-w-sm mx-auto bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+                    <svg id="chart-svg" width="100%" height="100%" viewBox="0 0 320 320" dir="ltr">
+                        <g id="chart-bg"></g> <!-- سيرسم مرة واحدة لتسريع الأداء -->
+                        <g id="chart-fg"></g> <!-- سيرسم عند كل تغيير -->
+                    </svg>
+                </div>
+                <div class="flex justify-center gap-4 mt-4 text-[11px] font-bold text-slate-600">
+                    <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-green-500"></span> مستقر</div>
+                    <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-400 opacity-60"></span> مشع</div>
+                    <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full border-2 border-white shadow-[0_0_0_2px_#2563eb] bg-blue-600"></span> النواة الحالية</div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- قسم عرض جميع النظائر -->
+        <section class="col-span-1 md:col-span-2 bg-white rounded-2xl shadow-md p-6">
+            <h3 id="isotopes-title" class="text-xl font-bold text-slate-800 border-b pb-4 mb-6">نظائر العنصر المعروفة</h3>
+            <div id="isotopes-list" class="flex overflow-x-auto custom-scrollbar pb-4 gap-3">
+                <!-- سيتم ملء هذا القسم عبر الجافاسكربت -->
+            </div>
+            <p class="text-center text-sm text-slate-500 mt-2">
+                مرر شريط النظائر لليمين واليسار لاستعراضها، وانقر على أي نظير لتحميله فوراً.
+            </p>
+        </section>
+
+    </main>
+
+    <!-- تذييل الصفحة -->
+    <footer class="max-w-5xl mx-auto mt-8 pb-4 text-center text-slate-500 font-medium text-sm">
+        إعداد الموجه الفني للفيزياء أ/وليد عزت
+        <p class="mt-1 text-xs text-slate-400">بيانات النظائر: CIAAW و NUBASE2020. بعض النظائر داخل حزام الاستقرار (مثل بزموت-209) مشعة بعمر نصف أطول من عمر الكون بكثير.</p>
+    </footer>
+
+    <!-- منطق التطبيق -->
+    <script>
+        // 1. توليد بيانات العناصر الـ 118 برمجياً
+        // العناصر 11-118: [النظائر المستقرة N، أصغر N معروف، أكبر N معروف، أعداد N غير المرصودة بينهما، نسب الوجود الطبيعي %]
+        // المصادر: نسب الوجود CIAAW، والنظائر المعروفة والاستقرار NUBASE2020 (عبر حزمتي periodictable و mendeleev)
+        const ISO = {11:[[12],7,28,[25,27],{12:100}],12:[[12,13,14],7,28,[27],{12:78.96,13:10.01,14:11.02}],13:[[14],9,30,[],{14:100}],14:[[14,15,16],8,31,[],{14:92.25,15:4.672,16:3.073}],15:[[16],11,32,[],{16:100}],16:[[16,17,18,20],11,33,[],{16:94.86,17:0.763,18:4.365,20:0.0158}],17:[[18,20],12,35,[13],{18:75.8,20:24.2}],18:[[18,20,22],12,36,[],{18:0.3336,20:0.06289,22:99.6035}],19:[[20,22],12,40,[13,14,15],{20:93.26,21:0.0117,22:6.73}],20:[[20,22,23,24,26],15,41,[],{20:96.94,22:0.647,23:0.135,24:2.086,26:0.004,28:0.187}],21:[[24],19,42,[],{24:100}],22:[[24,25,26,27,28],17,43,[],{24:8.25,25:7.44,26:73.72,27:5.41,28:5.18}],23:[[28],20,44,[],{27:0.25,28:99.75}],24:[[26,28,29,30],18,46,[],{26:4.345,28:83.79,29:9.501,30:2.365}],25:[[30],21,48,[],{30:100}],26:[[28,30,31,32],19,50,[],{28:5.845,30:91.75,31:2.119,32:0.282}],27:[[32],23,51,[],{32:100}],28:[[30,32,33,34,36],20,54,[],{30:68.08,32:26.22,33:1.14,34:3.635,36:0.9256}],29:[[34,36],26,54,[],{34:69.15,36:30.85}],30:[[34,36,37,38,40],24,55,[],{34:49.17,36:27.73,37:4.04,38:18.45,40:0.61}],31:[[38,40],29,56,[],{38:60.11,40:39.89}],32:[[38,40,41,42],27,58,[],{38:20.52,40:27.45,41:7.76,42:36.52,44:7.75}],33:[[42],31,59,[],{42:100}],34:[[40,42,43,44,46],29,61,[],{40:0.86,42:9.23,43:7.6,44:23.69,46:49.8,48:8.82}],35:[[44,46],34,63,[],{44:50.65,46:49.35}],36:[[44,46,47,48,50],31,65,[],{42:0.355,44:2.286,46:11.59,47:11.5,48:56.99,50:17.28}],37:[[48],35,67,[],{48:72.17,50:27.83}],38:[[46,48,49,50],35,69,[],{46:0.56,48:9.86,49:7,50:82.58}],39:[[50],36,70,[],{50:100}],40:[[50,51,52,54],37,73,[],{50:51.45,51:11.22,52:17.15,54:17.38,56:2.8}],41:[[52],41,75,[],{52:100}],42:[[50,52,53,54,55,56],39,77,[],{50:14.65,52:9.187,53:15.87,54:16.67,55:9.582,56:24.29,58:9.744}],43:[[],43,79,[],{}],44:[[52,54,55,56,57,58,60],41,81,[],{52:5.54,54:1.87,55:12.76,56:12.6,57:17.06,58:31.55,60:18.62}],45:[[58],43,83,[44],{58:100}],46:[[56,58,59,60,62,64],44,85,[],{56:1.02,58:11.14,59:22.33,60:27.33,62:26.46,64:11.72}],47:[[60,62],45,85,[],{60:51.84,62:48.16}],48:[[58,60,62,63,64,66],46,86,[],{58:1.245,60:0.888,62:12.47,63:12.8,64:24.11,65:12.23,66:28.75,68:7.512}],49:[[64],47,88,[],{64:4.281,66:95.72}],50:[[62,64,65,66,67,68,69,70,72,74],49,90,[],{62:0.97,64:0.66,65:0.34,66:14.54,67:7.68,68:24.22,69:8.59,70:32.58,72:4.63,74:5.79}],51:[[70,72],53,91,[],{70:57.21,72:42.79}],52:[[68,70,71,72,73,74],52,93,[],{68:0.09,70:2.55,71:0.89,72:4.74,73:7.07,74:18.84,76:31.74,78:34.08}],53:[[74],54,94,[],{74:100}],54:[[72,74,75,76,77,78,80],54,96,[],{70:0.095,72:0.089,74:1.91,75:26.4,76:4.071,77:21.23,78:26.91,80:10.44,82:8.857}],55:[[78],56,97,[],{78:100}],56:[[76,78,79,80,81,82],57,98,[],{74:0.11,76:0.1,78:2.42,79:6.59,80:7.85,81:11.23,82:71.7}],57:[[82],59,100,[],{81:0.08881,82:99.9112}],58:[[78,80,82,84],61,100,[],{78:0.185,80:0.251,82:88.45,84:11.11}],59:[[82],62,102,[],{82:100}],60:[[82,83,85,86,88],64,103,[],{82:27.15,83:12.17,84:23.8,85:8.293,86:17.19,88:5.756,90:5.638}],61:[[],65,104,[],{}],62:[[82,87,88,90,92],66,106,[],{82:3.08,85:15,86:11.25,87:13.82,88:7.37,90:26.74,92:22.74}],63:[[90],67,106,[],{88:47.81,90:52.19}],64:[[90,91,92,93,94,96],69,108,[],{88:0.2,90:2.18,91:14.8,92:20.47,93:15.65,94:24.84,96:21.86}],65:[[94],70,109,[],{94:100}],66:[[90,92,94,95,96,97,98],72,110,[],{90:0.056,92:0.095,94:2.329,95:18.89,96:25.47,97:24.9,98:28.26}],67:[[98],73,111,[],{98:100}],68:[[94,96,98,99,100,102],74,112,[],{94:0.139,96:1.601,98:33.5,99:22.87,100:26.98,102:14.91}],69:[[100],75,112,[],{100:100}],70:[[98,100,101,102,103,104,106],78,115,[],{98:0.126,100:3.023,101:14.22,102:21.75,103:16.1,104:31.9,106:12.89}],71:[[104],79,117,[],{104:97.4,105:2.599}],72:[[104,105,106,107,108],81,118,[],{102:0.161,104:5.239,105:18.58,106:27.28,107:13.63,108:35.12}],73:[[107,108],82,121,[],{107:0.01176,108:99.9882}],74:[[108,109,110,112],83,123,[],{106:0.12,108:26.5,109:14.31,110:30.64,112:28.43}],75:[[110],84,124,[],{110:37.4,112:62.6}],76:[[111,112,113,114,116],85,127,[],{108:0.02,110:1.59,111:1.96,112:13.24,113:16.15,114:26.26,116:40.78}],77:[[114,116],87,128,[],{114:37.23,116:62.77}],78:[[114,116,117,118,120],87,130,[],{112:0.012,114:0.782,116:32.86,117:33.77,118:25.21,120:7.356}],79:[[118],90,131,[],{118:100}],80:[[116,118,119,120,121,122,124],90,136,[],{116:0.15,118:10.04,119:16.94,120:23.14,121:13.17,122:29.74,124:6.82}],81:[[122,124],95,137,[],{122:29.52,124:70.48}],82:[[122,124,125,126],96,138,[],{122:1.4,124:24.1,125:22.1,126:52.4}],83:[[],101,141,[],{126:100}],84:[[],102,143,[],{}],85:[[],106,144,[],{}],86:[[],107,145,[],{}],87:[[],110,146,[],{}],88:[[],113,147,[],{}],89:[[],116,148,[],{}],90:[[],118,149,[],{140:0.02,142:99.98}],91:[[],120,150,[],{140:100}],92:[[],123,151,[],{142:0.0054,143:0.7204,146:99.2742}],93:[[],126,152,[],{}],94:[[],127,153,[],{}],95:[[],128,154,[],{}],96:[[],135,156,[],{}],97:[[],136,157,[],{}],98:[[],139,158,[],{}],99:[[],140,159,[],{}],100:[[],141,160,[],{}],101:[[],143,161,[],{}],102:[[],147,162,[],{}],103:[[],148,163,[],{}],104:[[],149,164,[],{}],105:[[],150,165,[],{}],106:[[],152,167,[],{}],107:[[],153,171,[],{}],108:[[],155,172,[],{}],109:[[],156,173,[],{}],110:[[],157,174,[],{}],111:[[],161,175,[],{}],112:[[],164,176,[],{}],113:[[],165,177,[],{}],114:[[],170,177,[],{}],115:[[],172,177,[],{}],116:[[],173,177,[],{}],117:[[],174,177,[],{}],118:[[],175,177,[],{}]};
+        const elementsData = {};
+        const elementNames = "هيدروجين:H,هيليوم:He,ليثيوم:Li,بيريليوم:Be,بورون:B,كربون:C,نيتروجين:N,أكسجين:O,فلور:F,نيون:Ne,صوديوم:Na,مغنيسيوم:Mg,ألومنيوم:Al,سيليكون:Si,فوسفور:P,كبريت:S,كلور:Cl,أرجون:Ar,بوتاسيوم:K,كالسيوم:Ca,سكانديوم:Sc,تيتانيوم:Ti,فاناديوم:V,كروم:Cr,منغنيز:Mn,حديد:Fe,كوبالت:Co,نيكل:Ni,نحاس:Cu,زنك:Zn,غاليوم:Ga,جرمانيوم:Ge,زرنيخ:As,سيلينيوم:Se,بروم:Br,كريبتون:Kr,روبيديوم:Rb,سترونتيوم:Sr,إتريوم:Y,زركونيوم:Zr,نيوبيوم:Nb,موليبدنوم:Mo,تكتينيوم:Tc,روثينيوم:Ru,روديوم:Rh,بالاديوم:Pd,فضة:Ag,كادميوم:Cd,إنديوم:In,قصدير:Sn,إثمد:Sb,تيلوريوم:Te,يود:I,زينون:Xe,سيزيوم:Cs,باريوم:Ba,لانثانوم:La,سيريوم:Ce,براسوديميوم:Pr,نيوديميوم:Nd,بروميثيوم:Pm,ساماريوم:Sm,يوروبيوم:Eu,غادولينيوم:Gd,تيربيوم:Tb,ديسبروسيوم:Dy,هولميوم:Ho,إربيوم:Er,ثوليوم:Tm,إيتربيوم:Yb,لوتيتيوم:Lu,هافنيوم:Hf,تانتالوم:Ta,تنجستن:W,رينيوم:Re,أوزميوم:Os,إريديوم:Ir,بلاتين:Pt,ذهب:Au,زئبق:Hg,ثاليوم:Tl,رصاص:Pb,بزموت:Bi,بولونيوم:Po,أستاتين:At,رادون:Rn,فرانسيوم:Fr,راديوم:Ra,أكتينيوم:Ac,ثوريوم:Th,بروتكتينيوم:Pa,يورانيوم:U,نبتونيوم:Np,بلوتونيوم:Pu,أمريسيوم:Am,كوريوم:Cm,بيركيليوم:Bk,كاليفورنيوم:Cf,أينشتاينيوم:Es,فيرميوم:Fm,مندليفيوم:Md,نوبليوم:No,لورنسيوم:Lr,رذرفورديوم:Rf,دوبنيوم:Db,سيبورجيوم:Sg,بوريوم:Bh,هاسيوم:Hs,مايتنريوم:Mt,دارمشتاتيوم:Ds,رونتجينيوم:Rg,كوبيرنيسيوم:Cn,نيهونيوم:Nh,فليروفيوم:Fl,موسكوفيوم:Mc,ليفرموريوم:Lv,تينيسين:Ts,أوغانيسون:Og";
+
+        elementNames.split(',').forEach((item, index) => {
+            const z = index + 1;
+            const [name, symbol] = item.split(':');
+            
+            let stableN = [];
+            let knownN = [];
+            let abundance = {};
+
+            // بيانات دقيقة لأول 10 عناصر
+            if(z===1) { stableN=[0,1]; knownN=[0,1,2]; abundance={0:'99.98%', 1:'0.02%'} }
+            else if(z===2) { stableN=[1,2]; knownN=[1,2,4]; abundance={1:'0.0001%', 2:'99.99%'} }
+            else if(z===3) { stableN=[3,4]; knownN=[3,4,5,6]; abundance={3:'7.5%', 4:'92.5%'} }
+            else if(z===4) { stableN=[5]; knownN=[3,4,5,6,7]; abundance={5:'100%'} }
+            else if(z===5) { stableN=[5,6]; knownN=[4,5,6,7,8]; abundance={5:'19.9%', 6:'80.1%'} }
+            else if(z===6) { stableN=[6,7]; knownN=[4,5,6,7,8,9]; abundance={6:'98.9%', 7:'1.1%'} }
+            else if(z===7) { stableN=[7,8]; knownN=[6,7,8,9,10]; abundance={7:'99.6%', 8:'0.4%'} }
+            else if(z===8) { stableN=[8,9,10]; knownN=[7,8,9,10,11,12]; abundance={8:'99.76%', 9:'0.04%', 10:'0.2%'} }
+            else if(z===9) { stableN=[10]; knownN=[8,9,10,11,12]; abundance={10:'100%'} }
+            else if(z===10){ stableN=[10,11,12]; knownN=[9,10,11,12,13,14]; abundance={10:'90.48%', 11:'0.27%', 12:'9.25%'} }
+            else {
+                // بيانات فعلية لبقية العناصر (انظر ISO أعلاه)
+                const [s, lo, hi, miss, ab] = ISO[z];
+                stableN = s;
+                for (let n = lo; n <= hi; n++) if (!miss.includes(n)) knownN.push(n);
+                for (const n in ab) abundance[n] = ab[n] + "%";
+            }
+            elementsData[z] = { name, symbol, stableN, knownN, abundance };
+        });
+
+        // 2. دالة تصنيف النظير (السر وراء الدقة)
+        function getIsotopeInfo(z, n) {
+            const el = elementsData[z];
+            const isStable = el.stableN.includes(n);
+            
+            // قائمة لأشهر النظائر المشعة الموجودة في الطبيعة (Z-N)
+            const natRad = [
+                // نظائر تكوّنها الأشعة الكونية، ونواتج سلاسل اضمحلال اليورانيوم والثوريوم
+                "1-2", "4-3", "4-6", "6-8", "11-11", "13-13", "14-18", "17-19", "18-21", "80-126", "81-125", "81-126", "81-127", "81-129", "82-128", "82-129", "82-130", "82-132", "83-127", "83-128", "83-129", "83-131", "83-132", "84-126", "84-127", "84-128", "84-130", "84-131", "84-132", "84-134", "85-130", "85-133", "85-134", "86-132", "86-133", "86-134", "86-136", "87-136", "88-135", "88-136", "88-138", "88-140", "89-138", "89-139", "90-137", "90-138", "90-140", "90-141", "90-144", "91-143", "93-144", "93-146", "94-145"
+            ];
+            
+            // النظير طبيعي إذا كان: مستقراً، أو من المشعات الطبيعية المعروفة، أو له نسبة توافر مسجلة
+            let isNatural = isStable || natRad.includes(`${z}-${n}`) || el.abundance[n];
+            
+            // كل العناصر فوق البلوتونيوم (94) هي بالضرورة صناعية
+            if (z > 94) isNatural = false;
+
+            return { isStable, isNatural };
+        }
+
+        // 3. حالة التطبيق (State)
+        let protons = 6;
+        let neutrons = 4; // أصغر عدد للكربون
+
+        // دوال التحكم
+        function changeProton(val) { 
+            let np = protons + val; 
+            if (np >= 1 && np <= 118) setProtons(np); 
+        }
+        function changeNeutron(val) { 
+            let nn = neutrons + val; 
+            if (nn >= 0 && nn <= 180) setNeutrons(nn); 
+        }
+        function setProtons(val) { 
+            protons = parseInt(val); 
+            // التعديل المطلوب: عند تغيير العنصر، اجعل النيوترونات تساوي أصغر نظير معروف له
+            neutrons = Math.min(...elementsData[protons].knownN);
+            render(); 
+        }
+        function setNeutrons(val) { 
+            neutrons = parseInt(val); 
+            render(); 
+        }
+        function reset() { 
+            protons = 6; 
+            neutrons = Math.min(...elementsData[6].knownN); 
+            render(); 
+        }
+
+        // إعدادات منحنى الاستقرار 
+        const cPad = 40, cW = 320, cH = 320, maxZ = 120, maxN = 180;
+        const getX = (z) => cPad + (z / maxZ) * (cW - cPad * 1.5);
+        const getY = (n) => cH - cPad - (n / maxN) * (cH - cPad * 1.5);
+        let chartBackgroundDrawn = false;
+
+        // 4. دالة الرسم والتحديث
+        function render() {
+            const element = elementsData[protons];
+            const massNumber = protons + neutrons;
+            const info = getIsotopeInfo(protons, neutrons);
+
+            // تحديث القيم في الـ UI
+            document.getElementById('protons-count').innerText = protons;
+            document.getElementById('neutrons-count').innerText = neutrons;
+            document.getElementById('p-slider').value = protons;
+            document.getElementById('n-slider').value = neutrons;
+            
+            document.getElementById('card-mass').innerText = massNumber;
+            document.getElementById('card-symbol').innerText = element.symbol;
+            document.getElementById('card-protons').innerText = protons;
+            document.getElementById('element-title').innerText = `${element.name}-${massNumber}`;
+            document.getElementById('isotopes-title').innerText = `نظائر عنصر ${element.name} (${element.symbol}) المعروفة`;
+
+            // تحديث نص التوافر
+            let abText = element.abundance[neutrons];
+            if (!abText) {
+                abText = info.isNatural ? 'متوفر بنسب ضئيلة جداً (نادر)' : 'غير متوفر طبيعياً (صناعي)';
+            }
+            document.getElementById('abundance-text').innerText = abText;
+
+            // تحديث شارات البطاقة الرئيسية
+            let badgesHTML = '';
+            if (info.isStable) {
+                badgesHTML += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-100 text-green-700 font-semibold text-sm"><i data-lucide="check-circle" class="w-4 h-4"></i> مستقر</span>`;
+            } else {
+                badgesHTML += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-100 text-red-700 font-semibold text-sm"><i data-lucide="alert-triangle" class="w-4 h-4"></i> مشع (غير مستقر)</span>`;
+            }
+            
+            if (info.isNatural) {
+                badgesHTML += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-sm"><i data-lucide="leaf" class="w-4 h-4"></i> متوفر طبيعياً</span>`;
+            } else {
+                badgesHTML += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100 text-purple-700 font-semibold text-sm"><i data-lucide="flask-conical" class="w-4 h-4"></i> صناعي</span>`;
+            }
+            document.getElementById('badges-container').innerHTML = badgesHTML;
+
+            // تحديث ألوان وحالة النواة
+            const nucleusContainer = document.getElementById('nucleus-container');
+            const radiationPulse = document.getElementById('radiation-pulse');
+            const cardBg = document.getElementById('element-card-bg');
+
+            if (info.isStable) {
+                nucleusContainer.className = "relative bg-white rounded-2xl shadow-md p-8 aspect-square flex items-center justify-center border-4 overflow-hidden transition-colors duration-500 border-green-400";
+                radiationPulse.classList.add('hidden');
+                cardBg.className = "w-32 flex flex-col justify-center items-center text-white p-4 bg-gradient-to-b from-green-500 to-green-600";
+            } else {
+                nucleusContainer.className = "relative bg-white rounded-2xl shadow-md p-8 aspect-square flex items-center justify-center border-4 overflow-hidden transition-colors duration-500 border-red-400 shadow-[0_0_30px_rgba(239,68,68,0.3)]";
+                radiationPulse.classList.remove('hidden');
+                cardBg.className = "w-32 flex flex-col justify-center items-center text-white p-4 bg-gradient-to-b from-red-500 to-red-600";
+            }
+
+            // رسم النواة 
+            let nucleusHTML = '';
+            const totalNucleons = protons + neutrons;
+            if (totalNucleons > 0) {
+                const items = [];
+                for (let i = 0; i < protons; i++) items.push('proton');
+                for (let i = 0; i < neutrons; i++) items.push('neutron');
+
+                for (let i = items.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.sin(i * 100) * i) % (i + 1);
+                    [items[i], items[Math.abs(j)]] = [items[Math.abs(j)], items[i]];
+                }
+
+                let nucleonR = 8;
+                if (totalNucleons > 60) nucleonR = 6;
+                if (totalNucleons > 120) nucleonR = 4.5;
+                if (totalNucleons > 200) nucleonR = 3.5;
+
+                const maxRadius = 85; 
+                const goldenRatio = (1 + Math.sqrt(5)) / 2;
+
+                items.forEach((type, index) => {
+                    const theta = 2 * Math.PI * index / goldenRatio;
+                    const r = maxRadius * Math.sqrt((index + 0.5) / totalNucleons);
+                    const x = r * Math.cos(theta);
+                    const y = r * Math.sin(theta);
+                    const fill = type === 'proton' ? '#ef4444' : '#3b82f6';
+                    nucleusHTML += `<circle cx="${x}" cy="${y}" r="${nucleonR}" fill="${fill}" stroke="rgba(255,255,255,0.7)" stroke-width="0.5" />`;
+                });
+            }
+            document.getElementById('nucleus-svg').innerHTML = nucleusHTML;
+
+            // رسم خلفية المنحنى
+            if(!chartBackgroundDrawn) {
+                let bgHTML = `
+                    <line x1="${cPad}" y1="10" x2="${cPad}" y2="${cH - cPad}" class="stroke-slate-300 stroke-2" />
+                    <line x1="${cPad}" y1="${cH - cPad}" x2="${cW - 10}" y2="${cH - cPad}" class="stroke-slate-300 stroke-2" />
+                    <line x1="${getX(0)}" y1="${getY(0)}" x2="${getX(120)}" y2="${getY(120)}" class="stroke-slate-300 stroke-[1.5px]" stroke-dasharray="4 4" />
+                    <text x="${getX(40)}" y="${getY(40) - 10}" class="text-[10px] fill-slate-400 font-bold" transform="rotate(-33.7 ${getX(40)} ${getY(40)})">N = Z</text>
+                `;
+                
+                for(let val=20; val<=120; val+=20) {
+                    bgHTML += `
+                        <line x1="${getX(val)}" y1="${cH - cPad}" x2="${getX(val)}" y2="${cH - cPad + 4}" class="stroke-slate-400" />
+                        <text x="${getX(val)}" y="${cH - cPad + 14}" class="text-[9px] fill-slate-500" text-anchor="middle">${val}</text>
+                    `;
+                }
+                for(let val=20; val<=180; val+=20) {
+                    bgHTML += `
+                        <line x1="${cPad - 4}" y1="${getY(val)}" x2="${cPad}" y2="${getY(val)}" class="stroke-slate-400" />
+                        <text x="${cPad - 6}" y="${getY(val) + 3}" class="text-[9px] fill-slate-500" text-anchor="end">${val}</text>
+                    `;
+                }
+
+                bgHTML += `
+                    <text x="${cW / 2}" y="${cH - 5}" class="text-[11px] fill-slate-600 font-bold" text-anchor="middle">البروتونات (Z)</text>
+                    <text x="12" y="${cH / 2}" class="text-[11px] fill-slate-600 font-bold" text-anchor="middle" transform="rotate(-90 12 ${cH/2})">النيوترونات (N)</text>
+                `;
+
+                for (let z=1; z<=118; z++) {
+                    elementsData[z].knownN.forEach(n => {
+                        const isStb = elementsData[z].stableN.includes(n);
+                        const cssClass = isStb ? "fill-green-500" : "fill-red-400 opacity-40";
+                        bgHTML += `<circle cx="${getX(z)}" cy="${getY(n)}" r="1.5" class="${cssClass}" />`;
+                    });
+                }
+                document.getElementById('chart-bg').innerHTML = bgHTML;
+                chartBackgroundDrawn = true;
+            }
+
+            // رسم المؤشر الأمامي (مع خطوط الإسقاط الدقيقة)
+            let fgHTML = `
+                <line x1="${cPad}" y1="${getY(neutrons)}" x2="${getX(protons)}" y2="${getY(neutrons)}" class="stroke-blue-400 stroke-[1px] opacity-70" stroke-dasharray="3 3" />
+                <line x1="${getX(protons)}" y1="${getY(neutrons)}" x2="${getX(protons)}" y2="${cH - cPad}" class="stroke-blue-400 stroke-[1px] opacity-70" stroke-dasharray="3 3" />
+                <circle cx="${getX(protons)}" cy="${getY(neutrons)}" r="8" class="fill-none stroke-blue-600 stroke-[2px] animate-ping" />
+                <circle cx="${getX(protons)}" cy="${getY(neutrons)}" r="4" class="fill-blue-600 stroke-white stroke-[1.5px]" />
+            `;
+            document.getElementById('chart-fg').innerHTML = fgHTML;
+
+            // تحديث قائمة النظائر السفلية
+            let isotopesHTML = '';
+            (element.knownN || []).forEach(n => {
+                const subInfo = getIsotopeInfo(protons, n);
+                const isSelected = neutrons === n;
+                
+                const baseClasses = "relative flex-shrink-0 flex flex-col items-center justify-center p-2 rounded-xl border-2 transition-all w-24 h-28 cursor-pointer ";
+                let stateClasses = isSelected 
+                    ? "scale-105 shadow-md z-10 " + (subInfo.isStable ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50')
+                    : "hover:scale-105 " + (subInfo.isStable ? 'border-green-200 bg-white hover:border-green-300' : 'border-red-200 bg-white hover:border-red-300');
+
+                // دمج التصنيف في الشارة السفلية
+                const badgeClass = subInfo.isStable ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+                const badgeText = subInfo.isStable ? 'مستقر' : 'مشع';
+                
+                const originClass = subInfo.isNatural ? 'text-emerald-600' : 'text-purple-600';
+                const originText = subInfo.isNatural ? 'طبيعي' : 'صناعي';
+
+                isotopesHTML += `
+                    <button onclick="setNeutrons(${n})" class="${baseClasses} ${stateClasses}">
+                        <span class="absolute top-1 right-2 text-[11px] font-bold text-slate-600">${protons + n}</span>
+                        <span class="text-3xl font-black mt-2 mb-1 text-slate-800">${element.symbol}</span>
+                        <span class="absolute bottom-1 left-2 text-[10px] font-bold text-slate-500">${protons}</span>
+                        <div class="text-[10px] px-1 py-0.5 rounded-sm mt-1 w-full text-center font-bold ${badgeClass}">
+                            ${badgeText}
+                        </div>
+                        <div class="text-[10px] font-bold w-full text-center mt-0.5 ${originClass}">
+                            ${originText}
+                        </div>
+                    </button>
+                `;
+            });
+            document.getElementById('isotopes-list').innerHTML = isotopesHTML;
+            
+            // إعادة تفعيل أيقونات Lucide الديناميكية
+            lucide.createIcons();
+        }
+        
+        // تشغيل العرض لأول مرة
+        render();
+    </script>
+</body>
+</html>
