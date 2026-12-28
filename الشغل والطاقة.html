@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+
+<style id="mobile-canvas-touch-fix">
+    canvas {
+        touch-action: none !important; /* منع اهتزاز وتمرير الصفحة أثناء التفاعل واللمس */
+        user-select: none !important;
+        -webkit-user-select: none !important;
+    }
+</style>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الشغل و الطاقة</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- React & ReactDOM (ESM via Import Map) -->
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@18.2.0",
+          "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+          "react/jsx-runtime": "https://esm.sh/react@18.2.0/jsx-runtime"
+        }
+      }
+    </script>
+    
+    <!-- Babel for JSX compilation in the browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; }
+        /* Prevent selection on double click for buttons */
+        button { user-select: none; }
+    </style>
+<script>if(self!==top)document.documentElement.classList.add("in-board")</script><style>.in-board .sim-back,.in-board .home-back-btn{display:none!important}</style>
+</head>
+<body class="bg-slate-100 text-slate-900">
+
+<style id="home-back-btn-styles">
+    .home-back-btn {
+        position: fixed !important;
+        top: 16px !important;
+        left: 16px !important;
+        z-index: 999999 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+        padding: 10px 18px !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3), 0 8px 10px -6px rgba(0,0,0,0.3) !important;
+        border: 1px solid #475569 !important;
+        font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        text-decoration: none !important;
+        line-height: 1.2 !important;
+        height: auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        max-width: none !important;
+        max-height: none !important;
+        transform: none !important;
+        scale: none !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+        letter-spacing: normal !important;
+        word-spacing: normal !important;
+        text-transform: none !important;
+        transition: all 0.2s ease !important;
+    }
+    .home-back-btn:hover {
+        background-color: #2563eb !important;
+        border-color: #60a5fa !important;
+        color: #ffffff !important;
+        text-decoration: none !important;
+    }
+    .home-back-icon {
+        width: 18px !important;
+        height: 18px !important;
+        min-width: 18px !important;
+        min-height: 18px !important;
+        max-width: 18px !important;
+        max-height: 18px !important;
+        stroke: #ffffff !important;
+        fill: none !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        float: none !important;
+        transition: none !important;
+        transform: none !important;
+        scale: none !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+    }
+    .home-back-text {
+        color: #ffffff !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        transform: none !important;
+        scale: none !important;
+        display: inline !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+    }
+</style>
+
+    <!-- زر العودة للرئيسية -->
+    <a href="المنصة.html" class="home-back-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" class="home-back-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="home-back-text">الرئيسية</span>
+    </a>
+
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useRef } from 'react';
+        import { createRoot } from 'react-dom/client';
+
+        // --- بدائل الأيقونات باستخدام FontAwesome ---
+        const Icon = ({ cls, size }) => <i className={cls} style={{ fontSize: size }}></i>;
+        const Play = ({size}) => <Icon cls="fa-solid fa-play" size={size} />;
+        const RotateCcw = ({size}) => <Icon cls="fa-solid fa-rotate-left" size={size} />;
+        const Activity = ({size}) => <Icon cls="fa-solid fa-wave-square" size={size} />;
+        const ArrowLeftRight = ({size}) => <Icon cls="fa-solid fa-arrows-left-right" size={size} />;
+        const ArrowUp = ({size}) => <Icon cls="fa-solid fa-arrow-up" size={size} />;
+        const Zap = ({size}) => <Icon cls="fa-solid fa-bolt" size={size} />;
+        const Box = ({size}) => <Icon cls="fa-solid fa-box" size={size} />;
+        const RouteIcon = ({size}) => <Icon cls="fa-solid fa-route" size={size} />;
+        const BarChart3 = ({size}) => <Icon cls="fa-solid fa-chart-column" size={size} />;
+        const Clock = ({size}) => <Icon cls="fa-regular fa-clock" size={size} />;
+
+        // --- مكونات المساعدة المشتركة ---
+        const Slider = ({ label, value, min, max, step, onChange, unit }) => (
+          <div className="mb-4">
+            <div className="flex justify-between mb-1">
+              <label className="text-sm font-bold text-slate-700">{label}</label>
+              <span className="text-sm font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-800 border border-slate-200" dir="ltr">
+                {value} {unit}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={min}
+              max={max}
+              step={step}
+              value={value}
+              onChange={(e) => onChange(parseFloat(e.target.value))}
+              className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+              dir="ltr"
+            />
+          </div>
+        );
+
+        const EnergyBar = ({ label, value, max, colorClass }) => {
+          const percentage = Math.min(100, Math.max(0, Math.abs(value / max) * 100));
+          const isNegative = value < 0;
+          return (
+            <div className="flex flex-col items-center mx-1 w-16 md:w-20">
+
+          
+
+              <div className="h-32 w-full bg-slate-100 rounded relative flex items-end overflow-hidden border border-slate-200">
+                <div className="absolute w-full h-px bg-slate-400 top-1/2 z-10"></div>
+                <div
+                  className={`w-full ${colorClass} absolute`}
+                  style={{ 
+                    height: `${percentage / 2}%`, 
+                    bottom: isNegative ? `calc(50% - ${percentage / 2}%)` : '50%',
+                    backgroundColor: isNegative ? '#ef4444' : '' 
+                  }}
+                ></div>
+              </div>
+              <div className="mt-2 font-bold text-xs text-slate-600 text-center">{label}</div>
+              <div className="text-xs font-mono font-semibold text-slate-800" dir="ltr">{value.toFixed(1)} J</div>
+            </div>
+          );
+        };
+
+        const FormulaDisplay = ({ title, formula, result }) => (
+          <div className="bg-slate-800 text-white p-4 rounded-xl shadow-inner mt-4" dir="ltr">
+            <div className="text-xs text-slate-400 mb-2 uppercase tracking-wider font-semibold text-right" dir="rtl">{title}</div>
+            <div className="flex items-center justify-center space-x-4 space-x-reverse font-mono text-lg flex-wrap gap-2">
+              <span className="text-slate-300">{formula}</span>
+              <span className="text-slate-500">=</span>
+              <span className="font-bold text-yellow-400 text-xl md:text-2xl">{result} <span className="text-sm">J</span></span>
+            </div>
+          </div>
+        );
+
+        const VectorArrow = ({ x, y, length, angle, color, label, thickness = 3 }) => {
+          return (
+            <div style={{
+              position: 'absolute', left: x, top: y, width: Math.abs(length), height: thickness,
+              backgroundColor: color, transform: `translateY(-50%) rotate(${-angle}deg)`, transformOrigin: '0 50%',
+              zIndex: 20, transition: 'width 0.1s, transform 0.1s'
+            }}>
+              {length !== 0 && (
+                <div style={{ position: 'absolute', right: -6, top: -(6 - thickness / 2), borderTop: '6px solid transparent', borderBottom: '6px solid transparent', borderLeft: `8px solid ${color}` }}></div>
+              )}
+              {label && <span style={{ position: 'absolute', right: length / 2, top: -20, color, fontWeight: 'bold', fontSize: '12px', transform: `rotate(${angle}deg)` }}>{label}</span>}
+            </div>
+          );
+        };
+
+        const FunctionGraph = ({ fn, xMin, xMax, currentX, title, xLabel, yLabel, color = '#3b82f6' }) => {
+          const steps = 40;
+          const pts = [];
+          let yMin = 0;
+          let yMax = 0;
+          
+          for (let i = 0; i <= steps; i++) {
+            const x = xMin + (xMax - xMin) * (i / steps);
+            const y = fn(x);
+            pts.push({ x, y });
+            if (y < yMin) yMin = y;
+            if (y > yMax) yMax = y;
+          }
+          
+          if (yMax === yMin) { yMax += 1; yMin -= 1; }
+          const rangeY = yMax - yMin;
+          const rangeX = xMax - xMin;
+
+          const w = 200, h = 100;
+          
+          const getCoords = (x, y) => {
+            const cx = ((x - xMin) / rangeX) * w;
+            const cy = h - ((y - yMin) / rangeY) * h;
+            return `${cx},${cy}`;
+          };
+
+          const pathD = `M ${pts.map(p => getCoords(p.x, p.y)).join(' L ')}`;
+          const currentY = fn(currentX);
+          const [cx, cy] = getCoords(currentX, currentY).split(',');
+
+          return (
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center">
+              <div className="text-xs font-bold text-slate-600 mb-2">{title}</div>
+              <div className="relative" style={{ width: w, height: h }} dir="ltr">
+                <svg width={w} height={h} className="absolute inset-0 overflow-visible">
+                  <line x1="0" y1={h - ((0 - yMin) / rangeY) * h} x2={w} y2={h - ((0 - yMin) / rangeY) * h} stroke="#cbd5e1" strokeDasharray="4" />
+                  <line x1={((0 - xMin) / rangeX) * w} y1="0" x2={((0 - xMin) / rangeX) * w} y2={h} stroke="#cbd5e1" strokeDasharray="4" />
+                  <path d={pathD} fill="none" stroke={color} strokeWidth="2" />
+                  <circle cx={cx} cy={cy} r="4" fill="#ef4444" />
+                </svg>
+              </div>
+              <div className="flex justify-between w-full mt-2 text-[10px] text-slate-400 font-mono">
+                <span>{xMin}</span>
+                <span>{xLabel}</span>
+                <span>{xMax}</span>
+              </div>
+            </div>
+          );
+        };
+
+        // --- المحاكاة 1: الشغل والقوة والزاوية ---
+        const WorkSim = () => {
+          const [force, setForce] = useState(50);
+          const [distance, setDistance] = useState(5);
+          const [angle, setAngle] = useState(0); 
+          
+          const angleRad = (angle * Math.PI) / 180;
+          const work = force * distance * Math.cos(angleRad);
+
+          return (
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col md:flex-row gap-6">
+                <div className="w-full md:w-1/3 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                  <Slider label="القوة (F)" value={force} min={0} max={100} step={1} onChange={setForce} unit="N" />
+                  <Slider label="الإزاحة (d)" value={distance} min={0} max={10} step={0.5} onChange={setDistance} unit="m" />
+                  <Slider label="الزاوية (θ)" value={angle} min={0} max={180} step={1} onChange={setAngle} unit="°" />
+                </div>
+
+                <div className="w-full md:w-2/3 flex flex-col justify-between">
+                  <div className="bg-slate-50 rounded-2xl p-8 border border-slate-200 relative h-64 flex flex-col justify-end overflow-hidden" dir="ltr">
+                    <div className="relative w-full border-b-4 border-slate-400 pb-1 h-32">
+                      <div 
+                        className="absolute bottom-0 w-16 h-16 bg-blue-500 rounded shadow-lg flex items-center justify-center text-white font-bold z-10"
+                        style={{ left: 0 }}
+                      >
+                        m
+                        {distance > 0 && <VectorArrow x={32} y={32} length={distance * 20} angle={0} color="#3b82f6" label="d" />}
+                        {force > 0 && <VectorArrow x={32} y={32} length={force * 1.5} angle={angle} color="#ef4444" label="F" />}
+                      </div>
+                      <div className="absolute bottom-0 w-16 h-16 bg-blue-200 rounded opacity-50 z-0" style={{ left: distance * 20 }}></div>
+                    </div>
+                  </div>
+                  <FormulaDisplay title="حساب الشغل (الضرب النقطي)" formula={`W = F · d = F d cos(θ) = ${force} × ${distance} × cos(${angle}°)`} result={work.toFixed(1)} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FunctionGraph fn={(x) => force * x * Math.cos(angleRad)} xMin={0} xMax={10} currentX={distance} title="العلاقة بين الشغل والإزاحة" xLabel="d (m)" />
+                <FunctionGraph fn={(x) => force * distance * Math.cos(x * Math.PI / 180)} xMin={0} xMax={180} currentX={angle} title="العلاقة بين الشغل والزاوية" xLabel="θ (°)" color="#8b5cf6" />
+              </div>
+            </div>
+          );
+        };
+
+        // --- المحاكاة 2: طاقة الحركة ---
+        const KineticSim = () => {
+          const [mass, setMass] = useState(10);
+          const [velocity, setVelocity] = useState(5);
+          const [state, setState] = useState({ x: 0, isPlaying: false });
+          const requestRef = useRef();
+          const prevTimeRef = useRef();
+
+          const ke = 0.5 * mass * Math.pow(velocity, 2);
+
+          const animate = (time) => {
+            if (prevTimeRef.current !== undefined) {
+              const dt = (time - prevTimeRef.current) / 1000;
+              setState(prev => {
+                if (!prev.isPlaying) return prev;
+                let newX = prev.x + velocity * dt * 20; 
+                if (newX > 400) newX = -50; 
+                return { ...prev, x: newX };
+              });
+            }
+            prevTimeRef.current = time;
+            requestRef.current = requestAnimationFrame(animate);
+          };
+
+          useEffect(() => {
+            if (state.isPlaying) requestRef.current = requestAnimationFrame(animate);
+            return () => cancelAnimationFrame(requestRef.current);
+          }, [state.isPlaying, velocity]);
+
+          return (
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col md:flex-row gap-6">
+                <div className="w-full md:w-1/3 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                  <Slider label="الكتلة (m)" value={mass} min={1} max={50} step={1} onChange={setMass} unit="kg" />
+                  <Slider label="السرعة (v)" value={velocity} min={0} max={20} step={1} onChange={setVelocity} unit="m/s" />
+                  <button 
+                    onClick={() => setState(s => ({ ...s, isPlaying: !s.isPlaying }))} 
+                    className={`w-full mt-4 py-3 rounded-xl flex items-center justify-center gap-2 font-bold text-white transition-colors ${state.isPlaying ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                  >
+                    {state.isPlaying ? <RotateCcw size={18} /> : <Play size={18} />}
+                    {state.isPlaying ? 'إيقاف' : 'تشغيل الحركة'}
+                  </button>
+                </div>
+
+                <div className="w-full md:w-2/3 flex flex-col justify-between">
+                  <div className="bg-slate-50 rounded-2xl p-8 border border-slate-200 h-64 flex flex-col justify-center overflow-hidden" dir="ltr">
+                     <div className="w-full h-1 bg-slate-400 relative">
+                        <div 
+                          className="absolute -top-8 h-16 bg-emerald-500 rounded flex items-center justify-center text-white font-bold"
+                          style={{ width: `${30 + mass}px`, left: `${state.x}px` }}
+                        >
+                          <VectorArrow x={(30+mass)/2} y={32} length={velocity * 5} angle={0} color="#facc15" label="v" />
+                        </div>
+                     </div>
+                  </div>
+                  <FormulaDisplay title="حساب طاقة الحركة" formula={`KE = ½ m v² = 0.5 × ${mass} × (${velocity})²`} result={ke} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1">
+                 <FunctionGraph fn={(x) => 0.5 * mass * x * x} xMin={0} xMax={20} currentX={velocity} title="العلاقة بين طاقة الحركة والسرعة (علاقة تربيعية)" xLabel="v (m/s)" color="#10b981" />
+              </div>
+            </div>
+          );
+        };
+
+        // --- مكون الزنبرك ثلاثي الأبعاد ---
+        const Spring3D = ({ width }) => {
+          const coils = 12; 
+          const R = 15; 
+          const yCenter = 20; 
+          const effectiveWidth = Math.max(10, width - 20); 
+          const step = effectiveWidth / coils;
+
+          const backs = [];
+          const fronts = [];
+
+          for (let i = 0; i < coils; i++) {
+            const x0 = 10 + i * step;
+            const x1 = x0 + step / 2;
+            const x2 = x0 + step;
+
+            backs.push(
+              <path key={`b${i}`} d={`M ${x0} ${yCenter - R} C ${x0 + step * 0.4} ${yCenter - R}, ${x1 - step * 0.4} ${yCenter + R}, ${x1} ${yCenter + R}`} fill="none" stroke="#581c87" strokeWidth="2.5" />
+            );
+            fronts.push(
+              <path key={`f${i}`} d={`M ${x1} ${yCenter + R} C ${x1 + step * 0.4} ${yCenter + R}, ${x2 - step * 0.4} ${yCenter - R}, ${x2} ${yCenter - R}`} fill="none" stroke="#a855f7" strokeWidth="4.5" strokeLinecap="round" style={{ filter: 'drop-shadow(0px 2px 1px rgba(0,0,0,0.3))' }} />
+            );
+          }
+
+          return (
+            <svg width={Math.max(20, width)} height="40" className="overflow-visible transition-all duration-75">
+              <path d={`M 0 ${yCenter} C 5 ${yCenter}, 5 ${yCenter - R}, 10 ${yCenter - R}`} fill="none" stroke="#581c87" strokeWidth="2.5" />
+              {backs}
+              {fronts}
+              <path d={`M ${10 + effectiveWidth} ${yCenter - R} C ${15 + effectiveWidth} ${yCenter - R}, ${15 + effectiveWidth} ${yCenter}, ${width} ${yCenter}`} fill="none" stroke="#a855f7" strokeWidth="4.5" strokeLinecap="round" style={{ filter: 'drop-shadow(0px 2px 1px rgba(0,0,0,0.3))' }} />
+            </svg>
+          );
+        };
+
+        // --- المحاكاة 3: طاقة الوضع المرونية ---
+        const ElasticSim = () => {
+          const [k, setK] = useState(100);
+          const [x, setX] = useState(0); 
+          const pe_e = 0.5 * k * Math.pow(x, 2);
+          const forceRestoring = -k * x; 
+
+          const springWidth = 150 + (x * 30);
+
+          return (
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col md:flex-row gap-6">
+                <div className="w-full md:w-1/3 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                  <Slider label="ثابت الزنبرك (k)" value={k} min={10} max={500} step={10} onChange={setK} unit="N/m" />
+                  <Slider label="الإزاحة (x)" value={x} min={-4} max={4} step={0.1} onChange={setX} unit="m" />
+                  <div className="mt-4 p-3 bg-purple-50 rounded text-sm text-purple-800">
+                    <strong>قوة الإرجاع:</strong> Fs = -kx = {forceRestoring.toFixed(1)} N
+                  </div>
+                </div>
+
+                <div className="w-full md:w-2/3 flex flex-col justify-between">
+                  <div className="bg-slate-50 rounded-2xl p-8 border border-slate-200 h-64 flex items-center justify-center overflow-hidden" dir="ltr">
+                    <div className="relative w-full max-w-lg mx-auto flex items-center">
+                      <div className="w-4 h-32 bg-slate-700 rounded-l z-10 shadow-lg"></div>
+                      <Spring3D width={springWidth} />
+                      <div className="w-12 h-16 bg-slate-800 rounded flex items-center justify-center text-white relative shadow-lg">
+                         {x !== 0 && <VectorArrow x={6} y={32} length={x * 30} angle={x > 0 ? 0 : 180} color="#3b82f6" label="x" />}
+                         {forceRestoring !== 0 && <VectorArrow x={6} y={32} length={Math.abs(forceRestoring) * 0.2} angle={forceRestoring > 0 ? 0 : 180} color="#ef4444" label="Fs" />}
+                      </div>
+                      <div className="absolute top-1/2 -mt-20 left-[154px] w-px h-40 border-l-2 border-dashed border-slate-400"></div>
+                      <div className="absolute top-1/2 -mt-24 left-[140px] text-xs font-mono">x=0</div>
+                    </div>
+                  </div>
+                  <FormulaDisplay title="طاقة الوضع المرونية" formula={`PEₑ = ½ k x² = 0.5 × ${k} × (${x})²`} result={pe_e} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <FunctionGraph fn={(x_val) => 0.5 * k * x_val * x_val} xMin={-4} xMax={4} currentX={x} title="طاقة الوضع والازاحة (قطع مكافئ)" xLabel="x (m)" color="#9333ea" />
+                 <FunctionGraph fn={(x_val) => -k * x_val} xMin={-4} xMax={4} currentX={x} title="قوة الإرجاع (قانون هوك)" xLabel="x (m)" color="#ef4444" />
+              </div>
+            </div>
+          );
+        };
+
+        // --- المحاكاة 4: طاقة الوضع التثاقلية ---
+        const GravitationalSim = () => {
+          const [mass, setMass] = useState(5);
+          const [airDrag, setAirDrag] = useState(0); 
+          const [initialY, setInitialY] = useState(0);
+          const [initialV, setInitialV] = useState(20);
+          const [finalY, setFinalY] = useState(-10); // المتغير الجديد للارتفاع النهائي
+          const [state, setState] = useState({ y: 0, v: 20, isPlaying: false });
+          const g = 9.8;
+          const requestRef = useRef();
+          const prevTimeRef = useRef();
+
+          const reset = () => setState({ y: Math.max(initialY, finalY), v: initialV, isPlaying: false });
+
+          const animate = (time) => {
+            if (prevTimeRef.current !== undefined) {
+              const dt = Math.min((time - prevTimeRef.current) / 1000, 0.05);
+              setState(prev => {
+                if (!prev.isPlaying) return prev;
+                const a = -g - (airDrag * prev.v) / mass;
+                let newV = prev.v + a * dt;
+                let newY = prev.y + prev.v * dt + 0.5 * a * Math.pow(dt, 2);
+                
+                // الارتطام بالأرض عند مستوى الارتفاع النهائي (finalY)
+                if (newY <= finalY && newV < 0) {
+                   return { ...prev, y: finalY, v: 0, isPlaying: false }; 
+                }
+                return { ...prev, y: newY, v: newV };
+              });
+            }
+            prevTimeRef.current = time;
+            requestRef.current = requestAnimationFrame(animate);
+          };
+
+          useEffect(() => {
+            if (state.isPlaying) requestRef.current = requestAnimationFrame(animate);
+            return () => cancelAnimationFrame(requestRef.current);
+          }, [state.isPlaying, mass, airDrag, finalY]);
+
+          const pe = mass * g * state.y;
+          const Fg = -mass * g;
+          const Fdrag = -airDrag * state.v;
+
+          return (
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col md:flex-row gap-6">
+                <div className="w-full md:w-1/3 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                  <Slider label="الكتلة (m)" value={mass} min={1} max={20} step={1} onChange={setMass} unit="kg" />
+                  <Slider label="مقاومة الهواء (k)" value={airDrag} min={0} max={10} step={0.5} onChange={setAirDrag} unit="N·s/m" />
+                  <Slider label="الارتفاع الأولي (y₀)" value={initialY} min={-10} max={30} step={1} onChange={(v) => { setInitialY(v); setState({y: Math.max(v, finalY), v: initialV, isPlaying: false}); }} unit="m" />
+                  {/* شريط التحكم في الارتفاع النهائي */}
+                  <Slider label="الارتفاع النهائي (y_f)" value={finalY} min={-10} max={20} step={1} onChange={(v) => { setFinalY(v); if(state.y < v) setState(s => ({...s, y: v, isPlaying: false})); }} unit="m" />
+                  <Slider label="سرعة القذف (v₀)" value={initialV} min={0} max={30} step={1} onChange={(v) => { setInitialV(v); setState(s => ({...s, v: initialV, isPlaying: false})); }} unit="m/s" />
+                  
+                  <div className="flex flex-col gap-2 mt-4">
+                    <div className="flex gap-2">
+                      <button onClick={() => setState({y: Math.max(initialY, finalY), v: Math.abs(initialV), isPlaying: true})} className="flex-1 py-2 bg-blue-500 text-white rounded font-bold text-sm transition-colors hover:bg-blue-600">قذف لأعلى</button>
+                      <button onClick={() => setState({y: Math.max(initialY, finalY), v: -Math.abs(initialV), isPlaying: true})} className="flex-1 py-2 bg-orange-500 text-white rounded font-bold text-sm transition-colors hover:bg-orange-600">قذف لأسفل</button>
+                      <button onClick={() => setState({y: Math.max(initialY, finalY), v: 0, isPlaying: true})} className="flex-1 py-2 bg-emerald-500 text-white rounded font-bold text-sm transition-colors hover:bg-emerald-600">سقوط حر</button>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={() => setState(s => ({ ...s, isPlaying: !s.isPlaying }))} className="flex-1 py-2 bg-slate-500 text-white rounded font-bold transition-colors hover:bg-slate-600">
+                        {state.isPlaying ? 'إيقاف مؤقت' : 'استئناف'}
+                      </button>
+                      <button onClick={reset} className="py-2 px-4 bg-slate-200 text-slate-700 rounded font-bold transition-colors hover:bg-slate-300"><RotateCcw size={18}/></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="w-full md:w-2/3 flex flex-col justify-between">
+                  <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 h-80 flex flex-row items-center justify-center overflow-hidden relative" dir="ltr">
+                     {/* مستوى الإسناد */}
+                     <div className="absolute w-full h-px bg-red-400 border-dashed border-t-2 z-0" style={{ bottom: '25%' }}>
+                       <span className="absolute right-4 -top-6 text-red-600 font-bold text-xs">مستوى الإسناد (h=0)</span>
+                     </div>
+                     {/* مستوى سطح الأرض (يتغير ارتفاعه برمجياً) */}
+                     <div className="absolute w-full bg-stone-300 border-t-4 border-stone-500 z-0 transition-all duration-300" style={{ height: `calc(25% + ${(finalY / 40) * 75}%)`, bottom: 0 }}>
+                       <span className="absolute right-4 -top-6 text-stone-600 font-bold text-xs">مستوى التوقف (h={finalY})</span>
+                     </div>
+                     
+                     <div className="relative h-full w-24 flex justify-center items-center">
+                        <div 
+                          className="absolute w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center text-white z-10"
+                          style={{ bottom: `calc(25% + ${(state.y / 40) * 75}%)`, transition: state.isPlaying ? 'none' : 'bottom 0.1s' }}
+                        >
+                          <VectorArrow x={24} y={24} length={Math.abs(Fg)*0.5} angle={-90} color="#3b82f6" label="mg" />
+                          {Fdrag !== 0 && <VectorArrow x={24} y={24} length={Math.abs(Fdrag)*2} angle={state.v > 0 ? -90 : 90} color="#10b981" label="F_air" />}
+                          {state.v !== 0 && <VectorArrow x={24} y={24} length={Math.abs(state.v)*1.5} angle={state.v > 0 ? 90 : -90} color="#facc15" label="v" thickness={4} />}
+                        </div>
+                     </div>
+                  </div>
+                  <FormulaDisplay title="طاقة الوضع التثاقلية (إشارة سالبة تحت المرجع)" formula={`PE = m g h = ${mass} × 9.8 × (${state.y.toFixed(1)})`} result={pe} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1">
+                 <FunctionGraph fn={(h) => mass * g * h} xMin={-10} xMax={30} currentX={state.y} title="طاقة الوضع والارتفاع" xLabel="h (m)" color="#f97316" />
+              </div>
+            </div>
+          );
+        };
+
+        // --- المحاكاة 5: حفظ الطاقة الميكانيكية ---
+        const MechanicalSim = () => {
+          const [mass, setMass] = useState(2);
+          const [initialY, setInitialY] = useState(15);
+          const [finalY, setFinalY] = useState(0);
+          const [initV, setInitV] = useState(0); 
+          const [state, setState] = useState({ y: 15, v: 0, isPlaying: false });
+          const g = 9.8;
+          const requestRef = useRef();
+          const prevTimeRef = useRef();
+
+          const reset = () => setState({ y: Math.max(initialY, finalY), v: initV, isPlaying: false });
+
+          const animate = (time) => {
+            if (prevTimeRef.current !== undefined) {
+              const dt = Math.min((time - prevTimeRef.current) / 1000, 0.05);
+              setState(prev => {
+                if (!prev.isPlaying) return prev;
+                let newV = prev.v - g * dt;
+                let newY = prev.y + prev.v * dt - 0.5 * g * Math.pow(dt, 2);
+                
+                // التوقف عند الارتطام بمستوى الارتفاع النهائي أثناء السقوط
+                if (newY <= finalY && newV < 0) { 
+                  return { ...prev, y: finalY, v: 0, isPlaying: false };
+                }
+                return { ...prev, y: newY, v: newV };
+              });
+            }
+            prevTimeRef.current = time;
+            requestRef.current = requestAnimationFrame(animate);
+          };
+
+          useEffect(() => {
+            if (state.isPlaying) requestRef.current = requestAnimationFrame(animate);
+            return () => cancelAnimationFrame(requestRef.current);
+          }, [state.isPlaying, finalY]);
+
+          const pe = mass * g * state.y;
+          const ke = 0.5 * mass * Math.pow(state.v, 2);
+          const me = pe + ke;
+          const maxEnergy = Math.max(mass * g * 30, mass * g * Math.max(initialY, finalY) + 0.5 * mass * Math.pow(initV, 2)); 
+
+          // حساب التدرج اللوني بناءً على نسبة طاقة الحركة للطاقة الكلية
+          const totalEnergy = me > 0 ? me : 1; 
+          const keRatio = Math.max(0, Math.min(1, ke / totalEnergy));
+          const kePercent = `${(keRatio * 100).toFixed(1)}%`;
+
+          return (
+            <div className="flex flex-col lg:flex-row gap-6">
+              <div className="w-full lg:w-1/3 bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+                <Slider label="الكتلة (m)" value={mass} min={1} max={10} step={1} onChange={setMass} unit="kg" />
+                <Slider label="الارتفاع الأولي (y₀)" value={initialY} min={0} max={30} step={1} onChange={(v) => { setInitialY(v); setState({y: Math.max(v, finalY), v: initV, isPlaying: false}); }} unit="m" />
+                <Slider label="الارتفاع النهائي (y_f)" value={finalY} min={0} max={30} step={1} onChange={(v) => { setFinalY(v); if(state.y < v) setState(s => ({...s, y: v, isPlaying: false})); }} unit="m" />
+                <Slider label="سرعة القذف (v₀)" value={initV} min={-20} max={25} step={1} onChange={(v) => { setInitV(v); setState(s => ({...s, v: v, isPlaying: false})); }} unit="m/s" />
+                
+                <div className="mt-4 flex gap-2">
+                  <button onClick={() => setState(s => ({ ...s, isPlaying: !s.isPlaying }))} className="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold">
+                    {state.isPlaying ? 'إيقاف مؤقت' : (initV > 0 ? 'إطلاق لأعلى' : 'إسقاط')}
+                  </button>
+                  <button onClick={reset} className="p-3 bg-slate-200 rounded-xl"><RotateCcw size={18} /></button>
+                </div>
+              </div>
+
+              <div className="w-full lg:w-1/3 bg-slate-50 rounded-2xl p-4 border border-slate-200 h-80 flex justify-center relative overflow-hidden" dir="ltr">
+                 {/* مستوى سطح الأرض (الارتفاع النهائي) */}
+                 <div className="absolute w-full bg-stone-300 border-t-4 border-stone-500 z-0 transition-all duration-300" style={{ height: `calc(${(finalY / 30) * 100}%)`, bottom: 0 }}>
+                   <span className="absolute right-4 -top-6 text-stone-600 font-bold text-xs">النهائي (h={finalY})</span>
+                 </div>
+                 
+                 <div 
+                    className="absolute w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold z-10"
+                    style={{ 
+                      bottom: `calc(${(state.y / 30) * 100}%)`,
+                      background: `linear-gradient(to top, #34d399 ${kePercent}, #fb923c ${kePercent})`,
+                      border: '2px solid #334155'
+                    }} 
+                 >
+                   <VectorArrow x={20} y={20} length={20} angle={-90} color="#ef4444" label="mg" />
+                   {state.v !== 0 && <VectorArrow x={20} y={20} length={Math.abs(state.v)*2} angle={state.v > 0 ? 90 : -90} color="#3b82f6" label="v" />}
+                 </div>
+              </div>
+
+              <div className="w-full lg:w-1/3 bg-white p-4 rounded-2xl shadow-sm border flex flex-col items-center justify-center">
+                <h3 className="text-sm font-bold text-slate-500 mb-4">الطاقة الميكانيكية محفوظة</h3>
+                <div className="flex gap-2" dir="ltr">
+                  <EnergyBar label="PE" value={pe} max={maxEnergy} colorClass="bg-orange-400" />
+                  <EnergyBar label="KE" value={ke} max={maxEnergy} colorClass="bg-emerald-400" />
+                  <EnergyBar label="ME" value={me} max={maxEnergy} colorClass="bg-indigo-500" />
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // --- المحاكاة 6: نظرية الشغل وطاقة الحركة ---
+        const WorkKineticSim = () => {
+          const [force, setForce] = useState(20);
+          const [angle, setAngle] = useState(0);
+          const [mass, setMass] = useState(5);
+          const distance = 10;
+          
+          const [state, setState] = useState({ x: 0, v: 0, isPlaying: false });
+          const requestRef = useRef();
+          const prevTimeRef = useRef();
+
+          const forceX = force * Math.cos(angle * Math.PI / 180);
+          const acceleration = forceX / mass;
+          
+          const reset = () => setState({ x: 0, v: 0, isPlaying: false });
+
+          const animate = (time) => {
+            if (prevTimeRef.current !== undefined) {
+              const dt = Math.min((time - prevTimeRef.current) / 1000, 0.05); // منع القفزات الكبيرة عند الإيقاف المؤقت
+              setState(prev => {
+                if (!prev.isPlaying) return prev;
+                let newV = prev.v + acceleration * dt;
+                let newX = prev.x + prev.v * dt + 0.5 * acceleration * Math.pow(dt, 2);
+                
+                if (newX >= distance) {
+                  return { x: distance, v: Math.sqrt(Math.abs(2 * acceleration * distance)), isPlaying: false };
+                }
+                return { x: newX, v: newV, isPlaying: true };
+              });
+            }
+            prevTimeRef.current = time;
+            requestRef.current = requestAnimationFrame(animate);
+          };
+
+          useEffect(() => {
+            if (state.isPlaying) requestRef.current = requestAnimationFrame(animate);
+            return () => cancelAnimationFrame(requestRef.current);
+          }, [state.isPlaying, forceX, mass]);
+
+          const workDone = forceX * state.x;
+          const currentKE = 0.5 * mass * Math.pow(state.v, 2);
+
+          return (
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col md:flex-row gap-6">
+                <div className="w-full md:w-1/3 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                  <Slider label="القوة (F)" value={force} min={10} max={100} step={5} onChange={setForce} unit="N" />
+                  <Slider label="زاوية القوة (θ)" value={angle} min={0} max={80} step={5} onChange={setAngle} unit="°" />
+                  <Slider label="الكتلة (m)" value={mass} min={1} max={20} step={1} onChange={setMass} unit="kg" />
+                  
+                  <button 
+                    onClick={() => {
+                      if (state.x >= distance) reset();
+                      else setState(s => ({ ...s, isPlaying: !s.isPlaying }));
+                    }}
+                    className={`w-full mt-4 py-3 font-bold rounded-xl flex justify-center items-center gap-2 text-white transition-colors ${state.x >= distance ? 'bg-slate-600' : (state.isPlaying ? 'bg-amber-500' : 'bg-blue-600')}`}
+                  >
+                    {state.x >= distance ? (
+                      <><RotateCcw size={18} /> إعادة الضبط</>
+                    ) : state.isPlaying ? (
+                      <>إيقاف مؤقت</>
+                    ) : (
+                      <><Play size={18} /> {state.x > 0 ? 'استكمال' : 'تطبيق القوة'}</>
+                    )}
+                  </button>
+                </div>
+
+                <div className="w-full md:w-2/3 bg-slate-50 p-6 rounded-2xl border border-slate-200 relative h-48 flex items-end overflow-hidden" dir="ltr">
+                  <div className="w-full border-b-4 border-slate-700 relative h-32 flex items-end pb-1">
+                    <div className="absolute right-0 bottom-0 h-32 w-1 border-r-4 border-red-500 border-dashed">
+                       <span className="absolute -top-6 -right-4 text-xs font-bold text-red-600">d=10m</span>
+                    </div>
+                    
+                    <div 
+                      className="absolute bottom-1 w-16 h-16 bg-blue-500 rounded z-10 flex justify-center items-center text-white"
+                      style={{ left: `calc(${(state.x / distance) * 100}% - ${(state.x / distance) * 4}rem)` }} 
+                    >
+                      {mass}kg
+                      {state.isPlaying && force > 0 && <VectorArrow x={32} y={32} length={force} angle={angle} color="#ef4444" label="F" />}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <FormulaDisplay title="الشغل المبذول" formula={`W = F d cos(θ)`} result={workDone.toFixed(1)} />
+                 <FormulaDisplay title="التغير في طاقة الحركة" formula={`ΔKE = ½ m v²`} result={currentKE.toFixed(1)} />
+              </div>
+              <div className="grid grid-cols-1">
+                 <FunctionGraph fn={(d) => force * Math.cos(angle * Math.PI/180) * d} xMin={0} xMax={10} currentX={state.x} title="الشغل والإزاحة (علاقة خطية)" xLabel="d (m)" color="#2563eb" />
+              </div>
+            </div>
+          );
+        };
+
+        // --- المحاكاة 7: نظرية الشغل وطاقة الوضع ---
+        const WorkPotentialSim = () => {
+          const [mass, setMass] = useState(5);
+          const [motionType, setMotionType] = useState('constant'); 
+          const g = 9.8;
+          
+          const [state, setState] = useState({ y: 0, v: 0, startY: 0, isPlaying: false, direction: 1 });
+          const requestRef = useRef();
+          const prevTimeRef = useRef();
+          
+          // في حال السرعة المتغيرة، العجلة 2 متر/ثانية² 
+          const acceleration = motionType === 'constant' ? 0 : 2; 
+          // القوة المطبقة تتغير حسب اتجاه الحركة والعجلة
+          const appliedForce = mass * (g + (motionType === 'constant' ? 0 : acceleration * state.direction)); 
+          
+          // دالة التشغيل، الإيقاف المؤقت، والاستئناف للحركة لأعلى
+          const handleUp = () => {
+            setState(prev => {
+              // إذا كان يتحرك لأعلى حالياً -> إيقاف مؤقت
+              if (prev.isPlaying && prev.direction === 1) return { ...prev, isPlaying: false };
+              
+              // إذا كان متوقفاً -> بدء حركة جديدة أو استئناف (مع الاحتفاظ بالسرعة)
+              return {
+                 ...prev, direction: 1, isPlaying: true,
+                 startY: prev.direction === 1 ? prev.startY : prev.y,
+                 v: prev.direction === 1 ? prev.v : 0
+              };
+            });
+          };
+
+          // دالة التشغيل، الإيقاف المؤقت، والاستئناف للحركة لأسفل
+          const handleDown = () => {
+            setState(prev => {
+              if (prev.isPlaying && prev.direction === -1) return { ...prev, isPlaying: false };
+              return {
+                 ...prev, direction: -1, isPlaying: true,
+                 startY: prev.direction === -1 ? prev.startY : prev.y,
+                 v: prev.direction === -1 ? prev.v : 0
+              };
+            });
+          };
+
+          const reset = () => setState({ y: 0, v: 0, startY: 0, isPlaying: false, direction: 1 });
+
+          const animate = (time) => {
+            if (prevTimeRef.current !== undefined) {
+              const dt = Math.min((time - prevTimeRef.current) / 1000, 0.05);
+              
+              setState(prev => {
+                if (!prev.isPlaying) return prev;
+                
+                let newV = motionType === 'constant' ? (2 * prev.direction) : (prev.v + (acceleration * prev.direction) * dt);
+                let newY = prev.y + newV * dt;
+                
+                if (newY >= 15 && prev.direction > 0) return { ...prev, y: 15, v: 0, isPlaying: false, startY: prev.startY };
+                if (newY <= 0 && prev.direction < 0) return { ...prev, y: 0, v: 0, isPlaying: false, startY: prev.startY };
+                
+                return { ...prev, y: newY, v: newV };
+              });
+            }
+            prevTimeRef.current = time;
+            requestRef.current = requestAnimationFrame(animate);
+          };
+
+          useEffect(() => {
+            if (state.isPlaying) requestRef.current = requestAnimationFrame(animate);
+            return () => cancelAnimationFrame(requestRef.current);
+          }, [state.isPlaying, motionType]);
+
+          // التركيز على التغير في الإزاحة لحساب القيم بإشارات صحيحة (صعود = موجب، هبوط = سالب)
+          const dy = state.y - state.startY;
+          const workApp = appliedForce * dy;
+          const workGravity = -mass * g * dy;
+          const workNet = workApp + workGravity;
+          const deltaPE = mass * g * dy;
+          const deltaKE = motionType === 'constant' ? 0 : 0.5 * mass * Math.pow(state.v, 2);
+
+          return (
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col md:flex-row gap-6">
+                <div className="w-full md:w-1/3 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                  <Slider label="الكتلة (m)" value={mass} min={1} max={20} step={1} onChange={setMass} unit="kg" />
+                  
+                  <div className="flex gap-2 mb-4 bg-slate-100 p-1 rounded-lg">
+                     <button onClick={() => setMotionType('constant')} className={`flex-1 py-1 text-sm font-bold rounded ${motionType === 'constant' ? 'bg-white shadow' : 'text-slate-500'}`}>سرعة ثابتة</button>
+                     <button onClick={() => setMotionType('accelerated')} className={`flex-1 py-1 text-sm font-bold rounded ${motionType === 'accelerated' ? 'bg-white shadow' : 'text-slate-500'}`}>سرعة متغيرة</button>
+                  </div>
+                  
+                  <div className="flex gap-2 mt-4">
+                    <button 
+                      onClick={handleUp} 
+                      disabled={state.y >= 15 && (!state.isPlaying || state.direction !== 1)} 
+                      className="flex-1 py-2 bg-blue-500 text-white rounded font-bold disabled:opacity-50 transition-colors"
+                    >
+                      {state.isPlaying && state.direction === 1 ? 'إيقاف مؤقت' : (state.direction === 1 && state.v !== 0 && !state.isPlaying && state.y < 15 ? 'استئناف لأعلى' : 'رفع لأعلى')}
+                    </button>
+                    <button 
+                      onClick={handleDown} 
+                      disabled={state.y <= 0 && (!state.isPlaying || state.direction !== -1)} 
+                      className="flex-1 py-2 bg-orange-500 text-white rounded font-bold disabled:opacity-50 transition-colors"
+                    >
+                      {state.isPlaying && state.direction === -1 ? 'إيقاف مؤقت' : (state.direction === -1 && state.v !== 0 && !state.isPlaying && state.y > 0 ? 'استئناف لأسفل' : 'إنزال لأسفل')}
+                    </button>
+                    <button 
+                      onClick={reset} 
+                      className="py-2 px-4 bg-slate-200 text-slate-700 rounded font-bold hover:bg-slate-300 transition-colors"
+                    >
+                      <RotateCcw size={18} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="w-full md:w-2/3 bg-slate-50 p-6 rounded-2xl border border-slate-200 h-64 flex justify-center items-end relative" dir="ltr">
+                  <div className="relative w-16 h-full border-b-4 border-slate-700 flex justify-center">
+                    <div 
+                      className="absolute w-16 h-16 bg-orange-500 rounded flex justify-center items-center text-white"
+                      style={{ bottom: `${(state.y / 15) * 100}%` }} 
+                    >
+                      <VectorArrow x={32} y={32} length={appliedForce*0.5} angle={90} color="#3b82f6" label="F_app" />
+                      <VectorArrow x={32} y={32} length={mass*g*0.5} angle={-90} color="#ef4444" label="mg" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-center">
+                <FormulaDisplay title="شغل الجاذبية (Wg)" formula={`Wg = -mgΔy`} result={workGravity.toFixed(1)} />
+                <FormulaDisplay title="التغير في طاقة الوضع (ΔPE)" formula={`ΔPE = mgΔy`} result={deltaPE.toFixed(1)} />
+                <FormulaDisplay title="الشغل المحصل (W_net)" formula={`W_net = W_app + Wg`} result={workNet.toFixed(1)} />
+                <FormulaDisplay title="التغير في طاقة الحركة (ΔKE)" formula={motionType === 'constant' ? `ΔKE = 0` : `ΔKE = ½mv²`} result={deltaKE.toFixed(1)} />
+              </div>
+              <div className="text-sm font-bold text-slate-700 bg-emerald-100 p-3 rounded-lg border text-center leading-relaxed">
+                 <span>بموجب مبرهنة الشغل والطاقة، نلاحظ أن <strong>الشغل المحصل (W_net) يساوي دائماً التغير في طاقة الحركة (ΔKE)</strong>.</span>
+                 <br />
+                 <span>كما أن <strong>التغير في طاقة الوضع (ΔPE)</strong> يكون <strong>{deltaPE > 0 ? 'موجباً أثناء الصعود' : (deltaPE < 0 ? 'سالباً أثناء الهبوط' : 'صفر عند الثبات')}</strong>، وبإشارة معاكسة تماماً لشغل قوة الجاذبية (Wg).</span>
+              </div>
+            </div>
+          );
+        };
+
+        // --- المحاكاة 8: البندول البسيط ---
+        const PendulumSim = () => {
+          const [length, setLength] = useState(2); 
+          const [mass, setMass] = useState(1);
+          const [initialAngle, setInitialAngle] = useState(45); 
+          
+          const [state, setState] = useState({ theta: 45 * Math.PI / 180, omega: 0, isPlaying: false });
+          const g = 9.8;
+          const requestRef = useRef();
+          const prevTimeRef = useRef();
+
+          const reset = () => setState({ theta: initialAngle * Math.PI / 180, omega: 0, isPlaying: false });
+
+          const animate = (time) => {
+            if (prevTimeRef.current !== undefined) {
+              const dt = Math.min((time - prevTimeRef.current) / 1000, 0.05);
+              setState(prev => {
+                if (!prev.isPlaying) return prev;
+                const alpha = -(g / length) * Math.sin(prev.theta);
+                const newOmega = prev.omega + alpha * dt;
+                const newTheta = prev.theta + newOmega * dt;
+                return { ...prev, theta: newTheta, omega: newOmega };
+              });
+            }
+            prevTimeRef.current = time;
+            requestRef.current = requestAnimationFrame(animate);
+          };
+
+          useEffect(() => {
+            if (state.isPlaying) requestRef.current = requestAnimationFrame(animate);
+            return () => cancelAnimationFrame(requestRef.current);
+          }, [state.isPlaying, length]);
+
+          const h = length - length * Math.cos(state.theta);
+          const v = state.omega * length;
+          const pe = mass * g * h;
+          const ke = 0.5 * mass * Math.pow(v, 2);
+          
+          // حساب التدرج اللوني بناءً على نسبة طاقة الحركة للطاقة الكلية
+          const totalEnergy = pe + ke > 0 ? pe + ke : 1; 
+          const keRatio = ke / totalEnergy;
+          const kePercent = `${(keRatio * 100).toFixed(1)}%`;
+          
+          const originX = 200;
+          const originY = 20;
+          const scale = 40; 
+          const px = originX + length * scale * Math.sin(state.theta);
+          const py = originY + length * scale * Math.cos(state.theta);
+
+          const vAngle = -(state.theta * 180 / Math.PI) + (state.omega > 0 ? 0 : 180);
+
+          return (
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col md:flex-row gap-6">
+                <div className="w-full md:w-1/3 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                  <Slider label="طول الخيط (L)" value={length} min={1} max={4} step={0.1} onChange={(v) => {setLength(v); reset();}} unit="m" />
+                  <Slider label="الزاوية الابتدائية" value={initialAngle} min={10} max={90} step={1} onChange={(v) => {setInitialAngle(v); reset();}} unit="°" />
+                  <Slider label="الكتلة (m)" value={mass} min={1} max={10} step={1} onChange={setMass} unit="kg" />
+                  
+                  <div className="flex gap-2 mt-4">
+                    <button onClick={() => setState(s => ({ ...s, isPlaying: !s.isPlaying }))} className="flex-1 py-2 bg-teal-500 text-white rounded font-bold">
+                      {state.isPlaying ? 'إيقاف' : 'تحرير البندول'}
+                    </button>
+                    <button onClick={reset} className="py-2 px-4 bg-slate-200 rounded font-bold"><RotateCcw size={18}/></button>
+                  </div>
+                </div>
+
+                <div className="w-full md:w-1/3 bg-slate-50 p-6 rounded-2xl border flex justify-center items-center overflow-hidden" dir="ltr">
+                   <svg viewBox="0 0 400 250" className="w-full h-auto max-h-64">
+                      <line x1={originX-50} y1={originY} x2={originX+50} y2={originY} stroke="#333" strokeWidth="4" />
+                      <line x1={originX} y1={originY} x2={px} y2={py} stroke="#64748b" strokeWidth="2" />
+                      {/* إعادة البندول للون ثابت */}
+                      <circle cx={px} cy={py} r="24" fill="#14b8a6" stroke="#334155" strokeWidth="2" />
+                      
+                      {Math.abs(v) > 0.1 && (
+                         <g transform={`translate(${px}, ${py}) rotate(${vAngle})`}>
+                            <line x1="0" y1="0" x2={Math.abs(v)*8} y2="0" stroke="#ef4444" strokeWidth="2" />
+                            <polygon points={`${Math.abs(v)*8},0 ${Math.abs(v)*8-5},-3 ${Math.abs(v)*8-5},3`} fill="#ef4444" />
+                            <text x={Math.abs(v)*8 + 5} y="4" fill="#ef4444" fontSize="12" fontWeight="bold">v</text>
+                         </g>
+                      )}
+                   </svg>
+                </div>
+                
+                {/* النافذة على يسار البندول بتعبئة حية للخلفية */}
+                <div className="w-full md:w-1/3 bg-white p-0 rounded-2xl shadow-sm border flex flex-col justify-center items-center relative overflow-hidden">
+                   {/* ألوان الخلفية تتحرك بناء على نسبة الطاقة (بدون تأخير CSS) */}
+                   <div className="absolute top-0 w-full bg-orange-100" style={{ height: `${100 - parseFloat(kePercent)}%` }}></div>
+                   <div className="absolute bottom-0 w-full bg-emerald-100" style={{ height: kePercent }}></div>
+                   
+                   <div className="z-10 p-4 w-full h-full flex justify-center items-center gap-1 md:gap-2 bg-white/40 backdrop-blur-sm">
+                      <EnergyBar label="PE" value={pe} max={mass*g*(length - length*Math.cos(initialAngle*Math.PI/180))} colorClass="bg-orange-500" />
+                      <EnergyBar label="KE" value={ke} max={mass*g*(length - length*Math.cos(initialAngle*Math.PI/180))} colorClass="bg-emerald-500" />
+                      
+                      {/* عمود الطاقة الكلية (ME) مقسم الألوان (بدون تأخير CSS) */}
+                      <div className="flex flex-col items-center mx-1 w-16 md:w-20">
+                        <div className="h-32 w-full rounded relative flex items-end overflow-hidden border border-slate-300 shadow-inner bg-slate-100">
+                          <div className="absolute top-0 w-full bg-orange-400" style={{ height: `${100 - parseFloat(kePercent)}%` }}></div>
+                          <div className="absolute bottom-0 w-full bg-emerald-400" style={{ height: kePercent }}></div>
+                        </div>
+                        <div className="mt-2 font-bold text-xs text-slate-700 text-center">الكلية</div>
+                        <div className="text-xs font-mono font-semibold text-slate-900" dir="ltr">{totalEnergy.toFixed(1)} J</div>
+                      </div>
+                   </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-1">
+                 <FunctionGraph fn={(t) => initialAngle * Math.cos(Math.sqrt(g/length) * t)} xMin={0} xMax={10} currentX={state.isPlaying ? (Date.now()%10000)/1000 : 0} title="حركة البندول (الزاوية مع الزمن - تقريبي)" xLabel="t (s)" color="#14b8a6" />
+              </div>
+            </div>
+          );
+        };
+
+        // --- المحاكاة 9: الشغل والقوى المحافظة (طاقة الوضع التثاقلية) ---
+        const ConservativeForceSim = () => {
+          const [mass, setMass] = useState(5);
+          const [hi, setHi] = useState(10);
+          const [hf, setHf] = useState(2);
+          const [pathType, setPathType] = useState(1);
+          const [state, setState] = useState({ progress: 0, isPlaying: false });
+
+          const requestRef = useRef();
+          const prevTimeRef = useRef();
+          const duration = 2500; // 2.5 ثانية مدة الحركة
+
+          const animate = (time) => {
+            if (prevTimeRef.current !== undefined) {
+              const dt = time - prevTimeRef.current;
+              setState(prev => {
+                if (!prev.isPlaying) return prev;
+                let newProgress = prev.progress + dt / duration;
+                if (newProgress >= 1) {
+                  return { progress: 1, isPlaying: false };
+                }
+                return { ...prev, progress: newProgress };
+              });
+            }
+            prevTimeRef.current = time;
+            requestRef.current = requestAnimationFrame(animate);
+          };
+
+          useEffect(() => {
+            if (state.isPlaying) requestRef.current = requestAnimationFrame(animate);
+            return () => cancelAnimationFrame(requestRef.current);
+          }, [state.isPlaying]);
+
+          const reset = () => setState({ progress: 0, isPlaying: false });
+
+          // إعادة الضبط عند تغيير المتغيرات أو المسار
+          useEffect(() => { reset(); }, [pathType, hi, hf]);
+
+          const g = 9.8;
+          const xi = 50, xf = 250;
+          // تعيين قيم الارتفاع (0-10) على إحداثيات Y في الـ SVG (180-20)
+          const mapY = (h) => 180 - (h / 10) * 160;
+          const yi = mapY(hi);
+          const yf = mapY(hf);
+
+          const getPos = (t) => {
+            if (pathType === 1) {
+              // مسار ذو زاوية (عمودي ثم أفقي)
+              if (t <= 0.5) return { x: xi, y: yi + (yf - yi) * (t * 2) };
+              else return { x: xi + (xf - xi) * ((t - 0.5) * 2), y: yf };
+            } else if (pathType === 2) {
+              // مسار مستقيم مائل
+              return { x: xi + t * (xf - xi), y: yi + t * (yf - yi) };
+            } else {
+              // مسار منحني (Quadratic Bezier)
+              const cx = xi, cy = yf;
+              const x = Math.pow(1 - t, 2) * xi + 2 * (1 - t) * t * cx + Math.pow(t, 2) * xf;
+              const y = Math.pow(1 - t, 2) * yi + 2 * (1 - t) * t * cy + Math.pow(t, 2) * yf;
+              return { x, y };
+            }
+          };
+
+          const currentPos = getPos(state.progress);
+          // استنتاج الارتفاع الحالي من موقع Y
+          const currentHeight = 10 - ((currentPos.y - 20) / 160) * 10;
+          
+          const workGravity = mass * g * (hi - currentHeight);
+          const deltaPE = mass * g * (currentHeight - hi);
+
+          return (
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-col md:flex-row gap-6">
+                <div className="w-full md:w-1/3 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                  <Slider label="الكتلة (m)" value={mass} min={1} max={20} step={1} onChange={setMass} unit="kg" />
+                  <Slider label="الارتفاع الأولي (h_i)" value={hi} min={0} max={10} step={1} onChange={setHi} unit="m" />
+                  <Slider label="الارتفاع النهائي (h_f)" value={hf} min={0} max={10} step={1} onChange={setHf} unit="m" />
+
+                  <div className="text-sm font-bold text-slate-700 mb-2 mt-4">اختيار مسار الحركة:</div>
+                  <div className="flex flex-col gap-2 mb-4">
+                     <button onClick={() => setPathType(1)} className={`py-2 rounded font-bold text-sm border transition-colors ${pathType===1 ? 'bg-blue-500 text-white border-blue-600 shadow-inner' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>مسار ذو زاوية (عمودي ثم أفقي)</button>
+                     <button onClick={() => setPathType(2)} className={`py-2 rounded font-bold text-sm border transition-colors ${pathType===2 ? 'bg-emerald-500 text-white border-emerald-600 shadow-inner' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>مستوى مائل (أقصر مسار)</button>
+                     <button onClick={() => setPathType(3)} className={`py-2 rounded font-bold text-sm border transition-colors ${pathType===3 ? 'bg-amber-500 text-white border-amber-600 shadow-inner' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>مسار منحني حر</button>
+                  </div>
+
+                  <div className="flex gap-2">
+                     <button onClick={() => setState(s => ({ ...s, isPlaying: !s.isPlaying }))} className="flex-1 py-3 bg-slate-800 text-white rounded-xl font-bold flex justify-center items-center gap-2">
+                       {state.isPlaying ? <><RotateCcw size={16}/> إيقاف مؤقت</> : <><Play size={16}/> {state.progress > 0 ? 'استئناف' : 'بدء الحركة'}</>}
+                     </button>
+                     <button onClick={reset} className="py-3 px-4 bg-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-300"><RotateCcw size={18}/></button>
+                  </div>
+                </div>
+
+                <div className="w-full md:w-2/3 flex flex-col justify-between">
+                  <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 h-80 flex justify-center items-center relative overflow-hidden" dir="ltr">
+                    <svg viewBox="-20 0 340 220" className="w-full h-full max-h-72">
+                      {/* خطوط الشبكة */}
+                      {[0, 2, 4, 6, 8, 10].map(h => (
+                        <g key={`grid-${h}`}>
+                          <line x1="10" y1={mapY(h)} x2="290" y2={mapY(h)} stroke="#cbd5e1" strokeDasharray="4" strokeWidth="1" />
+                          <text x="-5" y={mapY(h)+4} fontSize="10" fill="#64748b">{h}m</text>
+                        </g>
+                      ))}
+
+                      {/* المسار 1 */}
+                      <path d={`M ${xi} ${yi} L ${xi} ${yf} L ${xf} ${yf}`} fill="none" stroke={pathType===1 ? "#3b82f6" : "#e2e8f0"} strokeWidth={pathType===1 ? "4" : "2"} opacity={pathType===1 ? "1" : "0.5"} />
+                      {/* المسار 2 */}
+                      <path d={`M ${xi} ${yi} L ${xf} ${yf}`} fill="none" stroke={pathType===2 ? "#10b981" : "#e2e8f0"} strokeWidth={pathType===2 ? "4" : "2"} opacity={pathType===2 ? "1" : "0.5"} />
+                      {/* المسار 3 */}
+                      <path d={`M ${xi} ${yi} Q ${xi} ${yf} ${xf} ${yf}`} fill="none" stroke={pathType===3 ? "#f59e0b" : "#e2e8f0"} strokeWidth={pathType===3 ? "4" : "2"} opacity={pathType===3 ? "1" : "0.5"} />
+
+                      {/* نقطة البداية والنهاية */}
+                      <circle cx={xi} cy={yi} r="4" fill="#334155" />
+                      <circle cx={xf} cy={yf} r="4" fill="#334155" />
+
+                      {/* الجسم المتحرك */}
+                      <circle cx={currentPos.x} cy={currentPos.y} r="10" fill="#ef4444" stroke="#7f1d1d" strokeWidth="2" />
+                      
+                      {/* متجه الجاذبية */}
+                      <g transform={`translate(${currentPos.x}, ${currentPos.y})`}>
+                        <line x1="0" y1="0" x2="0" y2="25" stroke="#8b5cf6" strokeWidth="3" />
+                        <polygon points="0,28 -4,22 4,22" fill="#8b5cf6" />
+                        <text x="8" y="20" fontSize="12" fill="#8b5cf6" fontWeight="bold">mg</text>
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormulaDisplay title="شغل الجاذبية مبني على الإزاحة الرأسية فقط" formula={`W_g = mg(h_i - h_f) = ${mass} × 9.8 × (${hi} - ${currentHeight.toFixed(1)})`} result={workGravity.toFixed(1)} />
+                  <FormulaDisplay title="التغير في طاقة الوضع التثاقلية" formula={`ΔPE = mg(h_f - h_i) = ${mass} × 9.8 × (${currentHeight.toFixed(1)} - ${hi})`} result={deltaPE.toFixed(1)} />
+              </div>
+              
+              <div className="p-5 bg-blue-50 border border-blue-200 rounded-xl flex items-center gap-4 shadow-sm">
+                 <div className="bg-blue-600 text-white w-12 h-12 flex-shrink-0 rounded-full flex items-center justify-center font-bold text-xl">=</div>
+                 <div>
+                    <h4 className="text-blue-900 font-bold text-lg mb-1">استقلال المسار (Path Independence)</h4>
+                    <p className="text-blue-800 text-sm leading-relaxed">
+                       بما أن الجاذبية تمثل <strong>قوة محافظة</strong>، فإن الشغل المبذول بواسطتها لا يعتمد على طول أو شكل المسار المتخذ. فقط الارتفاع الابتدائي (h_i) والارتفاع النهائي (h_f) هما ما يحددان قيمة الشغل. في جميع المسارات، نلاحظ أن العلاقة <strong>W_g = -ΔPE</strong> متحققة دائماً.
+                    </p>
+                 </div>
+              </div>
+            </div>
+          );
+        };
+
+        // --- التطبيق الرئيسي ---
+        function App() {
+          const [activeTab, setActiveTab] = useState('work');
+
+          const tabs = [
+            { id: 'work', title: 'الشغل والزاوية', icon: <ArrowLeftRight size={16} /> },
+            { id: 'kinetic', title: 'طاقة الحركة', icon: <Activity size={16} /> },
+            { id: 'elastic', title: 'الوضع المرونية', icon: <Box size={16} /> },
+            { id: 'pendulum', title: 'البندول البسيط', icon: <Clock size={16} /> },
+            { id: 'gravitational', title: 'الوضع التثاقلية', icon: <ArrowUp size={16} /> },
+            { id: 'conservative', title: 'القوى المحافظة', icon: <RouteIcon size={16} /> },
+            { id: 'mechanical', title: 'حفظ الطاقة', icon: <BarChart3 size={16} /> },
+            { id: 'theorem_ke', title: '(W-KE)', icon: <Zap size={16} /> },
+            { id: 'theorem_pe', title: '(W-PE)', icon: <Zap size={16} /> },
+          ];
+
+          const renderActiveSimulation = () => {
+            switch (activeTab) {
+              case 'work': return <WorkSim />;
+              case 'kinetic': return <KineticSim />;
+              case 'elastic': return <ElasticSim />;
+              case 'pendulum': return <PendulumSim />;
+              case 'gravitational': return <GravitationalSim />;
+              case 'conservative': return <ConservativeForceSim />;
+              case 'mechanical': return <MechanicalSim />;
+              case 'theorem_ke': return <WorkKineticSim />;
+              case 'theorem_pe': return <WorkPotentialSim />;
+              default: return <WorkSim />;
+            }
+          };
+
+          return (
+            <div className="min-h-screen bg-slate-100 p-2 md:p-6" style={{ direction: 'rtl' }}>
+              <div className="max-w-6xl mx-auto">
+                <header className="mb-6 text-center md:text-right">
+                  <h1 className="text-2xl md:text-4xl font-extrabold text-slate-800 mb-2">الشغل و الطاقة</h1>
+                  <p className="text-slate-500 text-sm md:text-lg">متجهات، رسوم بيانية، ومحاكاة تفاعلية للشغل والطاقة</p>
+                </header>
+
+                <div className="flex flex-wrap gap-1 mb-6 bg-white p-1 rounded-xl shadow-sm border border-slate-200">
+                  {tabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex items-center gap-1.5 px-3 py-2 rounded-lg font-bold text-xs md:text-sm transition-all flex-grow justify-center
+                        ${activeTab === tab.id 
+                          ? 'bg-blue-600 text-white shadow-md' 
+                          : 'bg-transparent text-slate-600 hover:bg-slate-100'}`}
+                    >
+                      {tab.icon}
+                      {tab.title}
+                    </button>
+                  ))}
+                </div>
+
+                <main className="transition-opacity duration-300">
+                  {renderActiveSimulation()}
+                </main>
+              </div>
+            </div>
+          );
+        }
+
+        // تشغيل التطبيق وعرضه على الشاشة
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة السقوط الحر - إعداد أ/ وليد عزت</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        input[type="range"] { accent-color: #2563eb; }
+        .graph-path { transition: d 0.2s ease; }
+    </style>
+<script>if(self!==top)document.documentElement.classList.add("in-board")</script><style>.in-board .sim-back,.in-board .home-back-btn{display:none!important}</style>
+</head>
+<body class="bg-slate-50 text-slate-800 p-2 md:p-4 text-sm min-h-screen flex flex-col">
+
+<button class="sim-back" onclick="window.location.href='المنصة.html'" style="position: absolute; top: 10px; left: 10px; z-index: 1000; padding: 8px 15px; background-color: #2c3e50; color: white; border: none; border-radius: 5px; cursor: pointer;">
+    ⬅ العودة للقائمة
+</button>
+
+
+    <!-- Container taking full width and height -->
+    <div class="w-full flex-1 flex flex-col space-y-4">
+        
+        <!-- Header -->
+        <header class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex flex-col items-center sm:items-start">
+                <div class="flex items-center gap-2 text-blue-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    <h1 class="text-xl font-bold">السقوط الحر والمقذوفات</h1>
+                </div>
+                <div class="flex items-center gap-1 mt-1 text-slate-600 font-medium text-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>إعداد الموجه الفني للفيزياء أ/ وليد عزت</span>
+                </div>
+            </div>
+            <div class="flex bg-slate-100 p-1 rounded-lg" id="mode-switcher">
+                <button onclick="setMode('freefall')" id="btn-freefall" class="px-5 py-2 rounded-md font-semibold transition-all bg-white shadow-sm text-blue-700">سقوط حر</button>
+                <button onclick="setMode('projectile')" id="btn-projectile" class="px-5 py-2 rounded-md font-semibold transition-all text-slate-600">مقذوف رأسي</button>
+            </div>
+        </header>
+
+        <!-- Main Full-Screen Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+            
+            <!-- Right Column: Controls & Stats -->
+            <div class="lg:col-span-3 bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-6">
+                <div class="space-y-5">
+                    <div>
+                        <div class="flex justify-between font-semibold mb-2">
+                            <span>الارتفاع (y)</span>
+                            <span class="text-blue-600" id="val-h0" dir="ltr">100 m</span>
+                        </div>
+                        <input type="range" id="input-h0" min="0" max="200" step="5" value="100" class="w-full h-2">
+                    </div>
+
+                    <div id="v0-control" class="hidden">
+                        <div class="flex justify-between font-semibold mb-2">
+                            <span>السرعة (v₀)</span>
+                            <span class="text-red-600" id="val-v0" dir="ltr">40 m/s</span>
+                        </div>
+                        <input type="range" id="input-v0" min="1" max="100" step="1" value="40" class="w-full h-2 accent-red-600">
+                    </div>
+                    
+                    <div id="v0-freefall-msg" class="bg-slate-50 p-3 rounded-lg border text-xs text-slate-500">
+                        السرعة الابتدائية (v₀) = 0 m/s (سقوط حر)
+                    </div>
+                </div>
+
+                <div class="flex gap-2 mt-2">
+                    <button id="btn-play" onclick="togglePlay()" class="flex-1 flex justify-center items-center gap-2 py-3 rounded-lg font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors">
+                        <svg id="icon-play" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        <span id="text-play">تشغيل المحاكاة</span>
+                    </button>
+                    <button onclick="resetSim()" class="p-3 bg-slate-100 rounded-lg hover:bg-slate-200" title="إعادة تعيين"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+                </div>
+
+                <!-- Live Stats -->
+                <div class="bg-slate-50 p-4 rounded-xl border space-y-3 mt-auto mb-auto">
+                    <h3 class="font-bold border-b pb-2 text-slate-700 text-center">القراءات الحالية</h3>
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <span class="text-slate-500">الزمن (t)</span>
+                        <span class="font-mono font-bold text-lg" id="stat-time" dir="ltr">0.00 s</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <span class="text-slate-500">الارتفاع (y)</span>
+                        <span class="font-mono font-bold text-lg text-blue-600" id="stat-y" dir="ltr">100.0 m</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <span class="text-slate-500 text-xs">السرعة المتجهة النهائية (v)</span>
+                        <span class="font-mono font-bold text-lg text-red-600" id="stat-v" dir="ltr">0.0 m/s</span>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 p-3 rounded-lg text-xs text-blue-900 border border-blue-100 leading-relaxed">
+                    <p><strong>تنبيه المحاور:</strong> تم اعتبار الاتجاه للأعلى هو المحور الموجب (+)، والاتجاه للأسفل هو المحور السالب (-).</p>
+                </div>
+            </div>
+
+            <!-- Middle Column: Simulation Area (Full Height) -->
+            <div id="sim-area" class="lg:col-span-6 bg-white rounded-xl shadow-sm border border-slate-200 relative min-h-[500px] lg:min-h-full overflow-hidden flex flex-col justify-end">
+                <!-- Ground Line -->
+                <div class="absolute bottom-[24px] left-0 right-0 h-1.5 bg-green-600 z-10"></div>
+                <!-- Dirt -->
+                <div class="absolute bottom-0 left-0 right-0 h-[24px] bg-green-100 z-10 opacity-50"></div>
+
+                <!-- Ruler -->
+                <div id="ruler" class="absolute left-6 bottom-[30px] top-8 w-12 border-r-2 border-slate-300 flex flex-col justify-between items-end pr-2 text-xs text-slate-400 font-mono">
+                    <span id="ruler-max" dir="ltr">200m</span>
+                    <span id="ruler-mid" dir="ltr">100m</span>
+                    <span class="text-green-700 font-bold" dir="ltr">0m</span>
+                </div>
+
+                <!-- Ball Container -->
+                <div id="ball-container" class="absolute z-20 w-8 flex flex-col items-center" style="left: 50%; bottom: 30px;">
+                    <!-- Velocity Arrow -->
+                    <div id="v-arrow" class="absolute border-l-[3px] border-red-500 w-0 hidden">
+                        <div id="v-arrow-head" class="absolute w-3 h-3 border-t-[3px] border-r-[3px] border-red-500"></div>
+                    </div>
+                    <div class="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-800 rounded-full shadow-lg border-2 border-white z-30"></div>
+                </div>
+            </div>
+
+            <!-- Left Column: Graphs -->
+            <div class="lg:col-span-3 flex flex-col gap-4 min-h-[500px] lg:min-h-full">
+                
+                <!-- y-t graph -->
+                <div class="flex-1 bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+                    <h4 class="text-xs font-bold text-center mb-2 text-slate-600 underline decoration-blue-200">منحنى الارتفاع والزمن (y - t)</h4>
+                    <div class="relative flex-1 bg-slate-50 border-l-2 border-b-2 border-slate-300 ml-8 mr-2 mb-6 mt-4">
+                        <svg class="w-full h-full overflow-visible" id="svg-y" viewBox="0 0 100 100" preserveAspectRatio="none">
+                            <path id="path-y" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" />
+                            <circle id="dot-y" cx="0" cy="100" r="4" fill="#1e40af" />
+                        </svg>
+                        <span class="absolute -left-10 top-1/2 -rotate-90 text-[11px] font-bold text-blue-700" dir="ltr">y (m)</span>
+                        <span class="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[11px] font-bold text-slate-500" dir="ltr">t (s)</span>
+                    </div>
+                </div>
+
+                <!-- v-t graph -->
+                <div class="flex-1 bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+                    <h4 class="text-xs font-bold text-center mb-2 text-slate-600 underline decoration-red-200">منحنى السرعة والزمن (v - t)</h4>
+                    <div class="relative flex-1 bg-slate-50 border-l-2 border-b-2 border-slate-300 ml-8 mr-2 mb-6 mt-4">
+                        <div class="absolute left-0 right-0 border-t border-dashed border-slate-400 top-1/2"></div>
+                        <svg class="w-full h-full overflow-visible" id="svg-v" viewBox="0 0 100 100" preserveAspectRatio="none">
+                            <path id="path-v" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" />
+                            <circle id="dot-v" cx="0" cy="50" r="4" fill="#b91c1c" />
+                        </svg>
+                        <span class="absolute -left-12 top-1/2 -rotate-90 text-[11px] font-bold text-red-700 whitespace-nowrap" dir="ltr">v (m/s)</span>
+                        <span class="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[11px] font-bold text-slate-500" dir="ltr">t (s)</span>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- Variables ---
+        let mode = 'freefall';
+        let h0 = 100;
+        let v0 = 40;
+        let time = 0;
+        let isRunning = false;
+        const g = 9.8;
+        let lastFrameTime = 0;
+
+        // --- DOM Elements ---
+        const simArea = document.getElementById('sim-area');
+        const ballContainer = document.getElementById('ball-container');
+        const vArrow = document.getElementById('v-arrow');
+        const vArrowHead = document.getElementById('v-arrow-head');
+        const statTime = document.getElementById('stat-time');
+        const statY = document.getElementById('stat-y');
+        const statV = document.getElementById('stat-v');
+        const pathY = document.getElementById('path-y');
+        const pathV = document.getElementById('path-v');
+        const dotY = document.getElementById('dot-y');
+        const dotV = document.getElementById('dot-v');
+        const btnPlay = document.getElementById('btn-play');
+        const textPlay = document.getElementById('text-play');
+        const iconPlay = document.getElementById('icon-play');
+
+        // --- Core Logic ---
+        function calculatePhysics() {
+            const actualV0 = mode === 'freefall' ? 0 : v0;
+            const timeToHitGround = (actualV0 + Math.sqrt(actualV0 * actualV0 + 2 * g * h0)) / g;
+            const maxH = mode === 'freefall' ? h0 : h0 + (actualV0 * actualV0) / (2 * g);
+            const displayMaxH = Math.max(maxH * 1.15, 10);
+            
+            const currentY = time >= timeToHitGround ? 0 : Math.max(0, h0 + actualV0 * time - 0.5 * g * time * time);
+            const currentV = actualV0 - g * time;
+
+            return { timeToHitGround, displayMaxH, currentY, currentV, actualV0 };
+        }
+
+        function updateUI() {
+            const { timeToHitGround, displayMaxH, currentY, currentV, actualV0 } = calculatePhysics();
+
+            // Stats
+            statTime.innerText = `${time.toFixed(2)} s`;
+            statY.innerText = `${currentY.toFixed(1)} m`;
+            statV.innerText = `${currentV.toFixed(1)} m/s`;
+
+            // Ruler
+            document.getElementById('ruler-max').innerText = `${Math.round(displayMaxH)}m`;
+            document.getElementById('ruler-mid').innerText = `${Math.round(displayMaxH/2)}m`;
+
+            // Dynamic Ball Position (Adapts to screen size)
+            // 30px is the bottom position above the green line, 40px is top margin buffer
+            const usableHeight = simArea.clientHeight - 70; 
+            const pixels = (currentY / displayMaxH) * usableHeight;
+            ballContainer.style.transform = `translate(-50%, -${pixels}px)`;
+
+            // Velocity Arrow
+            if (Math.abs(currentV) > 1) {
+                vArrow.classList.remove('hidden');
+                const arrowHeight = Math.min(Math.abs(currentV) * 1.5, 120);
+                vArrow.style.height = `${arrowHeight}px`;
+                
+                if (currentV > 0) {
+                    vArrow.style.bottom = '16px';
+                    vArrow.style.top = 'auto';
+                    vArrowHead.style.transform = 'rotate(-45deg)';
+                    vArrowHead.style.top = '-2px';
+                    vArrowHead.style.bottom = 'auto';
+                    vArrowHead.style.left = '-7px';
+                } else {
+                    vArrow.style.top = '16px';
+                    vArrow.style.bottom = 'auto';
+                    vArrowHead.style.transform = 'rotate(135deg)';
+                    vArrowHead.style.bottom = '-2px';
+                    vArrowHead.style.top = 'auto';
+                    vArrowHead.style.left = '-7px';
+                }
+            } else {
+                vArrow.classList.add('hidden');
+            }
+
+            // Graphs
+            dotY.setAttribute('cx', (time / timeToHitGround) * 100 || 0);
+            dotY.setAttribute('cy', 100 - (currentY / displayMaxH) * 100 || 100);
+
+            const vMax = actualV0;
+            const vMin = actualV0 - g * timeToHitGround;
+            const range = Math.max(Math.abs(vMax), Math.abs(vMin)) * 2.2;
+            dotV.setAttribute('cx', (time / timeToHitGround) * 100 || 0);
+            dotV.setAttribute('cy', 50 - (currentV / range) * 100 || 50);
+
+            // Path generation
+            let dY = '';
+            let dV = '';
+            for (let i = 0; i <= 50; i++) {
+                const t = (i / 50) * timeToHitGround;
+                const y = Math.max(0, h0 + actualV0 * t - 0.5 * g * t * t);
+                const v = actualV0 - g * t;
+                const xP = (t / timeToHitGround) * 100;
+                const yP = 100 - (y / displayMaxH) * 100;
+                const vP = 50 - (v / range) * 100;
+                dY += (i === 0 ? 'M ' : ' L ') + xP + ' ' + yP;
+                dV += (i === 0 ? 'M ' : ' L ') + xP + ' ' + vP;
+            }
+            pathY.setAttribute('d', dY);
+            pathV.setAttribute('d', dV);
+        }
+
+        function animate(now) {
+            if (!isRunning) return;
+            const dt = (now - lastFrameTime) / 1000;
+            lastFrameTime = now;
+
+            const { timeToHitGround } = calculatePhysics();
+            time += dt;
+
+            if (time >= timeToHitGround) {
+                time = timeToHitGround;
+                isRunning = false;
+                updatePlayBtn();
+            }
+
+            updateUI();
+            requestAnimationFrame(animate);
+        }
+
+        // --- Controls ---
+        function setMode(m) {
+            mode = m;
+            document.getElementById('btn-freefall').className = m === 'freefall' ? 'px-5 py-2 rounded-md font-semibold bg-white shadow-sm text-blue-700' : 'px-5 py-2 rounded-md font-semibold text-slate-600';
+            document.getElementById('btn-projectile').className = m === 'projectile' ? 'px-5 py-2 rounded-md font-semibold bg-white shadow-sm text-blue-700' : 'px-5 py-2 rounded-md font-semibold text-slate-600';
+            
+            document.getElementById('v0-control').className = m === 'projectile' ? 'block' : 'hidden';
+            document.getElementById('v0-freefall-msg').className = m === 'freefall' ? 'bg-slate-50 p-3 rounded-lg border text-xs text-slate-500' : 'hidden';
+            
+            if (m === 'freefall') h0 = 100;
+            else h0 = 0;
+            
+            document.getElementById('input-h0').value = h0;
+            document.getElementById('val-h0').innerText = h0 + ' m';
+            resetSim();
+        }
+
+        function togglePlay() {
+            const { timeToHitGround } = calculatePhysics();
+            if (time >= timeToHitGround) time = 0;
+            
+            isRunning = !isRunning;
+            if (isRunning) {
+                lastFrameTime = performance.now();
+                requestAnimationFrame(animate);
+            }
+            updatePlayBtn();
+        }
+
+        function updatePlayBtn() {
+            if (isRunning) {
+                btnPlay.classList.replace('bg-blue-600', 'bg-amber-500');
+                btnPlay.classList.replace('hover:bg-blue-700', 'hover:bg-amber-600');
+                textPlay.innerText = 'إيقاف مؤقت';
+                iconPlay.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+            } else {
+                btnPlay.classList.replace('bg-amber-500', 'bg-blue-600');
+                btnPlay.classList.replace('hover:bg-amber-600', 'hover:bg-blue-700');
+                textPlay.innerText = 'تشغيل المحاكاة';
+                iconPlay.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+            }
+        }
+
+        function resetSim() {
+            isRunning = false;
+            time = 0;
+            updatePlayBtn();
+            updateUI();
+        }
+
+        // --- Initial Events & Responsiveness ---
+        document.getElementById('input-h0').addEventListener('input', (e) => {
+            h0 = parseFloat(e.target.value);
+            document.getElementById('val-h0').innerText = h0 + ' m';
+            resetSim();
+        });
+
+        document.getElementById('input-v0').addEventListener('input', (e) => {
+            v0 = parseFloat(e.target.value);
+            document.getElementById('val-v0').innerText = v0 + ' m/s';
+            resetSim();
+        });
+
+        // Update on window resize to keep simulation accurate
+        window.addEventListener('resize', updateUI);
+
+        // Start
+        updateUI();
+
+    </script>
+</body>
+</html>

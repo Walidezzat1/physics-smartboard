@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة المتجهات ثلاثية الأبعاد</title>
+    <!-- مكتبة Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap');
+        body {
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            overflow: hidden; 
+            background-color: #0f172a; 
+            color: #f8fafc;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        #ui-panel {
+            position: relative;
+            z-index: 10;
+            max-height: 95vh;
+            overflow-y: auto;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.8); }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
+        .input-num {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            color: #f8fafc;
+            text-align: center;
+            direction: ltr; /* إجبار الأرقام على الاتجاه الأيسر لضبط علامة السالب */
+        }
+        .input-num:focus { outline: none; border-color: #3b82f6; }
+        .vec {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: bottom;
+            line-height: 1;
+            margin: 0 2px;
+        }
+        .vec::before {
+            content: '→';
+            font-size: 0.7em;
+            line-height: 0.5;
+            margin-bottom: 1px;
+        }
+        .custom-checkbox {
+            accent-color: #3b82f6;
+            width: 1.2rem;
+            height: 1.2rem;
+            cursor: pointer;
+        }
+    </style>
+<script>if(self!==top)document.documentElement.classList.add("in-board")</script><style>.in-board .sim-back,.in-board .home-back-btn{display:none!important}</style>
+</head>
+<body class="flex flex-col md:flex-row h-screen">
+
+<button class="sim-back" onclick="window.location.href='المنصة.html'" style="position: absolute; top: 10px; left: 10px; z-index: 1000; padding: 8px 15px; background-color: #2c3e50; color: white; border: none; border-radius: 5px; cursor: pointer;">
+    ⬅ العودة للقائمة
+</button>
+
+
+    <div id="canvas-container"></div>
+
+    <div id="ui-panel" class="w-full md:w-96 bg-slate-900/90 backdrop-blur-md p-6 shadow-2xl border-l border-slate-700 m-4 rounded-2xl flex flex-col gap-6">
+        
+        <div class="text-center border-b border-slate-700 pb-4">
+            <h1 class="text-2xl font-bold text-blue-400">مختبر المتجهات 3D</h1>
+            <p class="text-sm text-slate-400 mt-1">إعداد: الموجه الفني للفيزياء أ/ وليد عزت</p>
+        </div>
+
+        <!-- حاوية المتجهات الديناميكية -->
+        <div id="vectors-container" class="flex flex-col gap-4">
+            <!-- سيتم إضافة المتجهات هنا بواسطة جافاسكريبت -->
+        </div>
+
+        <div class="flex gap-2">
+            <button id="add-vector-btn" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-2 rounded shadow transition-colors border border-blue-400 text-sm">
+                إضافة متجه ➕
+            </button>
+            <button id="remove-vector-btn" class="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-2 rounded shadow transition-colors border border-red-400 text-sm">
+                حذف متجه ➖
+            </button>
+        </div>
+
+        <!-- خيارات العرض والزوايا -->
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+            <h2 class="font-semibold text-slate-200 mb-3">أدوات العرض والتفاعل</h2>
+            <div class="flex flex-col gap-3 text-sm text-slate-300">
+                <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                    <input type="checkbox" id="enable-drag" class="custom-checkbox">
+                    <span>تفعيل سحب المتجهات بالماوس 🖱️</span>
+                </label>
+                <button id="reset-origins" class="bg-slate-700 hover:bg-slate-600 text-white text-xs py-1.5 px-3 rounded shadow transition-colors w-full text-center">إعادة المتجهات لنقطة الأصل (0,0,0)</button>
+                <div class="border-t border-slate-600 my-1"></div>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                    <input type="checkbox" id="show-angle-ab" class="custom-checkbox">
+                    <span>إظهار الزاوية بين المتجهين الأوليين</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+                    <input type="checkbox" id="show-angle-axes" class="custom-checkbox">
+                    <span>إظهار زوايا المتجه الأول مع المحاور</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- تحكم الزاوية -->
+        <div id="angle-container" class="bg-slate-800 p-4 rounded-xl border-t-4 border-emerald-500 shadow-inner">
+            <div class="flex justify-between items-center mb-2">
+                <label class="font-semibold text-emerald-400 text-sm">الزاوية بين (<span class="vec">A</span>) و (<span class="vec">B</span>)</label>
+                <span id="angle-display" class="text-white font-mono text-xs bg-slate-700 px-2 py-1 rounded shadow">0.0°</span>
+            </div>
+            <input type="range" id="angle-slider" min="0" max="180" step="0.5" value="0" class="w-full cursor-pointer accent-emerald-500">
+        </div>
+
+        <!-- إدخال كمية قياسية (k) -->
+        <div id="scalar-container" class="bg-slate-800 p-4 rounded-xl border-t-4 border-purple-500 shadow-inner" style="display: none;">
+            <div class="flex justify-between items-center mb-2">
+                <label class="font-semibold text-purple-400 text-sm">الكمية العددية (k)</label>
+            </div>
+            <input type="number" id="scalar-k" value="2" step="0.5" class="input-num w-full py-1 rounded">
+        </div>
+
+        <!-- اختيار العملية الفيزيائية -->
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+            <h2 class="font-semibold text-slate-200 mb-3">العملية المطلوبة</h2>
+            <select id="operation" class="w-full bg-slate-700 text-white p-2 rounded outline-none focus:ring-2 ring-blue-500 cursor-pointer">
+                <option value="show">عرض المتجهات بشكل حر</option>
+                <option value="add">جمع المتجهات (المحصلة R)</option>
+                <option value="equal">شروط تساوي المتجهات (A = B)</option>
+                <option value="sub">طرح المتجهات (A - B)</option>
+                <option value="dot">الضرب القياسي (A · B)</option>
+                <option value="cross">الضرب الاتجاهي (A × B)</option>
+                <option value="scale">ضرب كمية عددية في متجه (k A)</option>
+            </select>
+        </div>
+
+        <!-- لوحة النتائج -->
+        <div id="results-panel" class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-sm">
+            <h2 class="font-semibold text-yellow-400 mb-2 border-b border-slate-600 pb-1">النتائج والتحليل</h2>
+            <div id="results-content" class="space-y-2 mt-2 font-mono text-xs md:text-sm"></div>
+            <div id="physics-note" class="mt-4 text-xs text-emerald-400 bg-emerald-900/30 p-2 rounded leading-relaxed"></div>
+        </div>
+
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/DragControls.js"></script>
+
+    <script>
+        let scene, camera, renderer, controls;
+        let currentRotationAxis = new THREE.Vector3(0, 0, 1);
+        let arrowResult;
+        
+        let dragControls;
+        let dragObjects = [];
+        let vectors = [];
+        let angleVisuals = [];
+        
+        const colorResult = 0xffd700; 
+        
+        const VECTOR_NAMES = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const VECTOR_COLORS = [0xff4444, 0x4488ff, 0x44ff44, 0xffaa00, 0xaa44ff, 0x00ffff];
+        const BORDER_COLORS = ['border-red-500', 'border-blue-500', 'border-green-500', 'border-orange-500', 'border-purple-500', 'border-cyan-500'];
+        const TEXT_COLORS = ['text-red-400', 'text-blue-400', 'text-green-400', 'text-orange-400', 'text-purple-400', 'text-cyan-400'];
+        const DEFAULT_VALS = [[3, 4, 0], [2, -2, 3], [-2, 3, 1], [0, -3, 2], [1, 1, -4], [-3, -1, -2]];
+
+        // الكرات الشفافة أصبحت أصغر لتكون دقيقة عند رأس السهم
+        const sphereGeo = new THREE.SphereGeometry(0.6, 16, 16); 
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(15, 10, 20);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            dirLight.position.set(10, 20, 15);
+            scene.add(dirLight);
+
+            const axesHelper = new THREE.AxesHelper(10);
+            scene.add(axesHelper);
+            const gridHelper = new THREE.GridHelper(20, 20, 0x334155, 0x1e293b);
+            scene.add(gridHelper);
+
+            createAxisLabel('X', new THREE.Vector3(11, 0, 0), 0xff4444);
+            createAxisLabel('Y', new THREE.Vector3(0, 11, 0), 0x44ff44);
+            createAxisLabel('Z', new THREE.Vector3(0, 0, 11), 0x4444ff);
+
+            // إضافة المتجه الأول (A) مبدئياً
+            addVector();
+
+            document.getElementById('add-vector-btn').addEventListener('click', () => {
+                if(vectors.length < VECTOR_NAMES.length) {
+                    addVector();
+                    updateSimulation('input');
+                } else {
+                    alert("لقد وصلت للحد الأقصى للمتجهات المسموحة في هذه المحاكاة.");
+                }
+            });
+
+            document.getElementById('remove-vector-btn').addEventListener('click', () => {
+                if(vectors.length > 1) {
+                    removeVector();
+                    updateSimulation('input');
+                } else {
+                    alert("يجب أن يحتوي المشهد على متجه واحد كحد أدنى.");
+                }
+            });
+
+            document.getElementById('reset-origins').addEventListener('click', () => {
+                vectors.forEach(v => v.origin.set(0,0,0));
+                updateSimulation('input');
+            });
+
+            const inputs = document.querySelectorAll('#operation, #enable-drag, #show-angle-ab, #show-angle-axes, #scalar-k');
+            inputs.forEach(input => input.addEventListener('input', () => updateSimulation('input')));
+
+            const angleSlider = document.getElementById('angle-slider');
+            if (angleSlider) {
+                angleSlider.addEventListener('input', function(e) {
+                    if (vectors.length < 2) return;
+                    const targetAngle = parseFloat(e.target.value);
+                    const vA = getVectorFromInputs(0);
+                    const vB = getVectorFromInputs(1);
+
+                    if (vA.length() === 0) return; 
+                    const lenB = vB.length() === 0 ? 5 : vB.length();
+
+                    let axis = new THREE.Vector3().crossVectors(vA, vB);
+                    if (axis.lengthSq() > 0.0001) currentRotationAxis.copy(axis).normalize();
+                    else if (currentRotationAxis.lengthSq() < 0.1) currentRotationAxis.set(0, 0, 1); 
+
+                    const newB = vA.clone().normalize().applyAxisAngle(currentRotationAxis, THREE.MathUtils.degToRad(targetAngle)).multiplyScalar(lenB);
+
+                    // نستخدم الأرقام الدقيقة بدون التقريب لتجنب الأخطاء
+                    document.getElementById(`vec-1-x`).value = newB.x;
+                    document.getElementById(`vec-1-y`).value = newB.y;
+                    document.getElementById(`vec-1-z`).value = newB.z;
+                    document.getElementById('angle-display').innerText = targetAngle.toFixed(1) + '°';
+                    updateSimulation('slider');
+                });
+            }
+
+            window.addEventListener('resize', onWindowResize, false);
+            updateSimulation();
+            animate();
+        }
+
+        function addVector() {
+            const idx = vectors.length;
+            const name = VECTOR_NAMES[idx];
+            const color = VECTOR_COLORS[idx];
+            const defaultV = DEFAULT_VALS[idx];
+
+            const container = document.getElementById('vectors-container');
+            const vecHTML = `
+                <div id="vec-container-${idx}" class="bg-slate-800 p-4 rounded-xl border-t-4 ${BORDER_COLORS[idx]} relative">
+                    <h2 class="font-semibold ${TEXT_COLORS[idx]} mb-3">المتجه (<span class="vec">${name}</span>)</h2>
+                    <div class="flex gap-2">
+                        <div class="flex-1"><label class="text-xs text-slate-400 block mb-1">X</label><input type="number" id="vec-${idx}-x" value="${defaultV[0]}" step="0.5" class="input-num w-full py-1 rounded vec-input"></div>
+                        <div class="flex-1"><label class="text-xs text-slate-400 block mb-1">Y</label><input type="number" id="vec-${idx}-y" value="${defaultV[1]}" step="0.5" class="input-num w-full py-1 rounded vec-input"></div>
+                        <div class="flex-1"><label class="text-xs text-slate-400 block mb-1">Z</label><input type="number" id="vec-${idx}-z" value="${defaultV[2]}" step="0.5" class="input-num w-full py-1 rounded vec-input"></div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', vecHTML);
+
+            document.getElementById(`vec-${idx}-x`).addEventListener('input', () => updateSimulation('input'));
+            document.getElementById(`vec-${idx}-y`).addEventListener('input', () => updateSimulation('input'));
+            document.getElementById(`vec-${idx}-z`).addEventListener('input', () => updateSimulation('input'));
+
+            const tailMat = new THREE.MeshBasicMaterial({color: color, transparent: true, opacity: 0, depthTest: false});
+            const headMat = new THREE.MeshBasicMaterial({color: color, transparent: true, opacity: 0, depthTest: false});
+            
+            const tailMesh = new THREE.Mesh(sphereGeo, tailMat);
+            const headMesh = new THREE.Mesh(sphereGeo, headMat);
+
+            tailMesh.userData = { type: 'tail', index: idx };
+            headMesh.userData = { type: 'head', index: idx };
+            scene.add(tailMesh, headMesh);
+            dragObjects.push(tailMesh, headMesh);
+
+            vectors.push({
+                index: idx,
+                name: name,
+                color: color,
+                origin: new THREE.Vector3(0, 0, 0),
+                tailMesh: tailMesh,
+                headMesh: headMesh,
+                arrowGroup: null,
+                ghostArrowGroup: null
+            });
+
+            setupDragControls();
+        }
+
+        function removeVector() {
+            const lastIdx = vectors.length - 1;
+            const vecObj = vectors[lastIdx];
+
+            // إزالة المجسمات (الأسهم والكرات) من المشهد 3D
+            scene.remove(vecObj.tailMesh);
+            scene.remove(vecObj.headMesh);
+            if (vecObj.arrowGroup) scene.remove(vecObj.arrowGroup);
+            if (vecObj.ghostArrowGroup) scene.remove(vecObj.ghostArrowGroup);
+
+            // إزالة المجسمات من أداة السحب لتجنب الأخطاء
+            dragObjects = dragObjects.filter(obj => obj !== vecObj.tailMesh && obj !== vecObj.headMesh);
+
+            // إزالة حقول الإدخال الخاصة بالمتجه من لوحة التحكم
+            const container = document.getElementById(`vec-container-${lastIdx}`);
+            if (container) container.remove();
+
+            // إزالة المتجه من المصفوفة البرمجية
+            vectors.pop();
+
+            // تحديث أدوات السحب بعد الحذف
+            setupDragControls();
+        }
+
+        function setupDragControls() {
+            if(dragControls) dragControls.dispose();
+            
+            dragControls = new THREE.DragControls(dragObjects, camera, renderer.domElement);
+
+            dragControls.addEventListener('dragstart', function (event) {
+                controls.enabled = false; 
+            });
+
+            dragControls.addEventListener('drag', function (event) {
+                const obj = event.object;
+                const idx = obj.userData.index;
+                const vecObj = vectors[idx];
+
+                if (obj.userData.type === 'tail') {
+                    vecObj.origin.copy(obj.position);
+                } else if (obj.userData.type === 'head') {
+                    const newVec = new THREE.Vector3().subVectors(obj.position, vecObj.origin);
+                    document.getElementById(`vec-${idx}-x`).value = newVec.x.toFixed(2);
+                    document.getElementById(`vec-${idx}-y`).value = newVec.y.toFixed(2);
+                    document.getElementById(`vec-${idx}-z`).value = newVec.z.toFixed(2);
+                }
+                updateSimulation('drag');
+            });
+
+            dragControls.addEventListener('dragend', function (event) {
+                controls.enabled = true; 
+            });
+        }
+
+        function getVectorFromInputs(idx) {
+            return new THREE.Vector3(
+                parseFloat(document.getElementById(`vec-${idx}-x`).value) || 0,
+                parseFloat(document.getElementById(`vec-${idx}-y`).value) || 0,
+                parseFloat(document.getElementById(`vec-${idx}-z`).value) || 0
+            );
+        }
+
+        function createAxisLabel(text, position, color, fontSize=40) {
+            const sprite = createTextSprite(text, color, fontSize);
+            sprite.position.copy(position);
+            scene.add(sprite);
+        }
+
+        function createTextSprite(text, colorHex, fontSize = 48) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#' + colorHex.toString(16).padStart(6, '0');
+            ctx.font = `bold ${fontSize}px Arial, Cairo`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 128, 64);
+            const texture = new THREE.CanvasTexture(canvas);
+            const spriteMat = new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true });
+            const sprite = new THREE.Sprite(spriteMat);
+            sprite.scale.set(3, 1.5, 1);
+            return sprite;
+        }
+
+        // خوارزمية جديدة دقيقة جداً لرسم أقواس الزوايا
+        function drawAngleArc(v1, v2, originPoint, radius, colorHex, textStr) {
+            if (v1.lengthSq() === 0 || v2.lengthSq() === 0) return null;
+            
+            const v1n = v1.clone().normalize();
+            const v2n = v2.clone().normalize();
+            const angle = v1n.angleTo(v2n);
+            
+            if(angle < 0.02) return null; // الزاوية صغيرة جداً للرسم
+
+            // تحديد محور الدوران العمودي عليهما
+            let axis = new THREE.Vector3().crossVectors(v1n, v2n).normalize();
+            if(axis.lengthSq() < 0.001) {
+                axis.set(1,0,0).cross(v1n).normalize();
+                if(axis.lengthSq() < 0.001) axis.set(0,1,0).cross(v1n).normalize();
+            }
+
+            // رسم القوس بحساب النقاط دورياً لضمان الدقة
+            const points = [];
+            const segments = 32;
+            for(let i = 0; i <= segments; i++) {
+                const theta = (i / segments) * angle;
+                const pt = v1n.clone().applyAxisAngle(axis, theta).multiplyScalar(radius);
+                points.push(pt);
+            }
+
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            const material = new THREE.LineBasicMaterial({ color: colorHex, depthTest: false, transparent: true, opacity: 0.9, linewidth: 2 });
+            const arcLine = new THREE.Line(geometry, material);
+            arcLine.position.copy(originPoint);
+
+            // نقطة المنتصف لوضع النص
+            const midTheta = angle / 2;
+            // نزيد نصف القطر قليلاً لإبعاد النص عن القوس
+            const midPt = v1n.clone().applyAxisAngle(axis, midTheta).multiplyScalar(radius + 0.6);
+            midPt.add(originPoint);
+
+            const sprite = createTextSprite(textStr, colorHex, 36);
+            sprite.position.copy(midPt);
+
+            const group = new THREE.Group();
+            group.add(arcLine);
+            group.add(sprite);
+            scene.add(group);
+            return group;
+        }
+
+        // دالة جديدة كلياً لإنشاء أسهم مجسمة 3D بدلاً من ArrowHelper
+        function drawArrow(vector, originPoint, color, existingGroup, dashed = false) {
+            if (existingGroup) {
+                scene.remove(existingGroup);
+            }
+
+            const length = vector.length();
+            if (length === 0) return null;
+
+            const group = new THREE.Group();
+            group.position.copy(originPoint);
+
+            // توجيه المجموعة لتشير نحو المتجه
+            const dir = vector.clone().normalize();
+            // المتجه الافتراضي للأسطوانة والمخروط في Three.js هو Y محور
+            const defaultDir = new THREE.Vector3(0, 1, 0);
+            const quaternion = new THREE.Quaternion().setFromUnitVectors(defaultDir, dir);
+            group.setRotationFromQuaternion(quaternion);
+
+            // حسابات حجم السهم ليكون متناسقاً
+            const headLength = Math.min(length * 0.25, 0.8); // رأس السهم
+            const headRadius = headLength * 0.4;
+            const shaftLength = length - headLength;
+            const shaftRadius = dashed ? 0.02 : headRadius * 0.3; // الأسطوانة
+
+            // إعداد الخامات
+            let material;
+            if (dashed) {
+                // الأسهم الوهمية نرسمها بخط متقطع لتمييزها
+                const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0, length, 0)]);
+                const lineMat = new THREE.LineDashedMaterial({ color: color, dashSize: 0.3, gapSize: 0.2 });
+                const line = new THREE.Line(lineGeo, lineMat);
+                line.computeLineDistances();
+                group.add(line);
+                
+                // رأس سهم صغير للخط المتقطع
+                const coneGeo = new THREE.ConeGeometry(headRadius * 0.8, headLength * 0.8, 16);
+                const coneMat = new THREE.MeshLambertMaterial({ color: color, transparent: true, opacity: 0.6 });
+                const cone = new THREE.Mesh(coneGeo, coneMat);
+                cone.position.y = length - (headLength * 0.4);
+                group.add(cone);
+
+            } else {
+                material = new THREE.MeshLambertMaterial({ color: color });
+                
+                // إنشاء جسم السهم (الأسطوانة)
+                if (shaftLength > 0) {
+                    const cylinderGeo = new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLength, 16);
+                    const cylinder = new THREE.Mesh(cylinderGeo, material);
+                    cylinder.position.y = shaftLength / 2;
+                    group.add(cylinder);
+                }
+
+                // إنشاء رأس السهم (المخروط)
+                const coneGeo = new THREE.ConeGeometry(headRadius, headLength, 32);
+                const cone = new THREE.Mesh(coneGeo, material);
+                cone.position.y = shaftLength + (headLength / 2);
+                group.add(cone);
+            }
+
+            scene.add(group);
+            return group;
+        }
+
+        function updateSimulation(source = 'input') {
+            const operation = document.getElementById('operation').value;
+            const enableDrag = document.getElementById('enable-drag').checked;
+            const showAngleAB = document.getElementById('show-angle-ab').checked;
+            const showAngleAxes = document.getElementById('show-angle-axes').checked;
+
+            let maxVisible = vectors.length;
+            if (operation === 'scale') maxVisible = 1;
+            else if (operation !== 'show' && operation !== 'add') maxVisible = 2; 
+
+            const angleContainer = document.getElementById('angle-container');
+            const scalarContainer = document.getElementById('scalar-container');
+
+            if (operation === 'scale') {
+                angleContainer.style.display = 'none';
+                scalarContainer.style.display = 'block';
+            } else if (maxVisible >= 2) {
+                angleContainer.style.display = 'block';
+                scalarContainer.style.display = 'none';
+            } else {
+                angleContainer.style.display = 'none';
+                scalarContainer.style.display = 'none';
+            }
+
+            let resultHTML = '';
+            let currentAddOrigin = new THREE.Vector3(0,0,0);
+            let totalResultVector = new THREE.Vector3(0,0,0);
+
+            // تنظيف المشهد من الرسوم القديمة
+            vectors.forEach(v => {
+                if(v.arrowGroup) v.arrowGroup = drawArrow(new THREE.Vector3(), new THREE.Vector3(), 0, v.arrowGroup);
+                if(v.ghostArrowGroup) v.ghostArrowGroup = drawArrow(new THREE.Vector3(), new THREE.Vector3(), 0, v.ghostArrowGroup);
+            });
+            if(arrowResult) arrowResult = drawArrow(new THREE.Vector3(), new THREE.Vector3(), 0, arrowResult);
+            
+            angleVisuals.forEach(obj => scene.remove(obj));
+            angleVisuals = [];
+
+            const vecVals = [];
+
+            for(let i=0; i<vectors.length; i++) {
+                const vecObj = vectors[i];
+                const container = document.getElementById(`vec-container-${i}`);
+                
+                if(i < maxVisible) {
+                    container.style.display = 'block';
+                    
+                    const vVal = getVectorFromInputs(i);
+                    vecVals.push(vVal);
+
+                    // تحديث مواقع كرات السحب الشفافة
+                    if (source !== 'drag' || !dragControls.enabled) {
+                        vecObj.tailMesh.position.copy(vecObj.origin);
+                        vecObj.headMesh.position.copy(vecObj.origin).add(vVal);
+                    }
+
+                    const len = vVal.length().toFixed(2);
+                    resultHTML += `<div class="flex justify-between items-center w-full mt-1" dir="ltr"><span class="font-semibold ${TEXT_COLORS[i]}">|<span class="vec">${vecObj.name}</span>| = ${len}</span><span class="text-slate-400 text-xs">unit</span></div>`;
+
+                    if (operation === 'show' || operation === 'equal' || operation === 'sub' || operation === 'dot' || operation === 'cross' || operation === 'scale') {
+                        vecObj.arrowGroup = drawArrow(vVal, vecObj.origin, vecObj.color, vecObj.arrowGroup);
+                    } else if (operation === 'add') {
+                        vecObj.arrowGroup = drawArrow(vVal, vecObj.origin, vecObj.color, vecObj.arrowGroup);
+                        
+                        if (i === 0) {
+                            currentAddOrigin.copy(vecObj.origin);
+                        } else {
+                            const ghostColor = 0x88ffff; 
+                            vecObj.ghostArrowGroup = drawArrow(vVal, currentAddOrigin, ghostColor, vecObj.ghostArrowGroup, true);
+                        }
+                        
+                        totalResultVector.add(vVal);
+                        currentAddOrigin.add(vVal);
+                    }
+
+                } else {
+                    container.style.display = 'none';
+                    // إبعاد الكرات غير المستخدمة حتى لا تعيق السحب
+                    vecObj.tailMesh.position.set(999,999,999);
+                    vecObj.headMesh.position.set(999,999,999);
+                }
+            }
+
+            let angleRad = 0;
+            let angleDeg = 0;
+            if (vecVals.length >= 2 && vecVals[0].length()>0 && vecVals[1].length()>0) {
+                angleRad = vecVals[0].angleTo(vecVals[1]);
+                angleDeg = THREE.MathUtils.radToDeg(angleRad);
+                if (source !== 'slider') {
+                    const angleSlider = document.getElementById('angle-slider');
+                    if (angleSlider) {
+                        angleSlider.value = angleDeg;
+                        document.getElementById('angle-display').innerText = angleDeg.toFixed(1) + '°';
+                    }
+                }
+            }
+
+            if (showAngleAxes && vecVals.length > 0 && vecVals[0].length() > 0) {
+                const origin0 = vectors[0].origin;
+                let arcX = drawAngleArc(vecVals[0], new THREE.Vector3(1,0,0), origin0, 2.0, 0xff6666, `α=${Math.round(THREE.MathUtils.radToDeg(vecVals[0].angleTo(new THREE.Vector3(1,0,0))))}°`);
+                let arcY = drawAngleArc(vecVals[0], new THREE.Vector3(0,1,0), origin0, 2.5, 0x66ff66, `β=${Math.round(THREE.MathUtils.radToDeg(vecVals[0].angleTo(new THREE.Vector3(0,1,0))))}°`);
+                let arcZ = drawAngleArc(vecVals[0], new THREE.Vector3(0,0,1), origin0, 3.0, 0x6666ff, `γ=${Math.round(THREE.MathUtils.radToDeg(vecVals[0].angleTo(new THREE.Vector3(0,0,1))))}°`);
+                if(arcX) angleVisuals.push(arcX);
+                if(arcY) angleVisuals.push(arcY);
+                if(arcZ) angleVisuals.push(arcZ);
+            }
+
+            if (showAngleAB && vecVals.length >= 2 && operation !== 'scale' && vecVals[0].length()>0 && vecVals[1].length()>0) {
+                if (operation === 'add') {
+                    // الزاوية عند نقطة الالتقاء: بين امتداد الأول والثاني
+                    let arcOrigin = vectors[0].origin.clone().add(vecVals[0]);
+                    let arcAB = drawAngleArc(vecVals[0], vecVals[1], arcOrigin, 1.5, 0xffffff, `θ=${Math.round(angleDeg)}°`);
+                    if(arcAB) angleVisuals.push(arcAB);
+                    
+                    // رسم خط وهمي لامتداد المتجه الأول لتوضيح الزاوية
+                    const extLen = 2.5;
+                    const extVector = vecVals[0].clone().normalize().multiplyScalar(extLen);
+                    const extLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), extVector]);
+                    const extLineMat = new THREE.LineDashedMaterial({ color: vectors[0].color, dashSize: 0.2, gapSize: 0.1, transparent: true, opacity: 0.5 });
+                    const extLine = new THREE.Line(extLineGeo, extLineMat);
+                    extLine.computeLineDistances();
+                    extLine.position.copy(arcOrigin);
+                    angleVisuals.push(extLine);
+                    scene.add(extLine);
+                } else {
+                    let arcAB = drawAngleArc(vecVals[0], vecVals[1], vectors[0].origin, 1.5, 0xffffff, `θ=${Math.round(angleDeg)}°`);
+                    if(arcAB) angleVisuals.push(arcAB);
+                }
+            }
+
+            let noteHTML = '';
+
+            if (operation === 'show') {
+                noteHTML = `<b>وضع العرض الحر:</b> عند تفعيل (السحب بالماوس)، مرر المؤشر فوق <u>رأس المتجه</u> أو <u>ذيله</u> واسحب لتغييره. (كرات السحب شفافة تماماً لجمال الرسم).`;
+            } 
+            else if (operation === 'add') {
+                arrowResult = drawArrow(totalResultVector, vectors[0].origin, colorResult, arrowResult);
+                
+                resultHTML += `<p class="text-yellow-400 mt-3 border-t border-slate-600 pt-2">المتجه المحصل (<span class="vec">R</span>):</p>`;
+                resultHTML += `<div class="text-left w-full mt-1" dir="ltr"><span class="font-mono"><span class="vec text-yellow-400">R</span> = (${totalResultVector.x.toFixed(2)}, ${totalResultVector.y.toFixed(2)}, ${totalResultVector.z.toFixed(2)})</span></div>`;
+                resultHTML += `<div class="flex justify-between items-center w-full mt-1" dir="ltr"><span class="font-semibold text-yellow-400">|<span class="vec">R</span>| = ${totalResultVector.length().toFixed(2)}</span><span class="text-slate-400 text-xs">unit</span></div>`;
+                
+                if (vecVals.length >= 1 && totalResultVector.length() > 0) {
+                    let angleR = vecVals[0].angleTo(totalResultVector);
+                    let angleRDeg = THREE.MathUtils.radToDeg(angleR);
+                    resultHTML += `<div class="flex justify-between items-center w-full mt-1" dir="ltr"><span class="text-slate-300">θ(<span class="vec">R</span>, <span class="vec">A</span>) = ${angleRDeg.toFixed(1)}°</span><span class="text-slate-400 text-xs">angle</span></div>`;
+                }
+
+                noteHTML = `<b>جمع المتجهات:</b> يتم الترتيب (رأس لذيل). المحصلة <span class="vec">R</span> (الأصفر) تمتد من ذيل الأول لرأس الأخير. عند تفعيل الزوايا، ترسم الزاوية θ بين <b>امتداد المتجه الأول</b> والمتجه الثاني.`;
+            }
+            else if (operation === 'equal') {
+                if (vecVals.length < 2) {
+                    resultHTML += `<p class="text-slate-400 mt-2 border-t border-slate-600 pt-2">أضف متجهاً آخر (B) لإجراء المقارنة.</p>`;
+                    noteHTML = `<b>تنبيه:</b> هذه العملية تتطلب وجود متجهين على الأقل. يرجى الضغط على زر "إضافة متجه ➕".`;
+                } else {
+                    const vA = vecVals[0]; const vB = vecVals[1];
+                    const areEqual = (vA.x === vB.x && vA.y === vB.y && vA.z === vB.z);
+                    const sameMag = Math.abs(vA.length() - vB.length()) < 0.001;
+                    const sameDir = angleRad < 0.001; 
+
+                    resultHTML += `<p class="text-yellow-400 mt-2 border-t border-slate-600 pt-2">تحليل شروط التساوي:</p>`;
+                    resultHTML += `<ul class="list-disc list-inside mt-1 text-xs">`;
+                    resultHTML += `<li>نفس المقدار: ${sameMag ? '<span class="text-emerald-400">متحقق ✔️</span>' : '<span class="text-red-400">غير متحقق ❌</span>'}</li>`;
+                    resultHTML += `<li>نفس الاتجاه: ${sameDir ? '<span class="text-emerald-400">متحقق ✔️</span>' : '<span class="text-red-400">غير متحقق ❌</span>'}</li>`;
+                    resultHTML += `</ul>`;
+                    
+                    if (areEqual) resultHTML += `<p class="text-emerald-400 font-bold mt-2 bg-emerald-900/40 p-1 text-center rounded">النتيجة: (<span class="vec">A</span> = <span class="vec">B</span>)</p>`;
+                    else resultHTML += `<p class="text-red-400 font-bold mt-2 bg-red-900/40 p-1 text-center rounded">النتيجة: (<span class="vec">A</span> ≠ <span class="vec">B</span>)</p>`;
+                    
+                    noteHTML = `<b>شروط التساوي:</b> يتساوى المتجهان إذا تساويا مقداراً واتجاهاً، <u>بغض النظر عن نقطة بدايتهما</u>.`;
+                }
+            }
+            else if (operation === 'sub') {
+                if (vecVals.length < 2) {
+                    resultHTML += `<p class="text-slate-400 mt-2 border-t border-slate-600 pt-2">أضف متجهاً آخر (B) لإجراء الطرح.</p>`;
+                    noteHTML = `<b>تنبيه:</b> هذه العملية تتطلب وجود متجهين على الأقل.`;
+                } else {
+                    const vA = vecVals[0]; const vB = vecVals[1];
+                    const minusB = vB.clone().negate();
+                    vectors[1].ghostArrowGroup = drawArrow(minusB, vectors[0].origin.clone().add(vA), 0xff00ff, vectors[1].ghostArrowGroup, true); 
+                    
+                    const vResult = new THREE.Vector3().subVectors(vA, vB);
+                    arrowResult = drawArrow(vResult, vectors[0].origin, colorResult, arrowResult);
+                    
+                    resultHTML += `<p class="text-yellow-400 mt-3 border-t border-slate-600 pt-2">المحصلة (<span class="vec">R</span> = <span class="vec">A</span> - <span class="vec">B</span>):</p>`;
+                    resultHTML += `<div class="text-left w-full mt-1" dir="ltr"><span class="font-mono"><span class="vec text-yellow-400">R</span> = (${vResult.x.toFixed(2)}, ${vResult.y.toFixed(2)}, ${vResult.z.toFixed(2)})</span></div>`;
+                    resultHTML += `<div class="flex justify-between items-center w-full mt-1" dir="ltr"><span class="font-semibold text-yellow-400">|<span class="vec">R</span>| = ${vResult.length().toFixed(2)}</span><span class="text-slate-400 text-xs">unit</span></div>`;
+                    
+                    noteHTML = `<b>طرح المتجهات:</b> الطرح هو جمع المعكوس (المتجه البنفسجي المتقطع).`;
+                }
+            }
+            else if (operation === 'dot') {
+                if (vecVals.length < 2) {
+                    resultHTML += `<p class="text-slate-400 mt-2 border-t border-slate-600 pt-2">أضف متجهاً آخر (B) لإجراء الضرب القياسي.</p>`;
+                    noteHTML = `<b>تنبيه:</b> هذه العملية تتطلب وجود متجهين على الأقل.`;
+                } else {
+                    const vA = vecVals[0]; const vB = vecVals[1];
+                    const dotProduct = vA.dot(vB);
+                    
+                    resultHTML += `<p class="text-yellow-400 mt-3 border-t border-slate-600 pt-2">الضرب القياسي (<span class="vec">A</span> · <span class="vec">B</span>):</p>`;
+                    resultHTML += `<div class="text-left w-full mt-1" dir="ltr"><span class="text-xl font-bold text-white bg-slate-700 px-2 rounded">${dotProduct.toFixed(2)}</span></div>`;
+                    resultHTML += `<div class="flex justify-between items-center w-full mt-2 text-slate-300" dir="ltr"><span>θ = ${angleDeg.toFixed(1)}°</span><span class="text-slate-400 text-xs">angle</span></div>`;
+                    
+                    noteHTML = `<b>الضرب القياسي (النقطي):</b> ينتج عنه كمية قياسية (رقم).`;
+                }
+            }
+            else if (operation === 'cross') {
+                if (vecVals.length < 2) {
+                    resultHTML += `<p class="text-slate-400 mt-2 border-t border-slate-600 pt-2">أضف متجهاً آخر (B) لإجراء الضرب الاتجاهي.</p>`;
+                    noteHTML = `<b>تنبيه:</b> هذه العملية تتطلب وجود متجهين على الأقل.`;
+                } else {
+                    const vA = vecVals[0]; const vB = vecVals[1];
+                    const vResult = new THREE.Vector3().crossVectors(vA, vB);
+                    arrowResult = drawArrow(vResult, vectors[0].origin, colorResult, arrowResult);
+                    
+                    resultHTML += `<p class="text-yellow-400 mt-3 border-t border-slate-600 pt-2">الضرب الاتجاهي (<span class="vec">R</span> = <span class="vec">A</span> × <span class="vec">B</span>):</p>`;
+                    resultHTML += `<div class="text-left w-full mt-1" dir="ltr"><span class="font-mono"><span class="vec text-yellow-400">R</span> = (${vResult.x.toFixed(2)}, ${vResult.y.toFixed(2)}, ${vResult.z.toFixed(2)})</span></div>`;
+                    resultHTML += `<div class="flex justify-between items-center w-full mt-1" dir="ltr"><span class="font-semibold text-yellow-400">|<span class="vec">R</span>| = ${vResult.length().toFixed(2)}</span><span class="text-slate-400 text-xs">unit</span></div>`;
+                    
+                    noteHTML = `<b>الضرب الاتجاهي (التقاطعي):</b> المتجه المحصل <span class="vec">R</span> يكون عمودياً على المستوى الذي يجمعهما.`;
+                }
+            }
+            else if (operation === 'scale') {
+                const vA = vecVals[0];
+                const k = parseFloat(document.getElementById('scalar-k').value) || 0;
+                const offsetResult = new THREE.Vector3(0, -2, 2);
+                vectors[0].ghostArrowGroup = drawArrow(vA, vectors[0].origin.clone().add(offsetResult), 0xff8888, vectors[0].ghostArrowGroup, true); 
+                const vResult = vA.clone().multiplyScalar(k);
+                arrowResult = drawArrow(vResult, vectors[0].origin.clone().add(offsetResult), colorResult, arrowResult);
+                
+                resultHTML += `<div class="text-left w-full mt-1 text-purple-400 font-mono" dir="ltr">k = ${k}</div>`;
+                resultHTML += `<p class="text-yellow-400 mt-2 border-t border-slate-600 pt-2">المتجه الناتج (<span class="vec">R</span> = k <span class="vec">A</span>):</p>`;
+                resultHTML += `<div class="text-left w-full mt-1" dir="ltr"><span class="font-mono"><span class="vec text-yellow-400">R</span> = (${vResult.x.toFixed(2)}, ${vResult.y.toFixed(2)}, ${vResult.z.toFixed(2)})</span></div>`;
+                resultHTML += `<div class="flex justify-between items-center w-full mt-1" dir="ltr"><span class="font-semibold text-yellow-400">|<span class="vec">R</span>| = ${vResult.length().toFixed(2)}</span><span class="text-slate-400 text-xs">unit</span></div>`;
+                
+                let dirNote = k > 0 ? "نفس الاتجاه الأصلي" : (k < 0 ? "عكس الاتجاه الأصلي" : "ليس له اتجاه");
+                noteHTML = `<b>ضرب كمية عددية:</b> المتجه المحصل <span class="vec">R</span> معروض بجوار نسخة باهتة متقطعة من الأصلي للمقارنة. الاتجاه: <u>${dirNote}</u>.`;
+            }
+
+            document.getElementById('results-content').innerHTML = resultHTML;
+            document.getElementById('physics-note').innerHTML = noteHTML;
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = init;
+
+    </script>
+</body>
+</html>

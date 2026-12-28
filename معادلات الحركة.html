@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة الحركة في بعد واحد</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 950px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            color: #2c3e50;
+            margin: 0 0 10px 0;
+        }
+        .header p {
+            color: #7f8c8d;
+            font-weight: bold;
+            font-size: 1.1em;
+            margin: 0;
+        }
+        .canvas-container {
+            width: 100%;
+            overflow-x: hidden;
+            background-color: #ecf0f1;
+            border: 1px solid #bdc3c7;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        canvas.main-canvas {
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            height: auto;
+            cursor: crosshair;
+        }
+        .canvas-hint {
+            text-align: center;
+            color: #e67e22;
+            font-size: 0.9em;
+            padding: 5px;
+            font-weight: bold;
+        }
+        .controls-dashboard-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .controls, .dashboard {
+            flex: 1;
+            min-width: 300px;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 5px;
+        }
+        .control-group.full-width {
+            grid-column: span 2;
+        }
+        .control-group label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.9em;
+            color: #2c3e50;
+        }
+        .control-group input, .control-group select {
+            padding: 8px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            font-size: 1em;
+            font-family: monospace;
+            direction: ltr;
+            text-align: right;
+        }
+        .control-group select { direction: rtl; text-align: right; font-family: inherit; }
+        .control-group input:focus, .control-group select:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.5);
+        }
+        .hint {
+            font-size: 0.75em;
+            color: #7f8c8d;
+            margin-top: 2px;
+        }
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        button {
+            padding: 12px 15px;
+            font-size: 1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            transition: 0.2s;
+            flex: 1;
+        }
+        #playBtn { background-color: #2ecc71; }
+        #playBtn:hover { background-color: #27ae60; }
+        #pauseBtn { background-color: #f1c40f; color: #333; }
+        #pauseBtn:hover { background-color: #f39c12; }
+        #resetBtn { background-color: #e74c3c; }
+        #resetBtn:hover { background-color: #c0392b; }
+        
+        .dash-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+            border-bottom: 1px dashed #ccc;
+            padding-bottom: 8px;
+        }
+        .dash-item span.val {
+            font-weight: bold;
+            color: #2980b9;
+            direction: ltr;
+            font-family: monospace;
+            font-size: 1.2em;
+        }
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 10px;
+            font-size: 1em;
+            font-weight: bold;
+        }
+        .legend span { display: flex; align-items: center; }
+        .color-box { width: 15px; height: 15px; margin-left: 8px; display: inline-block; border-radius: 3px;}
+        
+        /* تنسيقات قسم المعادلات الرياضية */
+        .equations-panel, .charts-panel {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            margin-top: 20px;
+            text-align: center;
+        }
+        .equations-panel h3, .charts-panel h3 {
+            margin-top: 0;
+            color: #2c3e50;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 5px;
+        }
+        .eq-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        .eq-card {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            flex: 1;
+            min-width: 250px;
+            border: 1px solid #bdc3c7;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .eq-card p {
+            font-size: 1.1em;
+            margin-bottom: 0;
+        }
+
+        /* تنسيقات قسم الرسوم البيانية */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        @media (max-width: 900px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .chart-box {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #bdc3c7;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .chart-box h4 {
+            margin: 0 0 10px 0;
+            color: #34495e;
+            font-size: 1em;
+        }
+        .chart-box canvas {
+            background: #fafafa;
+            border: 1px solid #eee;
+            border-radius: 4px;
+            width: 100%;
+            height: auto;
+        }
+    </style>
+    
+    <!-- إدراج مكتبة MathJax لطباعة المعادلات الرياضية بشكل احترافي -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<script>if(self!==top)document.documentElement.classList.add("in-board")</script><style>.in-board .sim-back,.in-board .home-back-btn{display:none!important}</style>
+</head>
+<body>
+
+<button class="sim-back" onclick="window.location.href='المنصة.html'" style="position: absolute; top: 10px; left: 10px; z-index: 1000; padding: 8px 15px; background-color: #2c3e50; color: white; border: none; border-radius: 5px; cursor: pointer;">
+    ⬅ العودة للقائمة
+</button>
+
+
+<div class="container">
+    <div class="header">
+        <h1>محاكاة الحركة المتقدمة في بعد واحد</h1>
+        <p>إعداد الموجه الفني للفيزياء أ/ وليد عزت</p>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="simCanvas" class="main-canvas" width="800" height="400"></canvas>
+        <div class="canvas-hint">💡 انقر بالماوس على أي نقطة في المسار لتحديد مسافة النهاية، وسيحسب النظام الزمن تلقائياً.</div>
+        <div id="simMessage" style="color: #e74c3c; font-weight: bold; text-align: center; height: 20px; font-size: 0.9em;"></div>
+    </div>
+
+    <div class="legend">
+        <span><div class="color-box" style="background-color: #3498db;"></div> متجه السرعة اللحظية (v)</span>
+        <span><div class="color-box" style="background-color: #e74c3c;"></div> متجه العجلة المماسية (a)</span>
+    </div>
+
+    <div class="controls-dashboard-wrapper">
+        <!-- لوحة التحكم -->
+        <div class="controls">
+            <h3 style="margin-top: 0; color: #2c3e50; border-bottom: 2px solid #ddd; padding-bottom: 5px;">إعدادات المحاكاة</h3>
+            
+            <div class="input-grid">
+                <div class="control-group full-width">
+                    <label>شكل المسار:</label>
+                    <select id="pathSelect">
+                        <option value="horizontal">مسار أفقي (يمين / يسار)</option>
+                        <option value="vertical">مسار رأسي (أعلى / أسفل)</option>
+                        <option value="inclined">مستوى مائل (بزاوية محددة)</option>
+                        <option value="orthogonal">مسار متعامد (شكل L)</option>
+                        <option value="rectangular">مسار مستطيل (مغلق)</option>
+                        <option value="circular">مسار دائري (مغلق)</option>
+                    </select>
+                </div>
+
+                <div class="control-group full-width" id="angleGroup" style="display:none;">
+                    <label>زاوية الميل (θ) [deg]:</label>
+                    <input type="number" id="angleInput" value="30" min="-89" max="89" step="1">
+                </div>
+
+                <div class="control-group">
+                    <label>زمن المحاكاة (t) [s]:</label>
+                    <input type="number" id="tInput" value="5" min="0.1" step="0.5">
+                    <span class="hint">يغير المسافة تلقائياً</span>
+                </div>
+                
+                <div class="control-group">
+                    <label>المسافة المستهدفة (d) [m]:</label>
+                    <input type="number" id="dInput" value="50" step="1">
+                    <span class="hint">تعديلها يضبط الزمن تلقائياً</span>
+                </div>
+
+                <div class="control-group">
+                    <label>السرعة الابتدائية (v₀) [m/s]:</label>
+                    <input type="number" id="v0Input" value="10" step="1">
+                </div>
+
+                <div class="control-group">
+                    <label>السرعة النهائية (v<sub>f</sub>) [m/s]:</label>
+                    <input type="number" id="vfInput" value="10" step="1">
+                    <span class="hint">تتغير بتغير العجلة أو الزمن</span>
+                </div>
+                
+                <div class="control-group full-width">
+                    <label>العجلة (a) [m/s²]:</label>
+                    <input type="number" id="aInput" value="0" step="0.5">
+                    <span class="hint">العجلة 0 تعني (سرعة منتظمة ثابتة)</span>
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button id="playBtn">تشغيل ▶</button>
+                <button id="pauseBtn">إيقاف ⏸</button>
+                <button id="resetBtn">إعادة ↺</button>
+            </div>
+        </div>
+
+        <!-- لوحة القراءات -->
+        <div class="dashboard">
+            <h3 style="margin-top: 0; color: #2c3e50; border-bottom: 2px solid #ddd; padding-bottom: 5px;">القراءات اللحظية</h3>
+            <div class="dash-item">
+                <span>الزمن المنقضي (t):</span>
+                <span id="timeDisplay" class="val">0.00 s</span>
+            </div>
+            <div class="dash-item">
+                <span>المسافة المقطوعة (s):</span>
+                <span id="distDisplay" class="val">0.00 m</span>
+            </div>
+            <div class="dash-item">
+                <span>الإزاحة على المسار (d):</span>
+                <span id="dDisplay" class="val">0.00 m</span>
+            </div>
+            <div class="dash-item">
+                <span>السرعة الابتدائية (v₀):</span>
+                <span id="v0Display" class="val">0.00 m/s</span>
+            </div>
+            <div class="dash-item">
+                <span>السرعة اللحظية المتجهة (v):</span>
+                <span id="velDisplay" class="val">0.00 m/s</span>
+            </div>
+            <div class="dash-item">
+                <span>السرعة العددية (|v|):</span>
+                <span id="speedDisplay" class="val">0.00 m/s</span>
+            </div>
+            <div class="dash-item">
+                <span>السرعة النهائية (v<sub>f</sub>):</span>
+                <span id="vfDisplay" class="val">0.00 m/s</span>
+            </div>
+            <div class="dash-item">
+                <span>العجلة (a):</span>
+                <span id="aDisplay" class="val">0.00 m/s²</span>
+            </div>
+            <div class="dash-item" style="border-bottom: none;">
+                <span style="font-size: 0.85em; color: #7f8c8d; line-height: 1.5;">
+                    * الإزاحة (d) تحسب من نقطة البداية، والمسافة (s) هي إجمالي المسار.<br>
+                    * الإشارة الموجبة تعني الحركة في الاتجاه المرجعي (للأمام).
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- قسم الرسوم البيانية -->
+    <div class="charts-panel">
+        <h3>العلاقات البيانية الديناميكية للحركة</h3>
+        <div class="charts-grid">
+            <div class="chart-box">
+                <h4>منحنى (الإزاحة - الزمن)</h4>
+                <canvas id="dtCanvas" width="350" height="220"></canvas>
+            </div>
+            <div class="chart-box">
+                <h4>منحنى (السرعة - الزمن)</h4>
+                <canvas id="vtCanvas" width="350" height="220"></canvas>
+            </div>
+            <div class="chart-box">
+                <h4>منحنى (العجلة - الزمن)</h4>
+                <canvas id="atCanvas" width="350" height="220"></canvas>
+            </div>
+            <div class="chart-box">
+                <h4>منحنى (مربع السرعة - الإزاحة)</h4>
+                <canvas id="v2dCanvas" width="350" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- قسم المعادلات الرياضية -->
+    <div class="equations-panel">
+        <h3>المعادلات الرياضية للحركة المعجلة بانتظام</h3>
+        <div class="eq-grid">
+            <div class="eq-card">
+                <strong>معادلة السرعة والزمن (1)</strong>
+                <p>$$v_f = v_0 + a t$$</p>
+            </div>
+            <div class="eq-card">
+                <strong>معادلة الإزاحة والزمن (2)</strong>
+                <p>$$d = v_0 t + \frac{1}{2} a t^2$$</p>
+            </div>
+            <div class="eq-card">
+                <strong>معادلة السرعة والإزاحة (3)</strong>
+                <p>$$v_f^2 = v_0^2 + 2 a d$$</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI Elements
+    const pathSelect = document.getElementById('pathSelect');
+    const angleGroup = document.getElementById('angleGroup');
+    const angleInput = document.getElementById('angleInput');
+
+    const tInput = document.getElementById('tInput');
+    const dInput = document.getElementById('dInput'); 
+    const v0Input = document.getElementById('v0Input');
+    const vfInput = document.getElementById('vfInput');
+    const aInput = document.getElementById('aInput');
+    
+    const timeDisplay = document.getElementById('timeDisplay');
+    const distDisplay = document.getElementById('distDisplay');
+    const dDisplay = document.getElementById('dDisplay');
+    const v0Display = document.getElementById('v0Display');
+    const velDisplay = document.getElementById('velDisplay');
+    const speedDisplay = document.getElementById('speedDisplay');
+    const vfDisplay = document.getElementById('vfDisplay');
+    const aDisplay = document.getElementById('aDisplay');
+
+    // Physics Variables
+    let t = 0;       
+    let v0 = 0;      
+    let a = 0;       
+    let d = 0;       
+    let v = 0;       
+    let totalDistance = 0;
+    
+    // Animation Variables
+    let isRunning = false;
+    let lastTimestamp = 0;
+    const pixelsPerMeter = 6; 
+    let targetDistance = parseFloat(dInput.value); 
+
+    // --- Helper function for Start Position ---
+    function getStartPos(pathType) {
+        let startX = 150;
+        let startY = canvas.height / 2 + 50;
+
+        if (pathType === 'horizontal') { startX = 50; startY = canvas.height / 2 + 80; } 
+        else if (pathType === 'vertical') { startX = canvas.width / 2; startY = canvas.height - 50; } 
+        else if (pathType === 'inclined') { startX = 100; startY = canvas.height - 50; }
+        else if (pathType === 'orthogonal') { startX = 150; startY = canvas.height - 80; }
+        else if (pathType === 'rectangular') { startX = canvas.width / 2 - 180; startY = canvas.height / 2 + 120; }
+        else if (pathType === 'circular') { startX = canvas.width / 2; startY = canvas.height - 30; }
+
+        return { x: startX, y: startY };
+    }
+
+    // --- Canvas Click Event (Set Target) ---
+    canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const mouseX = (e.clientX - rect.left) * scaleX;
+        const mouseY = (e.clientY - rect.top) * scaleY;
+
+        let pathType = pathSelect.value;
+        let startPos = getStartPos(pathType);
+
+        let bestD = 0;
+        let minDist = Infinity;
+        
+        let dStart = -20, dEnd = 200;
+        if (pathType === 'rectangular') { dStart = 0; dEnd = 200; }
+        if (pathType === 'circular') { dStart = 0; dEnd = Math.ceil(30 * 2 * Math.PI); }
+
+        for (let testD = dStart; testD <= dEnd; testD += 0.5) {
+            let p = getPathPos(testD, pathType);
+            let px = startPos.x + p.x;
+            let py = startPos.y + p.y;
+            let dist = Math.hypot(px - mouseX, py - mouseY);
+            if (dist < minDist) {
+                minDist = dist;
+                bestD = testD;
+            }
+        }
+
+        if (minDist < 40) { 
+            dInput.value = bestD.toFixed(2);
+            updateFromDistance();
+        }
+    });
+
+    // --- Input Logic (Smart Calculator) ---
+    
+    function updateFromTimeOrParams() {
+        if(isRunning) return;
+        let v0_val = parseFloat(v0Input.value) || 0;
+        let a_val = parseFloat(aInput.value) || 0;
+        let time_val = parseFloat(tInput.value) || 0;
+        
+        vfInput.value = (v0_val + a_val * time_val).toFixed(2);
+        
+        let calcD = v0_val * time_val + 0.5 * a_val * time_val * time_val;
+        dInput.value = calcD.toFixed(2);
+        targetDistance = calcD;
+        
+        document.getElementById('simMessage').textContent = "";
+        resetSimData();
+    }
+
+    function updateFromDistance() {
+        if(isRunning) return;
+        let d_val = parseFloat(dInput.value) || 0;
+        let v0_val = parseFloat(v0Input.value) || 0;
+        let a_val = parseFloat(aInput.value) || 0;
+        
+        targetDistance = d_val;
+
+        let t_found = -1;
+        if (Math.abs(a_val) < 0.001) { 
+            if (Math.abs(v0_val) > 0.001) {
+                t_found = d_val / v0_val;
+            } else if (d_val === 0) {
+                t_found = 0;
+            }
+        } else { 
+            let discriminant = v0_val * v0_val + 2 * a_val * d_val;
+            if (discriminant >= 0) {
+                let t1 = (-v0_val + Math.sqrt(discriminant)) / a_val;
+                let t2 = (-v0_val - Math.sqrt(discriminant)) / a_val;
+                
+                if (t1 > 0 && t2 > 0) t_found = Math.min(t1, t2);
+                else if (t1 > 0) t_found = t1;
+                else if (t2 > 0) t_found = t2;
+            }
+        }
+
+        const msgDiv = document.getElementById('simMessage');
+        if (t_found >= 0) {
+            tInput.value = t_found.toFixed(2);
+            vfInput.value = (v0_val + a_val * t_found).toFixed(2);
+            msgDiv.textContent = ""; 
+        } else {
+            msgDiv.textContent = "⚠️ لا يمكن للجسم الوصول إلى هذه النقطة بالإعدادات الحالية.";
+        }
+        
+        resetSimData();
+    }
+
+    function updateFromVf() {
+        if(isRunning) return;
+        let v0_val = parseFloat(v0Input.value) || 0;
+        let vf_val = parseFloat(vfInput.value) || 0;
+        let time_val = parseFloat(tInput.value);
+        if (!time_val || time_val <= 0) {
+            time_val = 1; tInput.value = 1; 
+        }
+        
+        let a_val = (vf_val - v0_val) / time_val;
+        aInput.value = a_val.toFixed(2);
+        
+        let calcD = v0_val * time_val + 0.5 * a_val * time_val * time_val;
+        dInput.value = calcD.toFixed(2);
+        targetDistance = calcD;
+        
+        document.getElementById('simMessage').textContent = "";
+        resetSimData();
+    }
+
+    v0Input.addEventListener('input', updateFromTimeOrParams);
+    aInput.addEventListener('input', updateFromTimeOrParams);
+    tInput.addEventListener('input', updateFromTimeOrParams);
+    dInput.addEventListener('input', updateFromDistance);
+    vfInput.addEventListener('input', updateFromVf);
+
+    pathSelect.addEventListener('change', () => {
+        angleGroup.style.display = pathSelect.value === 'inclined' ? 'flex' : 'none';
+        resetSimData();
+    });
+
+    angleInput.addEventListener('input', resetSimData);
+
+    // --- Physics & Engine ---
+    function resetSimData() {
+        isRunning = false;
+        t = 0;
+        v0 = parseFloat(v0Input.value) || 0;
+        a = parseFloat(aInput.value) || 0;
+        v = v0;
+        d = 0;
+        totalDistance = 0;
+        
+        targetDistance = parseFloat(dInput.value);
+
+        updateDashboard();
+        draw();
+    }
+
+    function updatePhysics(dt) {
+        let maxTime = parseFloat(tInput.value) || 5;
+        let simDt = dt * 0.5; 
+
+        if (t + simDt >= maxTime) {
+            simDt = maxTime - t; 
+            isRunning = false;   
+        }
+        
+        let old_v = v;
+        t += simDt;
+        
+        v = v0 + a * t;
+        d = (v0 * t) + (0.5 * a * t * t);
+        
+        totalDistance += Math.abs((old_v + v) / 2) * simDt;
+        
+        updateDashboard();
+    }
+
+    function updateDashboard() {
+        timeDisplay.textContent = t.toFixed(2) + " s";
+        distDisplay.textContent = totalDistance.toFixed(2) + " m";
+        dDisplay.textContent = d.toFixed(2) + " m";
+        v0Display.textContent = v0.toFixed(2) + " m/s";
+        velDisplay.textContent = v.toFixed(2) + " m/s";
+        speedDisplay.textContent = Math.abs(v).toFixed(2) + " m/s";
+        vfDisplay.textContent = (parseFloat(vfInput.value) || 0).toFixed(2) + " m/s";
+        aDisplay.textContent = a.toFixed(2) + " m/s²";
+    }
+
+    function getPathPos(dist, pathType) {
+        let x = 0, y = 0, angle = 0;
+        
+        if (pathType === 'horizontal') {
+            x = dist; y = 0; angle = 0;
+        } 
+        else if (pathType === 'vertical') {
+            x = 0; y = -dist; angle = -Math.PI / 2;
+        } 
+        else if (pathType === 'inclined') {
+            let deg = parseFloat(angleInput.value) || 30;
+            let rad = -deg * Math.PI / 180;
+            x = dist * Math.cos(rad);
+            y = dist * Math.sin(rad);
+            angle = rad;
+        } 
+        else if (pathType === 'orthogonal') {
+            if (dist <= 60) {
+                x = dist; y = 0; angle = 0;
+            } else {
+                x = 60; y = -(dist - 60); angle = -Math.PI / 2;
+            }
+        } 
+        else if (pathType === 'rectangular') {
+            let p = 200; 
+            let md = (dist % p + p) % p; 
+            if (md <= 60) {
+                x = md; y = 0; angle = 0;
+            } else if (md <= 100) {
+                x = 60; y = -(md - 60); angle = -Math.PI / 2;
+            } else if (md <= 160) {
+                x = 60 - (md - 100); y = -40; angle = Math.PI;
+            } else {
+                x = 0; y = -40 + (md - 160); angle = Math.PI / 2;
+            }
+        } 
+        else if (pathType === 'circular') {
+            let r = 30;
+            x = r * Math.sin(dist / r);
+            y = -r + r * Math.cos(dist / r);
+            angle = -dist / r; 
+        }
+
+        return { 
+            x: x * pixelsPerMeter, 
+            y: y * pixelsPerMeter, 
+            angle: angle 
+        };
+    }
+
+    function drawArrow(fromX, fromY, angle, length, color, label) {
+        if(length === 0) return;
+        const headlen = 10; 
+        const toX = fromX + Math.cos(angle) * length;
+        const toY = fromY + Math.sin(angle) * length;
+        
+        ctx.beginPath();
+        ctx.moveTo(fromX, fromY);
+        ctx.lineTo(toX, toY);
+        ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+        ctx.moveTo(toX, toY);
+        ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        if (label) {
+            ctx.fillStyle = color;
+            ctx.font = "bold 14px Arial";
+            let textX = toX + Math.cos(angle) * 15;
+            let textY = toY + Math.sin(angle) * 15 + 5;
+            ctx.fillText(label, textX, textY);
+        }
+    }
+
+    function drawObjectBlock(px, py, angle) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(angle); 
+        
+        ctx.fillStyle = '#2c3e50';
+        ctx.fillRect(-15, -30, 30, 30); 
+        
+        ctx.translate(0, -15);
+        ctx.rotate(-angle); 
+        ctx.fillStyle = '#ecf0f1';
+        ctx.font = "bold 16px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("m", 0, 0);
+        
+        ctx.restore();
+    }
+
+    // --- Graph Engine ---
+    function drawLiveGraph(canvasId, type, color, ylabel, xAxisType = 't') {
+        const c = document.getElementById(canvasId);
+        const gctx = c.getContext('2d');
+        const W = c.width; 
+        const H = c.height; 
+        const padL = 40, padR = 20, padT = 25, padB = 25;
+        const iW = W - padL - padR;
+        const iH = H - padT - padB;
+
+        gctx.clearRect(0, 0, W, H);
+
+        let v0_val = parseFloat(v0Input.value) || 0;
+        let a_val = parseFloat(aInput.value) || 0;
+        let t_max = parseFloat(tInput.value) || 5;
+        if(t_max <= 0) t_max = 1;
+
+        const getV = (time) => v0_val + a_val * time;
+        const getV2 = (time) => Math.pow(v0_val + a_val * time, 2);
+        const getD = (time) => v0_val * time + 0.5 * a_val * time * time;
+        const getA = (time) => a_val;
+
+        let funcY = (type === 'd') ? getD : (type === 'v') ? getV : (type === 'v2') ? getV2 : getA;
+        let funcX = (xAxisType === 'd') ? getD : (time) => time;
+
+        // حساب نطاق الرسم البياني
+        let minY = Math.min(0, funcY(0));
+        let maxY = Math.max(0, funcY(0));
+        let minX = Math.min(0, funcX(0));
+        let maxX = Math.max(0, funcX(0));
+        
+        for(let time=0; time<=t_max; time += t_max/50) {
+            let valY = funcY(time);
+            let valX = funcX(time);
+            if(valY < minY) minY = valY;
+            if(valY > maxY) maxY = valY;
+            if(valX < minX) minX = valX;
+            if(valX > maxX) maxX = valX;
+        }
+        
+        if(minY > 0) minY = 0;
+        if(maxY < 0) maxY = 0;
+        if(minX > 0) minX = 0;
+        if(maxX < 0) maxX = 0;
+        if (minY === maxY) { maxY += 5; minY -= 5; }
+        if (minX === maxX) { maxX += 5; minX -= 5; }
+        
+        let rangeY = maxY - minY;
+        let rangeX = maxX - minX;
+        maxY += rangeY * 0.15; 
+        minY -= rangeY * 0.15;
+        maxX += rangeX * 0.1;
+
+        const getX_coord = (valX) => padL + ((valX - minX) / (maxX - minX)) * iW;
+        const getY_coord = (valY) => H - padB - ((valY - minY) / (maxY - minY)) * iH;
+
+        // رسم الشبكة والمحاور
+        gctx.strokeStyle = '#bdc3c7';
+        gctx.lineWidth = 1;
+        gctx.beginPath();
+        let yZero = getY_coord(0);
+        let xZero = getX_coord(0);
+        
+        gctx.moveTo(padL, yZero); gctx.lineTo(W-padR, yZero); 
+        gctx.moveTo(xZero, padT); gctx.lineTo(xZero, H-padB); 
+        gctx.stroke();
+
+        // التسميات (Labels)
+        gctx.fillStyle = '#7f8c8d';
+        gctx.font = '10px Arial';
+        gctx.textAlign = 'right';
+        gctx.textBaseline = 'middle';
+        gctx.fillText(maxY.toFixed(1), padL - 5, padT);
+        gctx.fillText(minY.toFixed(1), padL - 5, H - padB);
+        
+        gctx.textAlign = 'center';
+        gctx.textBaseline = 'top';
+        gctx.fillText(maxX.toFixed(1) + (xAxisType === 'd' ? ' m' : ' s'), W - padR, yZero + 5);
+        
+        // عنوان المحور الصادي
+        gctx.fillStyle = color;
+        gctx.font = 'bold 11px Arial';
+        gctx.fillText(ylabel, padL + 30, 8);
+
+        // المسار النظري
+        gctx.strokeStyle = '#bdc3c7'; 
+        gctx.lineWidth = 2;
+        gctx.setLineDash([4, 4]);
+        gctx.beginPath();
+        for(let time=0; time<=t_max; time += t_max/50) {
+            let px = getX_coord(funcX(time));
+            let py = getY_coord(funcY(time));
+            if(time===0) gctx.moveTo(px, py); else gctx.lineTo(px, py);
+        }
+        gctx.stroke();
+        gctx.setLineDash([]); 
+
+        // المسار الفعلي
+        gctx.strokeStyle = color;
+        gctx.lineWidth = 3;
+        gctx.beginPath();
+        let cur_t = Math.min(t, t_max);
+        
+        for(let time=0; time<=cur_t; time += t_max/100) {
+            let px = getX_coord(funcX(time));
+            let py = getY_coord(funcY(time));
+            if(time===0) gctx.moveTo(px, py); else gctx.lineTo(px, py);
+        }
+        let liveX = getX_coord(funcX(cur_t));
+        let liveY = getY_coord(funcY(cur_t));
+        gctx.lineTo(liveX, liveY);
+        gctx.stroke();
+
+        // نقطة التتبع
+        gctx.fillStyle = '#e74c3c';
+        gctx.beginPath();
+        gctx.arc(liveX, liveY, 4, 0, Math.PI*2);
+        gctx.fill();
+    }
+
+    function drawAllGraphs() {
+        drawLiveGraph('dtCanvas', 'd', '#3498db', 'الإزاحة d (m)');
+        drawLiveGraph('vtCanvas', 'v', '#2ecc71', 'السرعة v (m/s)');
+        drawLiveGraph('atCanvas', 'a', '#f39c12', 'العجلة a (m/s²)');
+        drawLiveGraph('v2dCanvas', 'v2', '#9b59b6', 'v² (m²/s²)', 'd');
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        let pathType = pathSelect.value;
+        let startPos = getStartPos(pathType);
+        let startX = startPos.x;
+        let startY = startPos.y;
+
+        let dStart = -20, dEnd = 200;
+        if (pathType === 'rectangular') { dStart = 0; dEnd = 200; }
+        if (pathType === 'circular') { dStart = 0; dEnd = Math.ceil(30 * 2 * Math.PI); } 
+
+        ctx.beginPath();
+        for (let dd = dStart; dd <= dEnd; dd += 1) {
+            let p = getPathPos(dd, pathType);
+            if (dd === dStart) ctx.moveTo(startX + p.x, startY + p.y);
+            else ctx.lineTo(startX + p.x, startY + p.y);
+        }
+        
+        if (pathType === 'rectangular' || pathType === 'circular') {
+            ctx.closePath();
+        }
+        
+        ctx.strokeStyle = '#7f8c8d';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        for (let dd = Math.ceil(dStart/5)*5; dd <= dEnd; dd += 5) {
+            let p = getPathPos(dd, pathType);
+            let normalAngle = p.angle + Math.PI / 2; 
+            
+            let mX1 = startX + p.x + Math.cos(normalAngle) * 8;
+            let mY1 = startY + p.y + Math.sin(normalAngle) * 8;
+            let mX2 = startX + p.x - Math.cos(normalAngle) * 8;
+            let mY2 = startY + p.y - Math.sin(normalAngle) * 8;
+
+            ctx.beginPath();
+            ctx.moveTo(mX1, mY1);
+            ctx.lineTo(mX2, mY2);
+            ctx.strokeStyle = (dd === 0) ? '#e74c3c' : '#bdc3c7';
+            ctx.lineWidth = (dd === 0) ? 3 : 2;
+            ctx.stroke();
+            
+            if (dd % 10 === 0) {
+                let textOffX = startX + p.x + Math.cos(normalAngle) * 22;
+                let textOffY = startY + p.y + Math.sin(normalAngle) * 22;
+                ctx.fillStyle = (dd === 0) ? '#c0392b' : '#34495e';
+                ctx.font = (dd === 0) ? "bold 14px Arial" : "12px Arial";
+                ctx.fillText(dd + "m", textOffX, textOffY + 4);
+            }
+        }
+
+        if (!isNaN(targetDistance) && targetDistance !== null) {
+            let pTarget = getPathPos(targetDistance, pathType);
+            let tx = startX + pTarget.x;
+            let ty = startY + pTarget.y;
+            
+            ctx.beginPath();
+            ctx.arc(tx, ty, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#f1c40f'; 
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#c0392b'; 
+            ctx.stroke();
+
+            ctx.fillStyle = '#c0392b';
+            ctx.font = "bold 14px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("📍 الهدف", tx, ty - 15);
+        }
+
+        let pos = getPathPos(d, pathType);
+        let objX = startX + pos.x;
+        let objY = startY + pos.y;
+        
+        drawObjectBlock(objX, objY, pos.angle);
+        
+        let normal = pos.angle - Math.PI / 2; 
+        
+        if (Math.abs(v) > 0.1) {
+            let vLen = Math.abs(v) * 3; 
+            let vAngle = v > 0 ? pos.angle : pos.angle + Math.PI;
+            
+            let vStartX = objX + Math.cos(normal) * 25;
+            let vStartY = objY + Math.sin(normal) * 25;
+            drawArrow(vStartX, vStartY, vAngle, vLen, '#3498db', 'v');
+        }
+
+        if (Math.abs(a) > 0.1) {
+            let aLen = Math.abs(a) * 6; 
+            let aAngle = a > 0 ? pos.angle : pos.angle + Math.PI;
+            
+            let aStartX = objX + Math.cos(normal) * 45; 
+            let aStartY = objY + Math.sin(normal) * 45;
+            drawArrow(aStartX, aStartY, aAngle, aLen, '#e74c3c', 'a');
+        }
+
+        drawAllGraphs();
+    }
+
+    function animate(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        let dt = (timestamp - lastTimestamp) / 1000; 
+        lastTimestamp = timestamp;
+
+        if (isRunning) {
+            updatePhysics(dt);
+            draw();
+        }
+        
+        requestAnimationFrame(animate);
+    }
+
+    document.getElementById('playBtn').addEventListener('click', () => {
+        let maxTime = parseFloat(tInput.value) || 5;
+        if (!isRunning) {
+            if (t >= maxTime) {
+                resetSimData(); 
+            }
+            isRunning = true;
+            lastTimestamp = performance.now();
+        }
+    });
+
+    document.getElementById('pauseBtn').addEventListener('click', () => {
+        isRunning = false;
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+        resetSimData();
+    });
+
+    updateFromTimeOrParams(); 
+    draw();
+    requestAnimationFrame(animate);
+
+</script>
+</body>
+</html>

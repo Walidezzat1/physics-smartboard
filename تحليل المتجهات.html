@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر الفيزياء - تحليل المتجهات</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        .font-mono {
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* تنسيق مخصص لمؤشر الحركة */
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            margin-top: -6px;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 3px;
+        }
+
+        .vector-label-text {
+            paint-order: stroke;
+            stroke: #ffffff;
+            stroke-width: 4.5px;
+            font-weight: 900;
+        }
+        
+        /* ضمان ظهور السهم فوق الرمز */
+        .vec-container {
+            position: relative;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+            padding-top: 8px;
+            margin: 0 4px;
+        }
+        
+        .vec-arrow {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            height: 8px;
+        }
+    </style>
+<script>if(self!==top)document.documentElement.classList.add("in-board")</script><style>.in-board .sim-back,.in-board .home-back-btn{display:none!important}</style>
+</head>
+<body class="h-screen overflow-hidden text-slate-900">
+
+<button class="sim-back" onclick="window.location.href='المنصة.html'" style="position: absolute; top: 10px; left: 10px; z-index: 1000; padding: 8px 15px; background-color: #2c3e50; color: white; border: none; border-radius: 5px; cursor: pointer;">
+    ⬅ العودة للقائمة
+</button>
+
+
+<div class="flex flex-col md:flex-row h-screen p-4 gap-4">
+    <!-- لوحة التحكم الجانبية -->
+    <aside class="w-full md:w-96 bg-white rounded-3xl shadow-2xl p-8 flex flex-col gap-6 border border-slate-200 overflow-y-auto">
+        <div class="flex items-center gap-3 border-b pb-6">
+            <div class="bg-indigo-600 p-2 rounded-xl text-white">
+                <i data-lucide="book-open"></i>
+            </div>
+            <h1 class="text-xl font-black text-slate-800">مختبر الفيزياء</h1>
+        </div>
+
+        <!-- أزرار التبديل -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-2xl mb-2">
+            <button id="btn-standard" class="py-2.5 rounded-xl text-xs font-bold transition-all bg-white shadow text-indigo-600">تحليل متجه مفرد</button>
+            <button id="btn-inclined" class="py-2.5 rounded-xl text-xs font-bold transition-all text-slate-500">المستوى المائل</button>
+        </div>
+
+        <div class="space-y-6">
+            <!-- منزلق المقدار -->
+            <div class="space-y-3">
+                <div class="flex justify-between items-center text-sm font-bold text-slate-500">
+                    <label id="magnitude-label" class="flex items-center">مقدار المتجه <span id="mag-vec-icon"></span></label>
+                    <span id="mag-value" class="text-indigo-600 font-mono" dir="ltr">140 N</span>
+                </div>
+                <input type="range" id="input-magnitude" min="0" max="180" value="140" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+            </div>
+
+            <!-- منزلق الزاوية -->
+            <div class="space-y-3">
+                <div class="flex justify-between text-sm font-bold text-slate-500">
+                    <label id="angle-label">الزاوية (θ)</label>
+                    <span id="angle-value" class="text-emerald-600 font-mono" dir="ltr">30°</span>
+                </div>
+                <input type="range" id="input-angle" min="10" max="80" value="30" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+            </div>
+
+            <!-- خيار إظهار المركبات -->
+            <label class="flex items-center gap-3 p-4 bg-slate-50 rounded-2xl cursor-pointer hover:bg-slate-100 border border-slate-100 transition-all">
+                <input type="checkbox" id="check-show-components" checked class="w-5 h-5 rounded text-indigo-600">
+                <span class="text-sm font-bold text-slate-700">إظهار تحليل المركبات</span>
+            </label>
+        </div>
+
+        <!-- تنويه هندسي (تم نقله إلى هنا لعدم حجب المخطط) -->
+        <div class="p-4 bg-amber-50 border border-amber-100 rounded-2xl">
+            <div class="flex items-center gap-2 mb-2 text-amber-700 font-bold text-xs">
+                <i data-lucide="ruler" class="w-4 h-4"></i> تنويه هندسي:
+            </div>
+            <p id="guide-text" class="text-[10px] text-amber-800 leading-relaxed text-right font-bold"></p>
+        </div>
+
+        <!-- نافذة القوانين -->
+        <div id="results-panel" class="mt-auto p-5 bg-slate-900 rounded-2xl text-white shadow-lg space-y-4 text-xs">
+            <h3 class="text-indigo-400 font-bold text-xs flex items-center gap-2">
+                <i data-lucide="info" class="w-4 h-4"></i> القوانين الرياضية
+            </h3>
+            <div id="laws-content" class="space-y-3 font-mono">
+                <!-- سيتم ملء المحتوى برمجياً -->
+            </div>
+        </div>
+    </aside>
+
+    <!-- منطقة الرسم -->
+    <main class="flex-1 bg-white rounded-3xl shadow-xl border border-slate-200 relative overflow-hidden flex flex-col">
+        <div class="p-6 border-b bg-white z-10 flex justify-between items-center">
+            <span class="font-black text-slate-700 tracking-tight">المخطط الهندسي الدقيق</span>
+            <button id="btn-reset" class="text-slate-400 hover:text-indigo-600"><i data-lucide="rotate-ccw"></i></button>
+        </div>
+
+        <div class="flex-1 relative bg-slate-50">
+            <svg id="svg-canvas" viewBox="0 0 600 500" class="absolute inset-0 w-full h-full select-none">
+                <defs>
+                    <marker id="arr-gray" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M 2,2 L 10,6 L 2,10 Z" fill="#94a3b8"/></marker>
+                    <marker id="arr-red" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M 2,2 L 10,6 L 2,10 Z" fill="#ef4444"/></marker>
+                    <marker id="arr-blue" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M 2,2 L 10,6 L 2,10 Z" fill="#3b82f6"/></marker>
+                    <marker id="arr-orange" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M 2,2 L 10,6 L 2,10 Z" fill="#f97316"/></marker>
+                    <marker id="arr-green" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M 2,2 L 10,6 L 2,10 Z" fill="#10b981"/></marker>
+                </defs>
+                <g id="main-group"></g>
+            </svg>
+        </div>
+    </main>
+</div>
+
+<script>
+    // تهيئة الأيقونات
+    lucide.createIcons();
+
+    // الحالة (State)
+    const state = {
+        mode: 'standard', 
+        magnitude: 140,
+        angle: 30,
+        showComponents: true,
+        origin: { x: 120, y: 330 },
+        block: { w: 80, h: 50 }
+    };
+
+    // عناصر DOM
+    const btnStandard = document.getElementById('btn-standard');
+    const btnInclined = document.getElementById('btn-inclined');
+    const inputMag = document.getElementById('input-magnitude');
+    const inputAngle = document.getElementById('input-angle');
+    const checkComponents = document.getElementById('check-show-components');
+    const btnReset = document.getElementById('btn-reset');
+    const mainGroup = document.getElementById('main-group');
+    const lawsContent = document.getElementById('laws-content');
+    const guideText = document.getElementById('guide-text');
+    const magLabel = document.getElementById('magnitude-label');
+    const angleLabel = document.getElementById('angle-label');
+
+    // دوال مساعدة لإنشاء HTML المتجهات
+    function getVecHTML(name, sub = '') {
+        const width = sub ? 16 : 10;
+        return `
+            <span class="vec-container">
+                <svg class="vec-arrow text-current" viewBox="0 0 10 6" preserveAspectRatio="none">
+                    <line x1="0" y1="3.5" x2="8" y2="3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+                    <path d="M 5 1 L 8 3.5 L 5 6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="font-bold font-sans">${name}${sub ? `<sub class="text-[10px]">${sub}</sub>` : ''}</span>
+            </span>
+        `;
+    }
+
+    // دالة إنشاء مسميات المتجهات داخل SVG
+    function createVectorLabel(name, sub, x, y, angle = 0, color = "#1e293b", isVector = true, size = 15) {
+        const arrowLen = sub ? 16 : 10;
+        const isLower = name === name.toLowerCase();
+        const arrowY = isLower ? -size * 0.55 : -size * 0.75;
+        
+        let label = `<g transform="translate(${x}, ${y}) rotate(${angle})">`;
+        label += `<text text-anchor="middle" dominant-baseline="middle" class="vector-label-text" style="font-size: ${size}px; fill: ${color}; font-family: Arial, sans-serif;">${name}${sub ? `<tspan font-size="70%" dy="0.2em">${sub}</tspan>` : ''}</text>`;
+        
+        if (isVector) {
+            label += `<g transform="translate(0, ${arrowY})">
+                        <line x1="${-arrowLen/2}" y1="0" x2="${arrowLen/2}" y2="0" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+                        <path d="M ${arrowLen/2 - 3} -2 L ${arrowLen/2} 0 L ${arrowLen/2 - 3} 2" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </g>`;
+            label += `<g transform="translate(0, ${arrowY})">
+                        <line x1="${-arrowLen/2}" y1="0" x2="${arrowLen/2}" y2="0" stroke="${color}" stroke-width="1.5" stroke-linecap="round" />
+                        <path d="M ${arrowLen/2 - 3} -2 L ${arrowLen/2} 0 L ${arrowLen/2 - 3} 2" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </g>`;
+        }
+        label += `</g>`;
+        return label;
+    }
+
+    function update() {
+        const rad = (state.angle * Math.PI) / 180;
+        const vx = state.magnitude * Math.cos(rad);
+        const vy = state.magnitude * Math.sin(rad);
+        const w_par = state.magnitude * Math.sin(rad);
+        const w_perp = state.magnitude * Math.cos(rad);
+
+        document.getElementById('mag-value').innerText = `${state.magnitude} N`;
+        document.getElementById('angle-value').innerText = `${state.angle}°`;
+        
+        if (state.mode === 'standard') {
+            magLabel.innerHTML = `مقدار المتجه ${getVecHTML('V')}`;
+            angleLabel.innerText = 'الزاوية (θ)';
+            guideText.innerHTML = `يتم تحليل المتجه ${getVecHTML('V')} إلى مركبتيه على المحاور الكارتيزية مباشرة.`;
+            
+            lawsContent.innerHTML = `
+                <div class="pb-3 border-b border-slate-700">
+                    <div class="text-slate-300 mb-2 flex items-baseline justify-end w-full" dir="ltr">
+                        ${getVecHTML('V', 'x')} <span class="mx-2">=</span> ${getVecHTML('V')} <span class="ml-1">cos(θ)</span>
+                    </div>
+                    <div class="flex justify-between items-center font-bold text-blue-400 text-[12px]">
+                        <span>المركبة الأفقية:</span> <span dir="ltr">${vx.toFixed(1)} N</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-slate-300 mb-2 flex items-baseline justify-end w-full" dir="ltr">
+                        ${getVecHTML('V', 'y')} <span class="mx-2">=</span> ${getVecHTML('V')} <span class="ml-1">sin(θ)</span>
+                    </div>
+                    <div class="flex justify-between items-center font-bold text-orange-400 text-[12px]">
+                        <span>المركبة الرأسية:</span> <span dir="ltr">${vy.toFixed(1)} N</span>
+                    </div>
+                </div>
+            `;
+        } else {
+            magLabel.innerHTML = `الوزن ${getVecHTML('w')}`;
+            angleLabel.innerText = 'زاوية الميل (α)';
+            guideText.innerHTML = `في المنحدر، تظهر الزاوية α بين الوزن ${getVecHTML('w')} ومركبته الرأسية الضاغطة.`;
+
+            lawsContent.innerHTML = `
+                <div class="pb-3 border-b border-slate-700">
+                    <div class="text-slate-300 mb-2 flex items-baseline justify-end w-full" dir="ltr">
+                        ${getVecHTML('w', 'x')} <span class="mx-2">=</span> ${getVecHTML('w')} <span class="ml-1">sin(α)</span>
+                    </div>
+                    <div class="flex justify-between items-center font-bold text-blue-400 text-[12px]">
+                        <span>المركبة الأفقية للوزن:</span> <span dir="ltr">${w_par.toFixed(1)} N</span>
+                    </div>
+                </div>
+                <div class="pb-3 border-b border-slate-700">
+                    <div class="text-slate-300 mb-2 flex items-baseline justify-end w-full" dir="ltr">
+                        ${getVecHTML('w', 'y')} <span class="mx-2">=</span> ${getVecHTML('w')} <span class="ml-1">cos(α)</span>
+                    </div>
+                    <div class="flex justify-between items-center font-bold text-orange-400 text-[12px]">
+                        <span>المركبة الرأسية للوزن:</span> <span dir="ltr">${w_perp.toFixed(1)} N</span>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center text-emerald-400 font-bold text-[12px]">
+                    <span class="flex items-center gap-2">
+                        <span>رد الفعل:</span>
+                        <span class="flex items-baseline text-slate-400 text-[9px]" dir="ltr">(${getVecHTML('F', 'n')} = ${getVecHTML('w', 'y')})</span>
+                    </span>
+                    <span dir="ltr">${w_perp.toFixed(1)} N</span>
+                </div>
+            `;
+        }
+
+        renderSVG(vx, vy, w_par, w_perp, rad);
+    }
+
+    function renderSVG(vx, vy, w_par, w_perp, rad) {
+        let svgHtml = '';
+
+        if (state.mode === 'standard') {
+            const ox = state.origin.x;
+            const oy = state.origin.y;
+            svgHtml += `
+                <g transform="translate(${ox}, ${oy})">
+                    <line x1="-40" y1="0" x2="400" y2="0" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arr-gray)" />
+                    <line x1="0" y1="40" x2="0" y2="-280" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arr-gray)" />
+                    ${createVectorLabel("x", "", 390, 15, 0, "#64748b", false)}
+                    ${createVectorLabel("y", "", -15, -270, 0, "#64748b", false)}
+
+                    <line x1="0" y1="0" x2="${vx}" y2="${-vy}" stroke="#ef4444" stroke-width="4" stroke-linecap="round" marker-end="url(#arr-red)" />
+                    ${createVectorLabel("V", "", vx/2 + 10, -vy/2 - 15, -state.angle, "#ef4444", true, 16)}
+
+                    ${state.showComponents ? `
+                        <line x1="0" y1="0" x2="${vx}" y2="0" stroke="#3b82f6" stroke-width="3.5" marker-end="url(#arr-blue)" />
+                        ${createVectorLabel("V", "x", vx/2, 20, 0, "#3b82f6")}
+                        
+                        <line x1="0" y1="0" x2="0" y2="${-vy}" stroke="#f97316" stroke-width="3.5" marker-end="url(#arr-orange)" />
+                        ${createVectorLabel("V", "y", -30, -vy/2, -90, "#f97316")}
+
+                        <line x1="${vx}" y1="0" x2="${vx}" y2="${-vy}" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,5" />
+                        <line x1="0" y1="${-vy}" x2="${vx}" y2="${-vy}" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,5" />
+                    ` : ''}
+
+                    <path d="M 50,0 A 50,50 0 0 0 ${50 * Math.cos(rad)},${-50 * Math.sin(rad)}" fill="none" stroke="#64748b" stroke-width="2" />
+                    ${createVectorLabel("θ", "", 65, -15, 0, "#64748b", false, 18)}
+                </g>
+            `;
+        } else {
+            const cx = 320;
+            const cy = 400 - (cx - 100) * Math.tan(rad);
+            svgHtml += `
+                <g>
+                    <line x1="50" y1="400" x2="550" y2="400" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="8,4" />
+                    <path d="M 500,400 L 100,400 L 500,${400 - 400 * Math.tan(rad)} Z" fill="#d2b48c" fill-opacity="0.2" stroke="#8b4513" stroke-width="2"/>
+                    ${createVectorLabel("α", "", 145, 385, 0, "#8b4513", false, 18)}
+
+                    <g transform="translate(${cx}, ${cy}) rotate(${-state.angle})">
+                        <g transform="translate(0, -${state.block.h / 2})">
+                            <rect x="${-state.block.w/2}" y="${-state.block.h/2}" width="${state.block.w}" height="${state.block.h}" fill="#ffff00" fill-opacity="0.4" stroke="#eab308" stroke-width="2" rx="4" />
+                            
+                            <g transform="rotate(${state.angle})">
+                                <line x1="0" y1="0" x2="0" y2="${state.magnitude}" stroke="#ef4444" stroke-width="3.5" marker-end="url(#arr-red)" />
+                                ${createVectorLabel("w", "", -25, state.magnitude/2, 90, "#ef4444")}
+                            </g>
+
+                            ${state.showComponents ? `
+                                <line x1="0" y1="0" x2="0" y2="${-w_perp}" stroke="#10b981" stroke-width="3.5" marker-end="url(#arr-green)" />
+                                ${createVectorLabel("F", "n", 25, -w_perp/2, 90, "#10b981")}
+
+                                <line x1="0" y1="0" x2="0" y2="${w_perp}" stroke="#f97316" stroke-width="3.5" stroke-dasharray="5,4" marker-end="url(#arr-orange)" />
+                                ${createVectorLabel("w", "y", 25, w_perp/2, 90, "#f97316")}
+
+                                <line x1="0" y1="0" x2="${-w_par}" y2="0" stroke="#3b82f6" stroke-width="3.5" marker-end="url(#arr-blue)" />
+                                ${createVectorLabel("w", "x", -w_par/2, -22, 0, "#3b82f6")}
+                            ` : ''}
+                        </g>
+                    </g>
+                </g>
+            `;
+        }
+        mainGroup.innerHTML = svgHtml;
+    }
+
+    btnStandard.onclick = () => {
+        state.mode = 'standard';
+        btnStandard.classList.add('bg-white', 'shadow', 'text-indigo-600');
+        btnStandard.classList.remove('text-slate-500');
+        btnInclined.classList.remove('bg-white', 'shadow', 'text-indigo-600');
+        btnInclined.classList.add('text-slate-500');
+        update();
+    };
+
+    btnInclined.onclick = () => {
+        state.mode = 'inclined';
+        btnInclined.classList.add('bg-white', 'shadow', 'text-indigo-600');
+        btnInclined.classList.remove('text-slate-500');
+        btnStandard.classList.remove('bg-white', 'shadow', 'text-indigo-600');
+        btnStandard.classList.add('text-slate-500');
+        update();
+    };
+
+    inputMag.oninput = (e) => { state.magnitude = Number(e.target.value); update(); };
+    inputAngle.oninput = (e) => { state.angle = Number(e.target.value); update(); };
+    checkComponents.onchange = (e) => { state.showComponents = e.target.checked; update(); };
+    
+    btnReset.onclick = () => {
+        state.magnitude = 140;
+        state.angle = 30;
+        inputMag.value = 140;
+        inputAngle.value = 30;
+        update();
+    };
+
+    update();
+</script>
+
+</body>
+</html>

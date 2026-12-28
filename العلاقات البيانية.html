@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة العلاقات البيانية</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts for better Arabic typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for in-browser JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<script>if(self!==top)document.documentElement.classList.add("in-board")</script><style>.in-board .sim-back,.in-board .home-back-btn{display:none!important}</style>
+</head>
+<body>
+
+<button class="sim-back" onclick="window.location.href='المنصة.html'" style="position: absolute; top: 10px; left: 10px; z-index: 1000; padding: 8px 15px; background-color: #2c3e50; color: white; border: none; border-radius: 5px; cursor: pointer;">
+    ⬅ العودة للقائمة
+</button>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // --- Inline SVG Icons (Replacing lucide-react) ---
+        const IconProps = { fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" };
+        
+        const Info = ({size = 18, className = ""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" {...IconProps}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>;
+        const Activity = ({size = 18, className = ""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" {...IconProps}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>;
+        const LineChart = ({size = 18, className = ""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" {...IconProps}><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>;
+        const Minimize2 = ({size = 18, className = ""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" {...IconProps}><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>;
+        const Waves = ({size = 18, className = ""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" {...IconProps}><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.6 2 5 2 2.3 0 2.3-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.6 2 5 2 2.3 0 2.3-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.6 2 5 2 2.3 0 2.3-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>;
+        const ArrowLeftRight = ({size = 18, className = ""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" {...IconProps}><polyline points="16 3 21 3 21 8"/><line x1="4" y1="14" x2="21" y2="3"/><polyline points="8 21 3 21 3 16"/><line x1="20" y1="10" x2="3" y2="21"/></svg>;
+        const TrendingDown = ({size = 18, className = ""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" {...IconProps}><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>;
+        const TrendingUp = ({size = 18, className = ""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" {...IconProps}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>;
+        const Zap = ({size = 18, className = ""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" {...IconProps}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
+        const Target = ({size = 18, className = ""}) => <svg width={size} height={size} className={className} viewBox="0 0 24 24" {...IconProps}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>;
+
+
+        // --- Reusable SVG Graph Component ---
+        const SvgGraph = ({ 
+          data, xKey, yKey, width = 500, height = 300, 
+          xDomain, yDomain, xLabel, yLabel, 
+          lineColor = "#3b82f6", showPoints = true,
+          drawSmooth = false
+        }) => {
+          const padding = { top: 40, right: 30, bottom: 65, left: 60 };
+          const innerWidth = width - padding.left - padding.right;
+          const innerHeight = height - padding.top - padding.bottom;
+
+          const getX = (val) => padding.left + ((val - xDomain[0]) / (xDomain[1] - xDomain[0])) * innerWidth;
+          const getY = (val) => height - padding.bottom - ((val - yDomain[0]) / (yDomain[1] - yDomain[0])) * innerHeight;
+
+          // Generate path
+          let pathD = "";
+          if (data.length > 0) {
+            if (drawSmooth) {
+              pathD = `M ${getX(data[0][xKey])},${getY(data[0][yKey])} `;
+              for (let i = 1; i < data.length; i++) {
+                pathD += `L ${getX(data[i][xKey])},${getY(data[i][yKey])} `;
+              }
+            } else {
+              pathD = `M ${getX(data[0][xKey])},${getY(data[0][yKey])} `;
+              data.forEach((p) => {
+                pathD += `L ${getX(p[xKey])},${getY(p[yKey])} `;
+              });
+            }
+          }
+
+          // Generate Y Ticks
+          const yTicks = [];
+          const yStep = (yDomain[1] - yDomain[0]) / 5;
+          for (let i = yDomain[0]; i <= yDomain[1] + 0.0001; i += yStep) {
+            yTicks.push(parseFloat(i.toFixed(2)));
+          }
+
+          // Generate X Ticks
+          const xTicks = [];
+          const xStep = (xDomain[1] - xDomain[0]) / 5;
+          for (let i = xDomain[0]; i <= xDomain[1] + 0.0001; i += xStep) {
+            xTicks.push(parseFloat(i.toFixed(2)));
+          }
+
+          return (
+            <div className="relative overflow-hidden bg-white rounded-xl shadow-inner p-4 border border-gray-100 flex justify-center items-center w-full">
+              <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto text-gray-800" style={{maxHeight: '350px'}} dir="ltr">
+                {/* Grid lines */}
+                {yTicks.map((tick, i) => (
+                  <line key={`gy-${i}`} x1={padding.left} y1={getY(tick)} x2={width - padding.right} y2={getY(tick)} stroke="#e5e7eb" strokeWidth="1" />
+                ))}
+                {xTicks.map((tick, i) => (
+                  <line key={`gx-${i}`} x1={getX(tick)} y1={padding.top} x2={getX(tick)} y2={height - padding.bottom} stroke="#e5e7eb" strokeWidth="1" />
+                ))}
+
+                {/* Axes */}
+                <line x1={padding.left} y1={padding.top} x2={padding.left} y2={height - padding.bottom} stroke="#1f2937" strokeWidth="2" />
+                <line x1={padding.left} y1={height - padding.bottom} x2={width - padding.right} y2={height - padding.bottom} stroke="#1f2937" strokeWidth="2" />
+
+                {/* Y-axis labels */}
+                {yTicks.map((tick, i) => (
+                  <text key={`ty-${i}`} x={padding.left - 10} y={getY(tick) + 4} fontSize="12" textAnchor="end" fill="#4b5563">
+                    {tick}
+                  </text>
+                ))}
+
+                {/* X-axis labels */}
+                {xTicks.map((tick, i) => (
+                  <text key={`tx-${i}`} x={getX(tick)} y={height - padding.bottom + 25} fontSize="12" textAnchor="middle" fill="#4b5563">
+                    {tick}
+                  </text>
+                ))}
+
+                {/* Axis Titles */}
+                <text x={padding.left} y={padding.top - 20} fontSize="14" fontWeight="bold" fill="#ef4444" textAnchor="middle">
+                  {yLabel}
+                </text>
+                <text x={padding.left + (innerWidth / 2)} y={height - 15} fontSize="14" fontWeight="bold" fill="#3b82f6" textAnchor="middle">
+                  {xLabel}
+                </text>
+
+                {/* Data Line */}
+                <path d={pathD} fill="none" stroke={lineColor} strokeWidth="3" strokeLinejoin="round" />
+
+                {/* Data Points */}
+                {showPoints && data.map((p, i) => (
+                  <circle key={`p-${i}`} cx={getX(p[xKey])} cy={getY(p[yKey])} r="4" fill="white" stroke={lineColor} strokeWidth="2" />
+                ))}
+              </svg>
+            </div>
+          );
+        };
+
+        // --- View Components ---
+
+        const VariablesIntro = () => (
+          <div className="space-y-6 animate-fadeIn">
+            <div className="bg-yellow-50 border-r-4 border-yellow-400 p-6 rounded-lg shadow-sm">
+              <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                <Info className="w-6 h-6 text-yellow-600"/>
+                أساسيات الرسم البياني
+              </h3>
+              <p className="text-gray-700 leading-relaxed mb-4 text-lg">
+                كل تجربة علمية تدرس العلاقة بين متغيرين أساسيين لتحديد مدى تأثر أحدهما بالآخر:
+              </p>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                <div className="bg-white p-4 rounded-lg shadow border border-blue-100 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-2 h-full bg-blue-500"></div>
+                  <h4 className="text-xl font-bold text-blue-700 mb-2">المتغير المستقل (x)</h4>
+                  <p className="text-gray-600 mb-2 font-semibold">يُرسم دائماً على محور السينات (المحور الأفقي).</p>
+                  <p className="text-gray-500 text-sm">هو المتغير الذي <span className="text-red-500 font-bold">لا يتأثر</span> بأي متغير آخر خلال الدراسة. نحن من نقوم بتغييره لدراسة تأثيره.</p>
+                </div>
+                
+                <div className="bg-white p-4 rounded-lg shadow border border-red-100 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-2 h-full bg-red-500"></div>
+                  <h4 className="text-xl font-bold text-red-700 mb-2">المتغير التابع (y)</h4>
+                  <p className="text-gray-600 mb-2 font-semibold">يُرسم دائماً على محور الصادات (المحور الرأسي).</p>
+                  <p className="text-gray-500 text-sm">هو المتغير الذي <span className="text-blue-500 font-bold">يتأثر</span> بتغير المتغير المستقل، وهو ما نقوم بقياسه.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+        const LinearRelation = () => {
+          const [slope, setSlope] = useState(2);
+          
+          const data = useMemo(() => {
+            return [0, 1, 2, 3, 4, 5].map(x => ({ x, y: x * slope }));
+          }, [slope]);
+
+          return (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="flex justify-between items-center bg-blue-50 p-4 rounded-lg border border-blue-100">
+                <div>
+                  <h3 className="text-xl font-bold text-blue-800">العلاقة الطردية الخطية (تناسب طردي)</h3>
+                  <p className="text-gray-600 text-sm mt-1">المعادلة: <span className="font-mono bg-white px-2 py-1 rounded">y = {slope}x</span></p>
+                </div>
+                <div className="flex flex-col items-end w-1/3">
+                  <label className="text-sm font-bold text-gray-700 mb-2">تغيير الميل (k): {slope}</label>
+                  <input 
+                    type="range" min="0.5" max="5" step="0.5" 
+                    value={slope} onChange={(e) => setSlope(parseFloat(e.target.value))}
+                    className="w-full accent-blue-600"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <SvgGraph 
+                  data={data} xKey="x" yKey="y" 
+                  xDomain={[0, 5]} yDomain={[0, 25]} 
+                  xLabel="المتغير المستقل (x)" yLabel="المتغير التابع (y)" 
+                  lineColor="#10b981"
+                />
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                  <table className="w-full text-center">
+                    <thead className="bg-gray-50 border-b">
+                      <tr>
+                        <th className="py-3 px-4 text-blue-600 font-bold">x</th>
+                        <th className="py-3 px-4 text-red-600 font-bold">y</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.map((row, i) => (
+                        <tr key={i} className="border-b last:border-0 hover:bg-gray-50">
+                          <td className="py-2">{row.x}</td>
+                          <td className="py-2">{row.y.toFixed(1)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <div className="p-4 bg-gray-50 border-t mt-4">
+                    <p className="text-sm text-gray-700 font-semibold">ملاحظة:</p>
+                    <p className="text-sm text-gray-600 mt-1">الرسم البياني عبارة عن خط مستقيم يمر بنقطة الأصل. الميل يمثل المقدار الثابت.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const NonLinearDirectRelation = () => {
+          const [factor, setFactor] = useState(1);
+          
+          const data = useMemo(() => {
+            const points = [];
+            for (let x = 0; x <= 5; x += 0.5) {
+              points.push({ x, y: factor * x * x });
+            }
+            return points;
+          }, [factor]);
+
+          return (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="flex justify-between items-center bg-purple-50 p-4 rounded-lg border border-purple-100">
+                <div>
+                  <h3 className="text-xl font-bold text-purple-800">العلاقة الطردية (اللاخطية)</h3>
+                  <p className="text-gray-600 text-sm mt-1">المعادلة: <span className="font-mono bg-white px-2 py-1 rounded">y = {factor}x²</span></p>
+                </div>
+                <div className="flex flex-col items-end w-1/3">
+                  <label className="text-sm font-bold text-gray-700 mb-2">تغيير المعامل (k): {factor}</label>
+                  <input 
+                    type="range" min="0.5" max="3" step="0.5" 
+                    value={factor} onChange={(e) => setFactor(parseFloat(e.target.value))}
+                    className="w-full accent-purple-600"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <SvgGraph 
+                  data={data} xKey="x" yKey="y" 
+                  xDomain={[0, 5]} yDomain={[0, 75]} 
+                  xLabel="المتغير المستقل (x)" yLabel="المتغير التابع (y)" 
+                  lineColor="#9333ea" drawSmooth={true} showPoints={false}
+                />
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col justify-center">
+                  <h4 className="text-lg font-bold text-purple-600 mb-4 bg-purple-50 p-2 rounded inline-block w-fit">خصائص العلاقة الطردية اللاخطية:</h4>
+                  <ul className="space-y-4 text-gray-700">
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-purple-500 rounded-full flex-shrink-0"></div>
+                      <span><strong>الزيادة مستمرة:</strong> كلما زادت قيمة المتغير المستقل (x)، زادت قيمة المتغير التابع (y).</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-purple-500 rounded-full flex-shrink-0"></div>
+                      <span><strong>الميل غير ثابت:</strong> يمثلها منحنى يتجه للأعلى (وليس خطاً مستقيماً)، لأن نسبة الزيادة تتغير ولا تبقى ثابتة. في هذا المثال (دالة تربيعية)، الميل يتزايد باستمرار.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-purple-500 rounded-full flex-shrink-0"></div>
+                      <span><strong>أمثلة من الواقع:</strong> علاقة المسافة بالزمن لجسم يتحرك بتسارع ثابت، أو علاقة مساحة المربع بطول ضلعه.</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const ConstantRelation = () => {
+          const [constantB, setConstantB] = useState(5);
+          
+          const data = useMemo(() => {
+            return [0, 1, 2, 3, 4, 5].map(x => ({ x, y: constantB }));
+          }, [constantB]);
+
+          return (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="flex justify-between items-center bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <div>
+                  <h3 className="text-xl font-bold text-gray-800">العلاقة الثابتة</h3>
+                  <p className="text-gray-600 text-sm mt-1">المعادلة: <span className="font-mono bg-white px-2 py-1 rounded">y = {constantB}</span></p>
+                </div>
+                <div className="flex flex-col items-end w-1/3">
+                  <label className="text-sm font-bold text-gray-700 mb-2">تغيير المقدار الثابت (b): {constantB}</label>
+                  <input 
+                    type="range" min="1" max="10" step="1" 
+                    value={constantB} onChange={(e) => setConstantB(parseFloat(e.target.value))}
+                    className="w-full accent-gray-600"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <SvgGraph 
+                  data={data} xKey="x" yKey="y" 
+                  xDomain={[0, 5]} yDomain={[0, 12]} 
+                  xLabel="المتغير المستقل (x)" yLabel="المتغير التابع (y)" 
+                  lineColor="#6366f1"
+                />
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col justify-center">
+                  <h4 className="text-lg font-bold text-red-600 mb-4 bg-red-50 p-2 rounded inline-block w-fit">ملاحظات هامة:</h4>
+                  <ul className="space-y-4 text-gray-700">
+                    <li className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-indigo-500 rounded-full"></div>
+                      <span>المتغير التابع لا يتأثر بتغير المتغير المستقل.</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-indigo-500 rounded-full"></div>
+                      <span>الخط البياني يوازي محور السينات.</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-indigo-500 rounded-full"></div>
+                      <span><strong>الميل = صفر</strong> (لأن التغير في الصادات Δy = 0).</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-indigo-500 rounded-full"></div>
+                      <span>زاوية الميل = صفراً.</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const InverseRelation = () => {
+          const [showInverseLinear, setShowInverseLinear] = useState(false);
+          const constantC = 200;
+          
+          const originalData = useMemo(() => {
+            return [10, 20, 25, 50, 100].map(x => ({ x, y: constantC / x }));
+          }, []);
+
+          const linearData = useMemo(() => {
+            return [10, 20, 25, 50, 100].map(x => ({ invX: parseFloat((1/x).toFixed(3)), y: constantC / x }));
+          }, []);
+
+          return (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="flex justify-between items-center bg-rose-50 p-4 rounded-lg border border-rose-100">
+                <div>
+                  <h3 className="text-xl font-bold text-rose-800">التناسب العكسي</h3>
+                  <p className="text-gray-600 text-sm mt-1">المعادلة: <span className="font-mono bg-white px-2 py-1 rounded border">y = {constantC} / x</span></p>
+                </div>
+                <button 
+                  onClick={() => setShowInverseLinear(!showInverseLinear)}
+                  className="px-4 py-2 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition shadow"
+                >
+                  {showInverseLinear ? "عرض منحنى التناسب (y مع x)" : "عرض العلاقة الخطية (y مع 1/x)"}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {showInverseLinear ? (
+                   <SvgGraph 
+                     data={linearData} xKey="invX" yKey="y" 
+                     xDomain={[0, 0.15]} yDomain={[0, 25]} 
+                     xLabel="مقلوب المتغير (1/x)" yLabel="y" 
+                     lineColor="#e11d48"
+                   />
+                ) : (
+                   <SvgGraph 
+                     data={originalData} xKey="x" yKey="y" 
+                     xDomain={[0, 120]} yDomain={[0, 25]} 
+                     xLabel="المتغير المستقل (x)" yLabel="y" 
+                     lineColor="#f59e0b"
+                   />
+                )}
+                
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden text-sm">
+                  <table className="w-full text-center">
+                    <thead className="bg-gray-50 border-b">
+                      <tr>
+                        <th className="py-2 px-2 border-l font-bold">x</th>
+                        <th className="py-2 px-2 border-l font-bold text-blue-600">10</th>
+                        <th className="py-2 px-2 border-l font-bold text-blue-600">20</th>
+                        <th className="py-2 px-2 border-l font-bold text-blue-600">25</th>
+                        <th className="py-2 px-2 border-l font-bold text-blue-600">50</th>
+                        <th className="py-2 px-2 font-bold text-blue-600">100</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="border-b">
+                        <td className="py-2 px-2 border-l font-bold bg-gray-50">y</td>
+                        <td className="py-2 px-2 border-l">20</td>
+                        <td className="py-2 px-2 border-l">10</td>
+                        <td className="py-2 px-2 border-l">8</td>
+                        <td className="py-2 px-2 border-l">4</td>
+                        <td className="py-2 px-2">2</td>
+                      </tr>
+                      <tr className="border-b">
+                        <td className="py-2 px-2 border-l font-bold bg-gray-50">x.y</td>
+                        <td className="py-2 px-2 border-l text-rose-600 font-bold">200</td>
+                        <td className="py-2 px-2 border-l text-rose-600 font-bold">200</td>
+                        <td className="py-2 px-2 border-l text-rose-600 font-bold">200</td>
+                        <td className="py-2 px-2 border-l text-rose-600 font-bold">200</td>
+                        <td className="py-2 px-2 text-rose-600 font-bold">200</td>
+                      </tr>
+                      <tr>
+                        <td className="py-2 px-2 border-l font-bold bg-gray-50">1/x</td>
+                        <td className="py-2 px-2 border-l text-emerald-600">0.1</td>
+                        <td className="py-2 px-2 border-l text-emerald-600">0.05</td>
+                        <td className="py-2 px-2 border-l text-emerald-600">0.04</td>
+                        <td className="py-2 px-2 border-l text-emerald-600">0.02</td>
+                        <td className="py-2 px-2 text-emerald-600">0.01</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div className="p-3 bg-yellow-50 border-t text-gray-700">
+                    <strong>ملاحظة:</strong> عندما يزداد (x)، يقل (y) والعكس، بحيث يكون حاصل ضربهما مقداراً ثابتاً (x.y = C). وعند رسم y مع 1/x ينتج خط مستقيم.
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const TrigRelation = () => {
+          const [type, setType] = useState('sin');
+          
+          const generateTrigData = (func) => {
+            let data = [];
+            for (let theta = 0; theta <= 360; theta += 15) {
+              const rad = theta * (Math.PI / 180);
+              data.push({
+                theta,
+                val: func === 'sin' ? Math.sin(rad) : Math.cos(rad),
+                isMainPoint: theta % 90 === 0
+              });
+            }
+            return data;
+          };
+
+          const data = useMemo(() => generateTrigData(type), [type]);
+          const mainPoints = data.filter(d => d.isMainPoint);
+
+          return (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="flex justify-between items-center bg-cyan-50 p-4 rounded-lg border border-cyan-100">
+                <h3 className="text-xl font-bold text-cyan-800">
+                  العلاقات المثلثية ({type === 'sin' ? 'الجيبية' : 'جيب التمام'})
+                </h3>
+                <div className="flex gap-2">
+                  <button 
+                    onClick={() => setType('sin')}
+                    className={`px-4 py-2 rounded-lg font-bold transition ${type === 'sin' ? 'bg-cyan-600 text-white shadow' : 'bg-white text-cyan-700 border border-cyan-200'}`}
+                  >
+                    علاقة جيبية Sin(θ)
+                  </button>
+                  <button 
+                    onClick={() => setType('cos')}
+                    className={`px-4 py-2 rounded-lg font-bold transition ${type === 'cos' ? 'bg-cyan-600 text-white shadow' : 'bg-white text-cyan-700 border border-cyan-200'}`}
+                  >
+                    علاقة جيب التمام Cos(θ)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <SvgGraph 
+                  data={data} xKey="theta" yKey="val" 
+                  xDomain={[0, 360]} yDomain={[-1.5, 1.5]} 
+                  xLabel="الزاوية (θ)" yLabel={type === 'sin' ? 'Sin(θ)' : 'Cos(θ)'} 
+                  lineColor="#06b6d4" drawSmooth={true} showPoints={false}
+                />
+                
+                <div className="flex flex-col gap-4">
+                  <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                     <table className="w-full text-center">
+                      <thead className="bg-gray-50 border-b">
+                        <tr>
+                          <th className="py-3 px-4 font-bold text-gray-700">θ°</th>
+                          {mainPoints.map(p => <th key={p.theta} className="py-3 px-4 text-blue-600">{p.theta}</th>)}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td className="py-3 px-4 font-bold bg-gray-50 border-r">{type === 'sin' ? 'Sin(θ)' : 'Cos(θ)'}</td>
+                          {mainPoints.map(p => <td key={p.theta} className="py-3 px-4">{Math.round(p.val)}</td>)}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  <div className="bg-yellow-100 p-4 rounded-lg border border-yellow-300">
+                    <h4 className="font-bold text-yellow-800 mb-2">ملاحظة هامة:</h4>
+                    <p className="text-yellow-900">
+                      في المنحنيات الجيبية، <strong>ميل المماس للمنحنى البياني يختلف من نقطة لأخرى</strong>. 
+                      عند القمم والقيعان (مثل الزاوية 90 و 270 في دالة الجيب)، يكون الميل صفراً (المماس أفقي).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const DecreasingRelation = () => {
+          const [isLinear, setIsLinear] = useState(true);
+          
+          const data = useMemo(() => {
+            return [0, 1, 2, 3, 4, 5].map(x => {
+              if (isLinear) {
+                return { x, y: Math.max(0, 25 - 5 * x) };
+              } else {
+                return { x, y: Math.max(0, 25 - x * x) }; 
+              }
+            });
+          }, [isLinear]);
+
+          return (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="flex justify-between items-center bg-orange-50 p-4 rounded-lg border border-orange-100">
+                <div>
+                  <h3 className="text-xl font-bold text-orange-800">العلاقة التناقصية</h3>
+                  <p className="text-gray-600 text-sm mt-1">
+                    {isLinear ? "علاقة تناقصية خطية (يمثلها خط مستقيم ميله سالب)" : "علاقة تناقصية لاخطية (يمثلها منحنى ينحدر لأسفل)"}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button 
+                    onClick={() => setIsLinear(true)}
+                    className={`px-4 py-2 rounded-lg font-bold transition ${isLinear ? 'bg-orange-600 text-white shadow' : 'bg-white text-orange-700 border border-orange-200'}`}
+                  >
+                    تناقصية خطية
+                  </button>
+                  <button 
+                    onClick={() => setIsLinear(false)}
+                    className={`px-4 py-2 rounded-lg font-bold transition ${!isLinear ? 'bg-orange-600 text-white shadow' : 'bg-white text-orange-700 border border-orange-200'}`}
+                  >
+                    تناقصية لاخطية
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <SvgGraph 
+                  data={data} xKey="x" yKey="y" 
+                  xDomain={[0, 5]} yDomain={[0, 30]} 
+                  xLabel="المتغير المستقل (x)" yLabel="المتغير التابع (y)" 
+                  lineColor="#ea580c" drawSmooth={!isLinear}
+                />
+                
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col justify-center">
+                  <h4 className="text-lg font-bold text-orange-600 mb-4 bg-orange-50 p-2 rounded inline-block w-fit">تصنيف العلاقات العكسية:</h4>
+                  <p className="text-gray-700 mb-4 leading-relaxed">بشكل عام، عندما يزداد المتغير الأول ويقل المتغير الثاني نطلق عليها <strong className="text-red-600">علاقة عكسية</strong>، وتنقسم إلى:</p>
+                  <ul className="space-y-4 text-gray-700 text-sm leading-relaxed">
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-orange-500 rounded-full flex-shrink-0"></div>
+                      <div>
+                        <strong>التناسب العكسي:</strong> يقل المتغير التابع بحيث يكون حاصل ضرب المتغيرين دائماً (مقدار ثابت).
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-orange-500 rounded-full flex-shrink-0"></div>
+                      <div>
+                        <strong>التناقصية الخطية:</strong> يقل المتغير التابع بمقدار <span className="underline">ثابت</span> لكل زيادة في المتغير المستقل (خط مستقيم لا يمر بنقطة الأصل، وميله سالب).
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-orange-500 rounded-full flex-shrink-0"></div>
+                      <div>
+                        <strong>التناقصية اللاخطية:</strong> يقل المتغير التابع بمقدار <span className="underline">متغير</span> (يمثلها منحنى ينحدر لأسفل).
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const ExponentialRelation = () => {
+          const [isGrowth, setIsGrowth] = useState(true);
+          
+          const data = useMemo(() => {
+            const points = [];
+            for (let x = 0; x <= 5; x += 0.2) {
+              if (isGrowth) {
+                points.push({ x: parseFloat(x.toFixed(1)), y: Math.exp(x) });
+              } else {
+                points.push({ x: parseFloat(x.toFixed(1)), y: 150 * Math.exp(-x) });
+              }
+            }
+            return points;
+          }, [isGrowth]);
+
+          return (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="flex justify-between items-center bg-pink-50 p-4 rounded-lg border border-pink-100">
+                <div>
+                  <h3 className="text-xl font-bold text-pink-800">العلاقة الأسية (Exponential)</h3>
+                  <p className="text-gray-600 text-sm mt-1">
+                    المعادلة: <span className="font-mono bg-white px-2 py-1 rounded border">{isGrowth ? "y = e^x" : "y = a · e^(-x)"}</span>
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button 
+                    onClick={() => setIsGrowth(true)}
+                    className={`px-4 py-2 rounded-lg font-bold transition ${isGrowth ? 'bg-pink-600 text-white shadow' : 'bg-white text-pink-700 border border-pink-200'}`}
+                  >
+                    نمو أسي (تزايد)
+                  </button>
+                  <button 
+                    onClick={() => setIsGrowth(false)}
+                    className={`px-4 py-2 rounded-lg font-bold transition ${!isGrowth ? 'bg-pink-600 text-white shadow' : 'bg-white text-pink-700 border border-pink-200'}`}
+                  >
+                    اضمحلال أسي (تضاؤل)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <SvgGraph 
+                  data={data} xKey="x" yKey="y" 
+                  xDomain={[0, 5]} yDomain={[0, 150]} 
+                  xLabel="المتغير المستقل (x)" yLabel="المتغير التابع (y)" 
+                  lineColor="#db2777" drawSmooth={true} showPoints={false}
+                />
+                
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col justify-center">
+                  <h4 className="text-lg font-bold text-pink-600 mb-4 bg-pink-50 p-2 rounded inline-block w-fit">عن العلاقة الأسية:</h4>
+                  <p className="text-gray-700 mb-4 leading-relaxed">تتميز بأن معدل التغير (السرعة التي يزداد أو يقل بها المنحنى) يعتمد على القيمة الحالية للمتغير.</p>
+                  <ul className="space-y-4 text-gray-700 text-sm leading-relaxed">
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-pink-500 rounded-full flex-shrink-0"></div>
+                      <div>
+                        <strong>النمو الأسي:</strong> يبدأ ببطء ثم يتسارع بشكل انفجاري. (مثل: التكاثر البكتيري).
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-pink-500 rounded-full flex-shrink-0"></div>
+                      <div>
+                        <strong>الاضمحلال الأسي:</strong> ينخفض بسرعة في البداية، ثم يتباطأ الانخفاض تدريجياً ليقترب من الصفر دون أن يلمسه غالباً. (مثل: التحلل الإشعاعي للعناصر، تفريغ المكثف الكهربائي).
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const RootRelation = () => {
+          const [factor, setFactor] = useState(2);
+          
+          const data = useMemo(() => {
+            const points = [];
+            for (let x = 0; x <= 25; x += 1) {
+              points.push({ x, y: factor * Math.sqrt(x) });
+            }
+            return points;
+          }, [factor]);
+
+          return (
+            <div className="space-y-6 animate-fadeIn">
+              <div className="flex justify-between items-center bg-teal-50 p-4 rounded-lg border border-teal-100">
+                <div>
+                  <h3 className="text-xl font-bold text-teal-800">العلاقة الجذرية (Square Root)</h3>
+                  <p className="text-gray-600 text-sm mt-1">المعادلة: <span className="font-mono bg-white px-2 py-1 rounded">y = {factor}√x</span></p>
+                </div>
+                <div className="flex flex-col items-end w-1/3">
+                  <label className="text-sm font-bold text-gray-700 mb-2">تغيير المعامل (k): {factor}</label>
+                  <input 
+                    type="range" min="1" max="5" step="1" 
+                    value={factor} onChange={(e) => setFactor(parseFloat(e.target.value))}
+                    className="w-full accent-teal-600"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <SvgGraph 
+                  data={data} xKey="x" yKey="y" 
+                  xDomain={[0, 25]} yDomain={[0, 25]} 
+                  xLabel="المتغير المستقل (x)" yLabel="المتغير التابع (y)" 
+                  lineColor="#0d9488" drawSmooth={true} showPoints={false}
+                />
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col justify-center">
+                  <h4 className="text-lg font-bold text-teal-600 mb-4 bg-teal-50 p-2 rounded inline-block w-fit">خصائص العلاقة الجذرية:</h4>
+                  <ul className="space-y-4 text-gray-700">
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-teal-500 rounded-full flex-shrink-0"></div>
+                      <span><strong>زيادة متباطئة:</strong> تزداد قيمة (y) مع زيادة (x)، ولكن <strong>معدل الزيادة يتناقص</strong> تدريجياً. (المنحنى يتقوس لأسفل مع الاتجاه يميناً).</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-teal-500 rounded-full flex-shrink-0"></div>
+                      <span><strong>عكس الدالة التربيعية:</strong> شكلها يشبه نصف قوس مكافئ نائم على جنبه.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <div className="w-2 h-2 mt-1.5 bg-teal-500 rounded-full flex-shrink-0"></div>
+                      <span><strong>تطبيقات فيزيائية:</strong> العلاقة بين الزمن الدوري للبندول (T) وطول الخيط (L)، حيث <span className="font-mono">T ∝ √L</span>. أو سرعة جسم يسقط سقوطاً حراً بالنسبة للمسافة <span className="font-mono">v = √(2gh)</span>.</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        // --- Main App ---
+
+        function App() {
+          const [activeTab, setActiveTab] = useState('intro');
+
+          const tabs = [
+            { id: 'intro', name: 'أساسيات المتغيرات', icon: <Info size={18} /> },
+            { id: 'linear', name: 'العلاقة الطردية (تناسب طردي)', icon: <LineChart size={18} /> },
+            { id: 'nonlinear', name: 'العلاقة الطردية (اللاخطية)', icon: <TrendingUp size={18} /> },
+            { id: 'constant', name: 'العلاقة الثابتة', icon: <Minimize2 size={18} /> },
+            { id: 'decreasing', name: 'العلاقة التناقصية', icon: <TrendingDown size={18} /> },
+            { id: 'inverse', name: 'التناسب العكسي', icon: <ArrowLeftRight size={18} /> },
+            { id: 'trig', name: 'العلاقات الجيبية', icon: <Waves size={18} /> },
+            { id: 'exponential', name: 'العلاقة الأسية', icon: <Zap size={18} /> },
+            { id: 'root', name: 'العلاقة الجذرية', icon: <Target size={18} /> },
+          ];
+
+          return (
+            <div className="min-h-screen text-gray-900">
+              {/* Header */}
+              <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-10">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-blue-600 p-2 rounded-lg text-white">
+                      <Activity size={24} />
+                    </div>
+                    <h1 className="text-2xl font-bold text-gray-800 tracking-tight">محاكاة العلاقات البيانية</h1>
+                  </div>
+                  <div className="text-sm text-gray-500 font-medium">الفيزياء والرياضيات</div>
+                </div>
+              </header>
+
+              {/* Main Layout */}
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row gap-8">
+                
+                {/* Sidebar Navigation */}
+                <aside className="w-full md:w-64 flex-shrink-0">
+                  <nav className="flex flex-col gap-2 bg-white p-3 rounded-xl shadow-sm border border-gray-200">
+                    <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 px-3 pt-2">أنواع العلاقات</h2>
+                    {tabs.map((tab) => (
+                      <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`flex items-center gap-3 w-full text-right px-4 py-3 rounded-lg transition-all duration-200 ${
+                          activeTab === tab.id 
+                            ? 'bg-blue-50 text-blue-700 font-bold border border-blue-200 shadow-sm' 
+                            : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                        }`}
+                      >
+                        <span className={activeTab === tab.id ? 'text-blue-600' : 'text-gray-400'}>{tab.icon}</span>
+                        {tab.name}
+                      </button>
+                    ))}
+                  </nav>
+                </aside>
+
+                {/* Content Area */}
+                <main className="flex-1 bg-white rounded-2xl shadow-sm border border-gray-200 p-6 md:p-8 min-h-[600px]">
+                  {activeTab === 'intro' && <VariablesIntro />}
+                  {activeTab === 'linear' && <LinearRelation />}
+                  {activeTab === 'nonlinear' && <NonLinearDirectRelation />}
+                  {activeTab === 'constant' && <ConstantRelation />}
+                  {activeTab === 'decreasing' && <DecreasingRelation />}
+                  {activeTab === 'inverse' && <InverseRelation />}
+                  {activeTab === 'trig' && <TrigRelation />}
+                  {activeTab === 'exponential' && <ExponentialRelation />}
+                  {activeTab === 'root' && <RootRelation />}
+                </main>
+              </div>
+
+              {/* Footer / Credits */}
+              <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 text-center">
+                <p className="text-gray-500 font-bold bg-white inline-block px-6 py-2 rounded-full shadow-sm border border-gray-200">
+                  إعداد الموجه الفني للفيزياء أ/ وليد عزت
+                </p>
+              </footer>
+            </div>
+          );
+        }
+
+        // Render the App
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

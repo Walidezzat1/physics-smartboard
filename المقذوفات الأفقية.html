@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+
+<style id="mobile-canvas-touch-fix">
+    canvas {
+        touch-action: none !important; /* منع اهتزاز وتمرير الصفحة أثناء التفاعل واللمس */
+        user-select: none !important;
+        -webkit-user-select: none !important;
+    }
+</style>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة حركة المقذوفات</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+        }
+        canvas {
+            background-color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border-radius: 0.5rem;
+            cursor: crosshair;
+        }
+        /* تخصيص أشرطة التمرير */
+        input[type=range] {
+            accent-color: #3b82f6;
+        }
+    </style>
+<script>if(self!==top)document.documentElement.classList.add("in-board")</script><style>.in-board .sim-back,.in-board .home-back-btn{display:none!important}</style>
+</head>
+<body class="p-4 md:p-8 flex flex-col items-center min-h-screen">
+
+<style id="home-back-btn-styles">
+    .home-back-btn {
+        position: fixed !important;
+        top: 16px !important;
+        left: 16px !important;
+        z-index: 999999 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+        padding: 10px 18px !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3), 0 8px 10px -6px rgba(0,0,0,0.3) !important;
+        border: 1px solid #475569 !important;
+        font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        text-decoration: none !important;
+        line-height: 1.2 !important;
+        height: auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        max-width: none !important;
+        max-height: none !important;
+        transform: none !important;
+        scale: none !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+        letter-spacing: normal !important;
+        word-spacing: normal !important;
+        text-transform: none !important;
+        transition: all 0.2s ease !important;
+    }
+    .home-back-btn:hover {
+        background-color: #2563eb !important;
+        border-color: #60a5fa !important;
+        color: #ffffff !important;
+        text-decoration: none !important;
+    }
+    .home-back-icon {
+        width: 18px !important;
+        height: 18px !important;
+        min-width: 18px !important;
+        min-height: 18px !important;
+        max-width: 18px !important;
+        max-height: 18px !important;
+        stroke: #ffffff !important;
+        fill: none !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        float: none !important;
+        transition: none !important;
+        transform: none !important;
+        scale: none !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+    }
+    .home-back-text {
+        color: #ffffff !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        transform: none !important;
+        scale: none !important;
+        display: inline !important;
+        zoom: 1 !important;
+        box-sizing: border-box !important;
+    }
+</style>
+
+    <!-- زر العودة للرئيسية -->
+    <a href="المنصة.html" class="home-back-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" class="home-back-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="home-back-text">الرئيسية</span>
+    </a>
+
+
+    
+
+
+    <div class="w-full max-w-6xl bg-white rounded-xl shadow-lg p-6 mb-6">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2 text-center">محاكاة حركة المقذوفات</h1>
+        <p class="text-center text-lg text-gray-600 font-medium mb-6 border-b pb-4">إعداد الموجه الفني للفيزياء أ/ وليد عزت</p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            
+            <!-- لوحة التحكم -->
+            <div class="lg:col-span-1 bg-gray-50 p-5 rounded-lg border border-gray-200">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700"><i class="fas fa-sliders-h ml-2"></i>الإعدادات</h2>
+                
+                <!-- السرعة الابتدائية -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        السرعة الابتدائية (v₀) <span id="v0-val" class="font-bold text-blue-600">25</span> م/ث
+                    </label>
+                    <input type="range" id="v0-slider" min="5" max="50" value="25" step="1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <!-- زاوية الإطلاق -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        زاوية الإطلاق (θ) <span id="theta-val" class="font-bold text-blue-600">45</span> درجة
+                    </label>
+                    <input type="range" id="theta-slider" min="10" max="85" value="45" step="1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <!-- الجاذبية -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        الجاذبية (g) <span id="g-val" class="font-bold text-blue-600">9.8</span> م/ث²
+                    </label>
+                    <input type="range" id="g-slider" min="1" max="20" value="9.8" step="0.1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <!-- أزرار التحكم -->
+                <div class="flex flex-col space-y-3">
+                    <button id="btn-play" class="flex items-center justify-center bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-md transition duration-200 font-medium">
+                        <i class="fas fa-play ml-2"></i> إطلاق
+                    </button>
+                    <div class="flex space-x-2 space-x-reverse">
+                        <button id="btn-pause" class="flex-1 flex items-center justify-center bg-yellow-500 hover:bg-yellow-600 text-white py-2 px-4 rounded-md transition duration-200 font-medium disabled:opacity-50">
+                            <i class="fas fa-pause ml-2"></i> توقف
+                        </button>
+                        <button id="btn-reset" class="flex-1 flex items-center justify-center bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-md transition duration-200 font-medium">
+                            <i class="fas fa-redo ml-2"></i> إعادة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- عرض القراءات الحية -->
+                <div class="mt-6 p-4 bg-white border border-gray-200 rounded-md shadow-inner">
+                    <h3 class="font-bold text-gray-800 border-b pb-2 mb-2 text-sm">القراءات الحالية</h3>
+                    <div class="text-sm space-y-1 text-gray-600">
+                        <p>الزمن (t): <span id="time-readout" class="font-mono text-black font-semibold">0.00</span> ث</p>
+                        <p>الارتفاع (y): <span id="y-readout" class="font-mono text-black font-semibold">0.00</span> م</p>
+                        <p>المسافة (x): <span id="x-readout" class="font-mono text-black font-semibold">0.00</span> م</p>
+                        <hr class="my-2">
+                        <p class="text-green-600 font-medium">أقصى ارتفاع (H): <span id="h-readout" class="font-mono font-bold">0.00</span> م</p>
+                        <p class="text-blue-600 font-medium">المدى (R): <span id="r-readout" class="font-mono font-bold">0.00</span> م</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- منطقة العرض (الكانفاس) -->
+            <div class="lg:col-span-3 relative w-full overflow-hidden flex justify-center items-center bg-gray-50 rounded-lg">
+                <canvas id="simulationCanvas" width="800" height="450" class="w-full max-w-full h-auto object-contain"></canvas>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        // الحصول على عناصر DOM
+        const canvas = document.getElementById('simulationCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // عناصر واجهة المستخدم
+        const v0Slider = document.getElementById('v0-slider');
+        const thetaSlider = document.getElementById('theta-slider');
+        const gSlider = document.getElementById('g-slider');
+        
+        const v0Val = document.getElementById('v0-val');
+        const thetaVal = document.getElementById('theta-val');
+        const gVal = document.getElementById('g-val');
+
+        const btnPlay = document.getElementById('btn-play');
+        const btnPause = document.getElementById('btn-pause');
+        const btnReset = document.getElementById('btn-reset');
+
+        const timeReadout = document.getElementById('time-readout');
+        const yReadout = document.getElementById('y-readout');
+        const xReadout = document.getElementById('x-readout');
+        const hReadout = document.getElementById('h-readout');
+        const rReadout = document.getElementById('r-readout');
+
+        // متغيرات الفيزياء
+        let v0 = parseFloat(v0Slider.value);
+        let thetaDeg = parseFloat(thetaSlider.value);
+        let thetaRad = thetaDeg * (Math.PI / 180);
+        let g = parseFloat(gSlider.value);
+        
+        // متغيرات المحاكاة
+        let time = 0;
+        let isRunning = false;
+        let animationId;
+        const timeStep = 0.03; // سرعة المحاكاة
+
+        // إعدادات مقياس الرسم (World to Screen)
+        const margin = 50;
+        const groundY = canvas.height - 40; // مستوى الأرض على الكانفاس
+        let scale = 1; // بكسل لكل متر (يتم حسابه ديناميكياً)
+
+        // تحديث القيم عند تحريك أشرطة التمرير
+        v0Slider.addEventListener('input', (e) => { v0 = parseFloat(e.target.value); v0Val.textContent = v0; resetSimulation(); });
+        thetaSlider.addEventListener('input', (e) => { 
+            thetaDeg = parseFloat(e.target.value); 
+            thetaRad = thetaDeg * (Math.PI / 180); 
+            thetaVal.textContent = thetaDeg; 
+            resetSimulation(); 
+        });
+        gSlider.addEventListener('input', (e) => { g = parseFloat(e.target.value); gVal.textContent = g; resetSimulation(); });
+
+        // أزرار التحكم
+        btnPlay.addEventListener('click', () => {
+            if (!isRunning) {
+                if (time === 0) resetSimulation(); // حساب المقياس الجديد قبل البدء
+                isRunning = true;
+                btnPause.disabled = false;
+                animate();
+            }
+        });
+
+        btnPause.addEventListener('click', () => {
+            isRunning = false;
+            cancelAnimationFrame(animationId);
+        });
+
+        btnReset.addEventListener('click', () => {
+            resetSimulation();
+        });
+
+        // دالة مساعدة لرسم الأسهم (المتجهات)
+        function drawArrow(fromx, fromy, tox, toy, color, lineWidth = 2) {
+            const headlen = 10; // طول رأس السهم
+            const dx = tox - fromx;
+            const dy = toy - fromy;
+            const angle = Math.atan2(dy, dx);
+            
+            ctx.beginPath();
+            ctx.moveTo(fromx, fromy);
+            ctx.lineTo(tox, toy);
+            ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(tox, toy);
+            ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.stroke();
+        }
+
+        // حساب الإحداثيات بالنسبة للشاشة
+        function getScreenX(worldX) {
+            return margin + (worldX * scale);
+        }
+
+        function getScreenY(worldY) {
+            return groundY - (worldY * scale);
+        }
+
+        // حسابات الفيزياء الرئيسية
+        function calculateTrajectory() {
+            const v0x = v0 * Math.cos(thetaRad);
+            const v0y = v0 * Math.sin(thetaRad);
+            
+            const maxTime = (2 * v0y) / g;
+            const maxHeight = (v0y * v0y) / (2 * g);
+            const maxRange = v0x * maxTime;
+
+            return { v0x, v0y, maxTime, maxHeight, maxRange };
+        }
+
+        // إعادة تعيين المحاكاة
+        function resetSimulation() {
+            isRunning = false;
+            cancelAnimationFrame(animationId);
+            time = 0;
+            btnPause.disabled = true;
+            
+            // تحديث قراءات H و R
+            const { maxHeight, maxRange } = calculateTrajectory();
+            hReadout.textContent = maxHeight.toFixed(2);
+            rReadout.textContent = maxRange.toFixed(2);
+            timeReadout.textContent = "0.00";
+            xReadout.textContent = "0.00";
+            yReadout.textContent = "0.00";
+
+            // حساب مقياس الرسم المناسب بناءً على أقصى مسافة ممكنة (لتبدو جيدة دائماً)
+            // سنستخدم سرعة 50 وزاوية 45 وجاذبية 9.8 كحد أقصى للمقياس لكي لا يتغير المقياس فجأة إلا إذا لزم الأمر
+            const absoluteMaxRange = (50 * 50) / 1; // أقصى مسافة ممكنة في النظام
+            const currentMaxRange = (v0 * v0) / g; // أقصى مدى للسرعة والجاذبية الحالية
+            
+            // لتجنب صغر الرسمة جداً، نضبط المقياس بناءً على الإعدادات الحالية بحدود
+            const displayRange = Math.max(maxRange * 1.2, 20); 
+            scale = (canvas.width - margin * 2) / displayRange;
+            
+            // التأكد من أن الارتفاع يناسب الشاشة أيضاً
+            const displayHeight = Math.max(maxHeight * 1.5, 10);
+            const scaleY = (groundY - margin) / displayHeight;
+            scale = Math.min(scale, scaleY);
+
+            drawScene();
+        }
+
+        // رسم المشهد الثابت (الأرض، الشبكة، المسار المتوقع)
+        function drawScene() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // رسم السماء والأرض (كما في الصورة)
+            ctx.fillStyle = '#f0fdf4'; // أخضر فاتح جداً للأرض
+            ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+            
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(canvas.width, groundY);
+            ctx.strokeStyle = '#22c55e'; // أخضر غامق
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            const physics = calculateTrajectory();
+
+            // رسم المسار المتوقع (خط متقطع)
+            ctx.beginPath();
+            ctx.setLineDash([5, 5]);
+            for (let t = 0; t <= physics.maxTime; t += 0.05) {
+                let x = physics.v0x * t;
+                let y = (physics.v0y * t) - (0.5 * g * t * t);
+                if (y < 0) y = 0;
+                
+                let sx = getScreenX(x);
+                let sy = getScreenY(y);
+                
+                if (t === 0) ctx.moveTo(sx, sy);
+                else ctx.lineTo(sx, sy);
+            }
+            ctx.strokeStyle = '#6b7280'; // رمادي للمسار
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.setLineDash([]); // إعادة الخط لمتصل
+
+            // رسم نقطة الإطلاق (0,0)
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(getScreenX(0), getScreenY(0), 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // رسم نقطة الهبوط
+            ctx.beginPath();
+            ctx.arc(getScreenX(physics.maxRange), getScreenY(0), 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // إضافة نصوص على الكانفاس تشبه الصورة
+            ctx.fillStyle = '#000';
+            ctx.font = '12px Arial';
+            ctx.fillText('نقطة الإطلاق (0,0)', getScreenX(0) - 40, getScreenY(0) + 20);
+            ctx.fillText(`المدى R = ${physics.maxRange.toFixed(1)}m`, getScreenX(physics.maxRange/2) - 40, groundY + 20);
+            
+            // رسم خط المدى
+            drawArrow(getScreenX(0), groundY + 10, getScreenX(physics.maxRange), groundY + 10, '#000', 1);
+            drawArrow(getScreenX(physics.maxRange), groundY + 10, getScreenX(0), groundY + 10, '#000', 1);
+
+            // رسم خط أقصى ارتفاع
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(getScreenX(physics.maxRange/2), getScreenY(0));
+            ctx.lineTo(getScreenX(physics.maxRange/2), getScreenY(physics.maxHeight));
+            ctx.strokeStyle = '#000';
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillText(`H = ${physics.maxHeight.toFixed(1)}m`, getScreenX(physics.maxRange/2) + 5, getScreenY(physics.maxHeight/2));
+
+            // رسم المقذوف في موقعه الحالي
+            drawProjectile(physics);
+        }
+
+        // رسم المقذوف ومتجهات السرعة
+        function drawProjectile(physics) {
+            // حساب الموضع الحالي
+            let currentX = physics.v0x * time;
+            let currentY = (physics.v0y * time) - (0.5 * g * time * time);
+            
+            // إيقاف عند الاصطدام بالأرض
+            if (currentY < 0 && time > 0) {
+                currentY = 0;
+                currentX = physics.maxRange;
+                isRunning = false;
+                time = physics.maxTime; // تصحيح الزمن النهائي
+            }
+
+            let sx = getScreenX(currentX);
+            let sy = getScreenY(currentY);
+
+            // رسم الكرة
+            ctx.fillStyle = '#ef4444'; // أحمر للمقذوف
+            ctx.beginPath();
+            ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // حساب السرعات اللحظية
+            let vx = physics.v0x;
+            let vy = physics.v0y - (g * time);
+
+            // معامل تكبير لرسم المتجهات (لأغراض بصرية فقط)
+            const vectorScale = scale * 0.3; 
+
+            // متجهات السرعة (زرقاء كما في الصورة)
+            if(currentY >= 0 && time <= physics.maxTime) {
+                // متجه vx
+                drawArrow(sx, sy, sx + (vx * vectorScale), sy, '#2563eb', 2);
+                ctx.fillStyle = '#2563eb';
+                ctx.fillText('vₓ', sx + (vx * vectorScale) + 5, sy);
+
+                // متجه vy (إذا كان لا يساوي صفر تقريباً)
+                if (Math.abs(vy) > 0.1) {
+                    drawArrow(sx, sy, sx, sy - (vy * vectorScale), '#2563eb', 2);
+                    ctx.fillText('v_y', sx - 20, sy - (vy * vectorScale));
+                }
+
+                // متجه السرعة المحصلة (أحمر كما في الصورة)
+                drawArrow(sx, sy, sx + (vx * vectorScale), sy - (vy * vectorScale), '#dc2626', 2);
+            }
+
+            // تحديث القراءات في لوحة التحكم
+            timeReadout.textContent = time.toFixed(2);
+            xReadout.textContent = currentX.toFixed(2);
+            yReadout.textContent = currentY.toFixed(2);
+        }
+
+        // حلقة الحركة (Animation Loop)
+        function animate() {
+            if (isRunning) {
+                time += timeStep;
+                drawScene(); // يمسح ويرسم كل شيء من جديد
+                
+                const physics = calculateTrajectory();
+                if (time <= physics.maxTime) {
+                    animationId = requestAnimationFrame(animate);
+                } else {
+                    isRunning = false;
+                    time = physics.maxTime; // التأكد من الوقوف الدقيق عند الأرض
+                    drawScene();
+                }
+            }
+        }
+
+        // التهيئة الأولية
+        window.onload = () => {
+            resetSimulation();
+        };
+
+    </script>
+</body>
+</html>
