@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة تجربة ميلد 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <!-- تحميل مكتبة Three.js وأداة التحكم بالكاميرا -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Cairo', sans-serif; background-color: #0f172a; }
+        #canvas-container { width: 100vw; height: 100vh; display: block; }
+        
+        /* واجهة المستخدم العائمة */
+        #ui-panel {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 98%;
+            max-width: 1200px;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            z-index: 10;
+            max-height: 45vh;
+            overflow-y: auto;
+        }
+
+        /* التسميات العائمة في الـ 3D */
+        .floating-label {
+            position: absolute;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            text-shadow: 0px 0px 5px black, 0px 0px 10px black;
+            pointer-events: none; /* لمنع التداخل مع الماوس */
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .label-arrow {
+            width: 2px;
+            height: 30px;
+            background: white;
+            margin-top: 5px;
+        }
+
+        input[type=range] { direction: ltr; }
+        
+        /* رسالة التوجيه العلوية */
+        #instruction {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,255,0.7);
+            background: rgba(0,0,0,0.5);
+            padding: 8px 16px;
+            border-radius: 20px;
+            pointer-events: none;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- حقوق الإعداد (اسم الأستاذ وليد) -->
+    <div class="absolute top-5 right-5 z-20 bg-slate-900/70 backdrop-blur-sm border border-slate-600 rounded-lg p-3 md:p-4 text-white font-bold shadow-xl text-center leading-relaxed">
+        إعداد الموجه الفني للفيزياء<br>
+        <span class="text-emerald-400 text-lg md:text-xl font-extrabold">أ/ وليد عزت</span>
+    </div>
+
+    <div id="instruction">قم بالسحب بالماوس أو اللمس لتدوير الكاميرا، والتمرير للتقريب.</div>
+
+    <!-- حاوية الـ 3D -->
+    <div id="canvas-container"></div>
+
+    <!-- التسميات الديناميكية -->
+    <div id="label-node" class="floating-label">عقدة<div class="label-arrow"></div></div>
+    <div id="label-antinode" class="floating-label">بطن<div class="label-arrow" style="height: 50px;"></div></div>
+
+    <!-- لوحة التحكم (محسنة لتناسب الشاشة) -->
+    <div id="ui-panel" class="p-3 md:p-4 rounded-xl shadow-2xl grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 text-white">
+        
+        <!-- Controls: Play/Pause -->
+        <div class="flex flex-col items-center justify-center space-y-2 lg:border-l border-slate-700 lg:pl-3 col-span-2 md:col-span-1">
+            <button id="toggleBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 px-4 rounded-full transition-colors w-full text-sm">
+                إيقاف مؤقت
+            </button>
+            <div class="text-xs text-slate-400 text-center">
+                السرعة الموجية: <span id="vDisplay" class="font-bold text-amber-300">0.0</span> م/ث
+            </div>
+        </div>
+
+        <!-- Controls: Frequency -->
+        <div class="flex flex-col space-y-1 lg:border-l border-slate-700 lg:pl-3">
+            <label class="font-semibold text-slate-300 flex justify-between text-xs">
+                <span>التردد (f)</span>
+                <span id="fDisplay" class="text-emerald-400 font-bold">50.0 Hz</span>
+            </label>
+            <input type="range" id="fSlider" min="5" max="150" step="0.1" value="50" class="w-full accent-emerald-500 h-1.5">
+            
+            <select id="harmonicSelect" class="w-full bg-slate-700/50 border border-slate-600 rounded p-1 text-xs outline-none focus:border-emerald-500 mt-1">
+                <option value="">-- اختر رنين --</option>
+                <option value="1">التوافقية 1 (بطن)</option>
+                <option value="2" selected>التوافقية 2 (بطنان)</option>
+                <option value="3">التوافقية 3 (3 بطون)</option>
+                <option value="4">التوافقية 4 (4 بطون)</option>
+            </select>
+        </div>
+
+        <!-- Controls: Mass/Tension -->
+        <div class="flex flex-col space-y-1 lg:border-l border-slate-700 lg:pl-3">
+            <label class="font-semibold text-slate-300 flex justify-between text-xs">
+                <span>الكتلة (m)</span>
+                <span id="mDisplay" class="text-amber-400 font-bold">50 g</span>
+            </label>
+            <input type="range" id="mSlider" min="10" max="200" step="5" value="50" class="w-full accent-amber-500 h-1.5">
+            <p class="text-[10px] text-slate-400 mt-0.5 leading-tight">تؤثر على الشد تلقائياً.</p>
+        </div>
+
+        <!-- Controls: Tension Force -->
+        <div class="flex flex-col space-y-1 lg:border-l border-slate-700 lg:pl-3">
+            <label class="font-semibold text-slate-300 flex justify-between text-xs">
+                <span>قوة الشد (T)</span>
+                <span id="tDisplay" class="text-rose-400 font-bold">0.49 N</span>
+            </label>
+            <input type="range" id="tSlider" min="0.1" max="2.0" step="0.01" value="0.49" class="w-full accent-rose-500 h-1.5">
+            <p class="text-[10px] text-slate-400 mt-0.5 leading-tight">T = m × g (نيوتن).</p>
+        </div>
+
+        <!-- Controls: Length -->
+        <div class="flex flex-col space-y-1 lg:border-l border-slate-700 lg:pl-3">
+            <label class="font-semibold text-slate-300 flex justify-between text-xs">
+                <span>طول الوتر (L)</span>
+                <span id="lDisplay" class="text-blue-400 font-bold">1.0 m</span>
+            </label>
+            <input type="range" id="lSlider" min="0.5" max="1.5" step="0.05" value="1.0" class="w-full accent-blue-500 h-1.5">
+            <p class="text-[10px] text-slate-400 mt-0.5 leading-tight">المسافة للمولد.</p>
+        </div>
+
+        <!-- Controls: String Mass -->
+        <div class="flex flex-col space-y-1">
+            <label class="font-semibold text-slate-300 flex justify-between text-xs">
+                <span>كتلة الوتر</span>
+                <span id="smDisplay" class="text-purple-400 font-bold">1.0 g</span>
+            </label>
+            <input type="range" id="smSlider" min="0.1" max="10.0" step="0.1" value="1.0" class="w-full accent-purple-500 h-1.5">
+            <p class="text-[10px] text-slate-400 mt-0.5 leading-tight">الكثافة الطولية للوتر.</p>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. إعداد الفيزياء الأساسية
+        // ==========================================
+        let L = 1.0;              // طول الوتر الفعلي (فيزيائياً) قابل للتعديل
+        let string_mass = 0.001;  // كتلة الوتر (كجم)
+        let mu = string_mass / L; // الكثافة الطولية للوتر
+        const g = 9.8;            // الجاذبية
+        let amplitude_base = 0.8; // السعة الرسومية في الـ 3D
+
+        let m = 0.050;            // الكتلة (كجم)
+        let f = 50.0;             // التردد (هيرتز)
+        let current_harmonic = 2; 
+        
+        let weightCylinder = null; // تعريف المتغير هنا لتجنب خطأ الاستدعاء المبكر
+
+        let T_phys, v_phys, k_phys, omega_phys;
+        let t = 0;
+        const dt = 0.003;
+        let running = true;
+
+        function updatePhysics(updateFreqFromHarmonic = false) {
+            mu = string_mass / L; // تحديث الكثافة الطولية ديناميكياً
+            T_phys = m * g;
+            v_phys = Math.sqrt(T_phys / mu);
+            
+            if(updateFreqFromHarmonic && current_harmonic) {
+                f = (current_harmonic / (2 * L)) * v_phys;
+                document.getElementById('fSlider').value = f;
+            }
+            
+            k_phys = (2 * Math.PI * f) / v_phys;
+            omega_phys = 2 * Math.PI * f;
+            
+            // تحديث الواجهة
+            document.getElementById('mDisplay').innerText = (m * 1000).toFixed(0) + " g";
+            document.getElementById('mSlider').value = m * 1000;
+            document.getElementById('fDisplay').innerText = f.toFixed(1) + " Hz";
+            document.getElementById('vDisplay').innerText = v_phys.toFixed(1);
+            document.getElementById('lDisplay').innerText = L.toFixed(2) + " m";
+            document.getElementById('tDisplay').innerText = T_phys.toFixed(2) + " N";
+            document.getElementById('tSlider').value = T_phys;
+            document.getElementById('smDisplay').innerText = (string_mass * 1000).toFixed(1) + " g";
+
+            // تحديث حجم الأثقال بصرياً
+            if(weightCylinder) {
+                let scaleY = m / 0.050; // النسبة مقارنة بالكتلة الافتراضية
+                weightCylinder.scale.set(1, scaleY, 1);
+                weightCylinder.position.y = 1.0 - (1.5 * scaleY)/2 - 0.1; // تعديل الموضع ليبقى معلقاً من الأعلى
+            }
+        }
+        updatePhysics(true);
+
+
+        // ==========================================
+        // 2. إعداد مشهد Three.js 
+        // ==========================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0f172a, 0.02); // ضباب خفيف للعمق
+
+        // الكاميرا (تم إرجاعها للخلف قليلاً لتوسيع زاوية الرؤية)
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 5, 20);
+
+        // المصير (Renderer)
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // أداة التحكم بالكاميرا
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 + 0.1; // منع الكاميرا من النزول كثيراً تحت الطاولة
+        controls.minDistance = 5;
+        controls.maxDistance = 30;
+
+        // الإضاءة السينمائية
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+        scene.add(ambientLight);
+
+        const spotLight = new THREE.SpotLight(0xffffff, 0.8);
+        spotLight.position.set(0, 15, 5);
+        spotLight.angle = Math.PI/4;
+        spotLight.penumbra = 0.5;
+        spotLight.castShadow = true;
+        scene.add(spotLight);
+
+        // إضاءة خفية زرقاء للخلفية (مظهر علمي)
+        const blueLight = new THREE.PointLight(0x3b82f6, 0.5, 20);
+        blueLight.position.set(-8, 5, -5);
+        scene.add(blueLight);
+
+        // ==========================================
+        // 3. بناء المجسمات ثلاثية الأبعاد
+        // ==========================================
+        
+        // أ. الطاولة
+        const tableGeo = new THREE.BoxGeometry(30, 0.5, 6);
+        const tableMat = new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: 0.8 }); // خشب غامق
+        const table = new THREE.Mesh(tableGeo, tableMat);
+        table.position.y = -0.25;
+        table.receiveShadow = true;
+        scene.add(table);
+
+        // ب. مولد الذبذبات (اليسار)
+        const oscGroup = new THREE.Group();
+        oscGroup.position.set(-6, 0.75, 0);
+        
+        const oscBodyGeo = new THREE.BoxGeometry(2.5, 1.5, 2);
+        const oscBodyMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.3 });
+        const oscBody = new THREE.Mesh(oscBodyGeo, oscBodyMat);
+        oscBody.castShadow = true;
+        oscGroup.add(oscBody);
+
+        // شاشة المولد
+        const screenGeo = new THREE.PlaneGeometry(1.2, 0.6);
+        const screenMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+        const screen = new THREE.Mesh(screenGeo, screenMat);
+        screen.position.set(-0.4, 0.2, 1.01);
+        oscGroup.add(screen);
+
+        // ذراع الاهتزاز
+        const armGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.8);
+        const armMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1 });
+        const arm = new THREE.Mesh(armGeo, armMat);
+        arm.rotation.z = Math.PI / 2;
+        arm.position.set(1.5, 0.5, 0); // سيتم تحريكها
+        oscGroup.add(arm);
+        scene.add(oscGroup);
+
+        // ج. نظام البكرة (اليمين)
+        const pulleyGroup = new THREE.Group();
+        pulleyGroup.position.set(6, 0, 0);
+        
+        // حامل البكرة
+        const standGeo = new THREE.BoxGeometry(0.4, 2.5, 0.4);
+        const standMat = new THREE.MeshStandardMaterial({ color: 0x475569 });
+        const stand = new THREE.Mesh(standGeo, standMat);
+        stand.position.y = 1.25;
+        stand.castShadow = true;
+        pulleyGroup.add(stand);
+
+        // عجلة البكرة
+        const wheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.2, 32);
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6 });
+        const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.set(0, 2.2, 0);
+        pulleyGroup.add(wheel);
+
+        // د. الأثقال المعلقة (تحت البكرة)
+        const wireGeo = new THREE.CylinderGeometry(0.02, 0.02, 1.5);
+        const wireMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
+        const wire = new THREE.Mesh(wireGeo, wireMat);
+        wire.position.set(0.5, 1.5, 0); // سلك نازل
+        pulleyGroup.add(wire);
+
+        const weightGeo = new THREE.CylinderGeometry(0.3, 0.3, 1.5, 32);
+        const weightMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.5, roughness: 0.2 }); // نحاسي/ذهبي
+        weightCylinder = new THREE.Mesh(weightGeo, weightMat);
+        weightCylinder.position.set(0.5, 0.25, 0);
+        weightCylinder.castShadow = true;
+        pulleyGroup.add(weightCylinder);
+        
+        scene.add(pulleyGroup);
+
+        // هـ. بناء الوتر (مجموعة من الكرات المضيئة)
+        const startX = -4.5;
+        const L_visual_scale = 10.5; // مقياس الرسم (بكسل لكل متر)
+        const stringYOffset = 2.2; // ارتفاع الوتر
+        
+        const numPoints = 200;
+        const stringSpheres = [];
+        const sphereGeo = new THREE.SphereGeometry(0.05, 8, 8);
+        const sphereMat = new THREE.MeshBasicMaterial({ color: 0xfde047 }); // أصفر مضيء
+
+        // إضاءة حول الوتر لمحاكاة التوهج
+        const stringGlow = new THREE.PointLight(0xf59e0b, 0.5, 10);
+        stringGlow.position.set(0, stringYOffset, 0);
+        scene.add(stringGlow);
+
+        for(let i=0; i<=numPoints; i++) {
+            const mesh = new THREE.Mesh(sphereGeo, sphereMat);
+            mesh.position.y = stringYOffset;
+            mesh.position.z = 0;
+            scene.add(mesh);
+            stringSpheres.push(mesh);
+        }
+
+        // ==========================================
+        // 4. حلقة المحاكاة (Animation Loop)
+        // ==========================================
+        const labelNode = document.getElementById('label-node');
+        const labelAntinode = document.getElementById('label-antinode');
+
+        // دالة لتحويل إحداثيات 3D إلى شاشة 2D للتسميات
+        function updateHtmlLabel(div, position3D) {
+            const vector = position3D.clone();
+            vector.project(camera);
+            
+            // تحقق مما إذا كانت النقطة خلف الكاميرا
+            if (vector.z > 1) {
+                div.style.opacity = 0;
+                return;
+            }
+
+            const x = (vector.x * .5 + .5) * window.innerWidth;
+            const y = (vector.y * -.5 + .5) * window.innerHeight;
+            
+            div.style.left = `${x}px`;
+            div.style.top = `${y}px`;
+            div.style.opacity = 1;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+
+            if(running) t += dt;
+
+            // حساب الطول الرسومي الحالي
+            let current_string3DLength = L * L_visual_scale;
+            let current_endX = startX + current_string3DLength;
+
+            // تحديث موقع البكرة والأثقال لتطابق الطول الجديد
+            pulleyGroup.position.x = current_endX;
+
+            // حساب الرنين (كلما اقترب sin(kL) من الصفر، زادت السعة)
+            let resonance_factor = 0.05 / (Math.abs(Math.sin(k_phys * L)) + 0.05);
+            let effective_amplitude = amplitude_base * resonance_factor;
+            
+            // تغيير لون التوهج بناءً على الرنين
+            if(resonance_factor > 0.8) {
+                sphereMat.color.setHex(0xffffff); // أبيض ساطع في الرنين
+                stringGlow.intensity = 1.0;
+            } else {
+                sphereMat.color.setHex(0xfde047); // أصفر عادي
+                stringGlow.intensity = 0.3;
+            }
+
+            // حركة ذراع المولد
+            let oscillator_y = effective_amplitude * Math.sin(k_phys * L) * Math.cos(omega_phys * t);
+            arm.position.y = 1.45 - oscillator_y; // 1.45 هو الارتفاع الأساسي للذراع داخل المولد (تقريباً 0.75 + 0.7)
+
+            // حركة الوتر
+            for(let i=0; i<=numPoints; i++) {
+                // x الفيزيائي من 0 إلى L
+                let x_phys = (i/numPoints) * L; 
+                
+                // تحديث الموضع السيني للكرة (لتمدد الوتر وانكماشه بصرياً)
+                stringSpheres[i].position.x = startX + (i/numPoints) * current_string3DLength;
+
+                // المعادلة لضمان عقدة عند x=L (نهاية البكرة)
+                let y_phys = effective_amplitude * Math.sin(k_phys * (L - x_phys)) * Math.cos(omega_phys * t);
+                
+                stringSpheres[i].position.y = stringYOffset - y_phys;
+            }
+
+            // تحديث التسميات (العقد والبطون)
+            if (resonance_factor > 0.8) {
+                let lambda_wave = v_phys / f;
+                let node_x_phys = lambda_wave / 2;     // أول عقدة من اليمين
+                let antinode_x_phys = lambda_wave / 4; // أول بطن من اليمين
+
+                if(node_x_phys < L) {
+                    // حساب موضع الـ 3D (من البكرة متجهاً لليسار)
+                    let node3D_x = current_endX - (node_x_phys / L) * current_string3DLength;
+                    let pos = new THREE.Vector3(node3D_x, stringYOffset + 0.5, 0); // أعلى العقدة قليلاً
+                    updateHtmlLabel(labelNode, pos);
+                } else {
+                    labelNode.style.opacity = 0;
+                }
+
+                if(antinode_x_phys < L) {
+                    let antinode3D_x = current_endX - (antinode_x_phys / L) * current_string3DLength;
+                    let peak_y = stringYOffset + effective_amplitude + 1.0;
+                    let pos = new THREE.Vector3(antinode3D_x, peak_y, 0);
+                    updateHtmlLabel(labelAntinode, pos);
+                } else {
+                    labelAntinode.style.opacity = 0;
+                }
+            } else {
+                labelNode.style.opacity = 0;
+                labelAntinode.style.opacity = 0;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // ==========================================
+        // 5. تفاعلات الواجهة (Events)
+        // ==========================================
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        document.getElementById('toggleBtn').addEventListener('click', function() {
+            running = !running;
+            this.innerText = running ? "إيقاف مؤقت" : "تشغيل";
+            this.className = running 
+                ? "bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-6 rounded-full transition-colors w-full"
+                : "bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-6 rounded-full transition-colors w-full";
+        });
+
+        // دالة مساعدة لضمان ترابط التردد دائماً مع الخصائص الفيزيائية
+        function forceHarmonicLink() {
+            if (!current_harmonic) {
+                current_harmonic = 2; // إعادة الربط تلقائياً بالتوافقية الثانية كمثال
+                document.getElementById('harmonicSelect').value = "2";
+            }
+            return true;
+        }
+
+        document.getElementById('fSlider').addEventListener('input', function() {
+            f = parseFloat(this.value);
+            current_harmonic = null; // فصل ارتباط الرنين عند تغيير التردد يدوياً
+            document.getElementById('harmonicSelect').value = ""; 
+            updatePhysics(false);
+        });
+
+        document.getElementById('mSlider').addEventListener('input', function() {
+            m = parseFloat(this.value) / 1000;
+            updatePhysics(forceHarmonicLink()); // إجبار التردد على التغير
+        });
+
+        // مستمع لحدث شريط قوة الشد (مزامنة مع الكتلة)
+        document.getElementById('tSlider').addEventListener('input', function() {
+            T_phys = parseFloat(this.value);
+            m = T_phys / g; // تحديث الكتلة بما يتناسب مع قوة الشد
+            updatePhysics(forceHarmonicLink()); // إجبار التردد على التغير
+        });
+
+        // إضافة مستمع لحدث شريط طول الوتر
+        document.getElementById('lSlider').addEventListener('input', function() {
+            L = parseFloat(this.value);
+            updatePhysics(forceHarmonicLink()); // إجبار التردد على التغير
+        });
+
+        // إضافة مستمع لحدث شريط كتلة الوتر
+        document.getElementById('smSlider').addEventListener('input', function() {
+            string_mass = parseFloat(this.value) / 1000;
+            updatePhysics(forceHarmonicLink()); // إجبار التردد على التغير
+        });
+
+        document.getElementById('harmonicSelect').addEventListener('change', function() {
+            if(this.value !== "") {
+                current_harmonic = parseInt(this.value);
+                updatePhysics(true);
+            } else {
+                current_harmonic = null;
+            }
+        });
+
+        // بدء المحاكاة
+        animate();
+
+    </script>
+</body>
+</html>

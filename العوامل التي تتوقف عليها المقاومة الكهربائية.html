@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر المقاومة وقانون أوم المطور 3D</title>
+    <!-- استدعاء المكتبات -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #canvas-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; }
+        #ui-panel { 
+            position: absolute; top: 10px; right: 10px; z-index: 10; 
+            max-height: calc(100vh - 20px); overflow-y: auto;
+            backdrop-filter: blur(12px);
+        }
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.6); border-radius: 10px; }
+        input[type=range] { accent-color: #0284c7; cursor: pointer; height: 4px; }
+        .digital-display { font-family: 'Courier New', Courier, monospace; font-weight: bold; }
+        .btn-active { background-color: #22c55e !important; box-shadow: 0 0 10px rgba(34, 197, 94, 0.4); }
+        select { transition: all 0.3s ease; font-size: 10px !important; }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <!-- لوحة التحكم المحسنة للظهور الكامل -->
+    <div id="ui-panel" class="bg-slate-900/95 border border-slate-200/20 p-3 rounded-2xl shadow-2xl w-64 text-right text-slate-200">
+        <h1 class="text-md font-bold text-sky-400 mb-2 border-b border-slate-700 pb-1 text-center">
+             مختبر الفيزياء الذكي 🧪
+        </h1>
+
+        <!-- شاشات القياس الرقمية -->
+        <div class="space-y-1.5 mb-3">
+            <div class="bg-slate-800 p-1.5 rounded-lg border-r-4 border-yellow-500 shadow-inner">
+                <p class="text-[8px] text-yellow-500 font-bold uppercase">فرق جهد السلك (V)</p>
+                <div class="flex justify-between items-center">
+                    <span id="volt-meter-display" class="text-lg text-white digital-display">0.00</span>
+                    <span class="text-[9px] text-slate-400">V</span>
+                </div>
+            </div>
+            <div class="bg-slate-800 p-1.5 rounded-lg border-r-4 border-green-500 shadow-inner">
+                <p class="text-[8px] text-green-500 font-bold uppercase">تيار الدائرة (I)</p>
+                <div class="flex justify-between items-center">
+                    <span id="current-display" class="text-lg text-white digital-display">0.00</span>
+                    <span class="text-[9px] text-slate-400">A</span>
+                </div>
+            </div>
+            <div class="bg-slate-800 p-1.5 rounded-lg border-r-4 border-sky-500 shadow-inner">
+                <p class="text-[8px] text-sky-500 font-bold uppercase">مقاومة السلك (R)</p>
+                <div class="flex justify-between items-center">
+                    <span id="resistance-display-value" class="text-lg text-white digital-display">0.00</span>
+                    <span class="text-[9px] text-slate-400">Ω</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- أزرار التحكم -->
+        <div class="bg-slate-950/50 p-2 rounded-lg border border-slate-800 mb-3 text-center">
+            <button id="switch-btn" class="w-full bg-red-600 hover:opacity-90 py-1.5 rounded-lg font-bold transition-all text-[10px] mb-1.5 shadow-lg">
+                تشغيل الدائرة (OFF)
+            </button>
+            <div class="flex justify-between items-center px-1 mb-1">
+                <span class="text-[8px] text-slate-400 uppercase">جهد المصدر</span>
+                <span id="volt-val-text" class="text-sky-400 text-[9px]">12V</span>
+            </div>
+            <input type="range" id="slider-volt" min="0" max="60" step="1" value="12" class="w-full">
+        </div>
+
+        <!-- عوامل المقاومة -->
+        <div class="space-y-2.5 border-t border-slate-700 pt-2">
+            <div>
+                <label class="block text-[9px] mb-1 text-slate-400">المادة:</label>
+                <select id="select-material" class="w-full bg-slate-800 border border-slate-700 text-white rounded p-1 outline-none cursor-pointer">
+                    <option value="1.68" data-alpha="0.0039" data-color="#b87333" selected>نحاس</option>
+                    <option value="1.59" data-alpha="0.0038" data-color="#e2e8f0">فضة</option>
+                    <option value="2.82" data-alpha="0.0039" data-color="#94a3b8">ألمنيوم</option>
+                    <option value="10.0" data-alpha="0.0050" data-color="#475569">حديد</option>
+                    <option value="100.0" data-alpha="0.0004" data-color="#262626">نيكروم</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2">
+                <div>
+                    <div class="flex justify-between text-[9px] mb-0.5">
+                        <span>الطول (L)</span>
+                        <span id="len-val-text" class="text-sky-400">10 m</span>
+                    </div>
+                    <input type="range" id="slider-length" min="5" max="30" step="1" value="10" class="w-full">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[9px] mb-0.5">
+                        <span>نصف القطر (r)</span>
+                        <span id="rad-val-text" class="text-sky-400">1.0 mm</span>
+                    </div>
+                    <input type="range" id="slider-radius" min="0.3" max="3.0" step="0.1" value="1" class="w-full">
+                </div>
+            </div>
+
+            <div class="bg-blue-900/20 p-1.5 rounded-lg border border-blue-700/30">
+                <div class="flex justify-between text-[9px] mb-1">
+                    <span>درجة الحرارة (T)</span>
+                    <span id="temp-val-text" class="text-orange-400 font-mono">20 °C</span>
+                </div>
+                <input type="range" id="slider-temp" min="20" max="1000" step="10" value="20" class="w-full">
+            </div>
+            
+            <div class="bg-slate-800/30 p-1.5 rounded-lg border border-slate-700/30">
+                <div class="flex justify-between text-[9px] mb-0.5">
+                    <span>الريوستات (Rv)</span>
+                    <span id="rheo-val-text" class="text-sky-400">5 Ω</span>
+                </div>
+                <input type="range" id="slider-rheo" min="0" max="50" step="1" value="5" class="w-full">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer, controls;
+        let wireMesh, electrons, atoms, switchLever, rheoSiderMesh, burnerFlame;
+        
+        let physics = {
+            L: 10, r: 1, rho: 1.68, materialColor: '#b87333',
+            V: 12, Rv: 5, T: 20, alpha: 0.0039,
+            on: false, wireR: 0, I: 0, wireV: 0, power: 0
+        };
+
+        const groupStatic = new THREE.Group();
+        const groupWires = new THREE.Group();
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xffffff);
+            scene.fog = new THREE.Fog(0xffffff, 50, 450);
+
+            camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 1500);
+            // ضبط موقع الكاميرا ليكون أبعد قليلاً ليشمل كل المحتوى
+            camera.position.set(65, 55, 120);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            // إزاحة نقطة الارتكاز لليسار قليلاً لتجنب لوحة التحكم
+            controls.target.set(5, -5, 0); 
+            controls.enableDamping = true;
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.5);
+            dirLight.position.set(30, 80, 50);
+            scene.add(dirLight);
+
+            scene.add(groupStatic);
+            scene.add(groupWires);
+
+            buildLabComponents();
+            updateCalculations();
+            animate();
+        }
+
+        function create3DLabel(text, x, y, z, color = "#0f172a") {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 512; canvas.height = 128;
+            ctx.font = 'Bold 65px Arial';
+            ctx.fillStyle = color;
+            ctx.textAlign = 'center';
+            ctx.fillText(text, 256, 80);
+            const texture = new THREE.CanvasTexture(canvas);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true }));
+            sprite.position.set(x, y, z);
+            sprite.scale.set(12, 3, 1);
+            scene.add(sprite);
+        }
+
+        function create3DWireTube(points, radius = 0.22, color = 0x334155) {
+            const curve = new THREE.CatmullRomCurve3(points);
+            const tubeGeo = new THREE.TubeGeometry(curve, 48, radius, 8, false);
+            const tubeMat = new THREE.MeshPhongMaterial({ color, shininess: 20 });
+            groupWires.add(new THREE.Mesh(tubeGeo, tubeMat));
+        }
+
+        function buildLabComponents() {
+            // البطارية
+            const b = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 10, 32), new THREE.MeshPhongMaterial({color: 0x1e293b}));
+            b.rotation.z = Math.PI/2; b.position.set(5, -14, 25); groupStatic.add(b);
+            create3DLabel("البطارية", 5, -20, 25);
+
+            // الأجهزة
+            const ammeter = new THREE.Mesh(new THREE.BoxGeometry(8, 10, 5), new THREE.MeshPhongMaterial({color: 0x059669}));
+            ammeter.position.set(40, -5, 0); groupStatic.add(ammeter);
+            create3DLabel("الأميتر", 40, 7, 0);
+
+            const voltmeter = new THREE.Mesh(new THREE.BoxGeometry(8, 10, 5), new THREE.MeshPhongMaterial({color: 0xd97706}));
+            voltmeter.position.set(5, 25, 0); groupStatic.add(voltmeter);
+            create3DLabel("الفولتميتر", 5, 36, 0);
+
+            // الريوستات
+            const rBase = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 18, 32), new THREE.MeshPhongMaterial({color: 0xf3f4f6}));
+            rBase.rotation.z = Math.PI/2; rBase.position.set(-20, -10, 0); groupStatic.add(rBase);
+            rheoSiderMesh = new THREE.Mesh(new THREE.BoxGeometry(2.5, 4, 4.5), new THREE.MeshPhongMaterial({color: 0x334155}));
+            rheoSiderMesh.position.set(-20, -7.5, 0); groupStatic.add(rheoSiderMesh);
+            create3DLabel("الريوستات", -20, 1, 0);
+
+            // المفتاح
+            const sBase = new THREE.Mesh(new THREE.BoxGeometry(7, 2, 5), new THREE.MeshPhongMaterial({color: 0x1e293b}));
+            sBase.position.set(25, -14, 25); groupStatic.add(sBase);
+            const lGeo = new THREE.BoxGeometry(6, 0.4, 0.7);
+            lGeo.translate(3, 0, 0);
+            switchLever = new THREE.Mesh(lGeo, new THREE.MeshPhongMaterial({color: 0x94a3b8}));
+            switchLever.position.set(22, -12.5, 25); 
+            switchLever.rotation.z = Math.PI/4;
+            groupStatic.add(switchLever);
+            create3DLabel("مفتاح", 25, -18, 25);
+
+            // موقد الحرارة
+            const burnerBase = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.5, 1.5, 32), new THREE.MeshPhongMaterial({color: 0x4b5563}));
+            burnerBase.position.set(5, -10, -20); groupStatic.add(burnerBase);
+            const burnerTube = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 5, 16), new THREE.MeshPhongMaterial({color: 0x9ca3af}));
+            burnerTube.position.set(5, -7.5, -20); groupStatic.add(burnerTube);
+
+            const flameGeo = new THREE.SphereGeometry(1, 16, 16);
+            burnerFlame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({color: 0x38bdf8, transparent: true, opacity: 0.8}));
+            burnerFlame.position.set(5, -4.5, -20); scene.add(burnerFlame);
+            create3DLabel("موقد حراري", 5, -12, -20);
+
+            create3DLabel("سلك الدراسة", 5, 12, -20);
+        }
+
+        function update3DScene() {
+            groupWires.clear();
+            const edgeR = 5 + physics.L/2, edgeL = 5 - physics.L/2;
+
+            create3DWireTube([new THREE.Vector3(10, -14, 25), new THREE.Vector3(22, -14, 25)]);
+            create3DWireTube([new THREE.Vector3(28, -14, 25), new THREE.Vector3(40, -14, 25), new THREE.Vector3(40, -8, 2)]);
+            create3DWireTube([new THREE.Vector3(40, -2, 2), new THREE.Vector3(40, 0, -20), new THREE.Vector3(edgeR, 0, -20)]);
+            create3DWireTube([new THREE.Vector3(edgeL, 0, -20), new THREE.Vector3(-30, 0, -20), new THREE.Vector3(-30, -10, 0)]);
+            create3DWireTube([new THREE.Vector3(-11, -10, 0), new THREE.Vector3(-11, -14, 25), new THREE.Vector3(0, -14, 25)]);
+            
+            create3DWireTube([new THREE.Vector3(7, 21, 2), new THREE.Vector3(edgeR-1, 0, -20)], 0.15, 0xd97706);
+            create3DWireTube([new THREE.Vector3(3, 21, 2), new THREE.Vector3(edgeL+1, 0, -20)], 0.15, 0xd97706);
+
+            if(wireMesh) scene.remove(wireMesh);
+            if(electrons) scene.remove(electrons);
+            if(atoms) scene.remove(atoms);
+
+            const heatFactor = Math.min((physics.power / 80) + (physics.T / 1000), 1.0);
+            const metalColor = new THREE.Color(physics.materialColor).lerp(new THREE.Color(0xff3300), heatFactor);
+
+            wireMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(physics.r, physics.r, physics.L, 32),
+                new THREE.MeshPhysicalMaterial({ color: metalColor, transparent: true, opacity: 0.75, emissive: 0xff0000, emissiveIntensity: heatFactor * 5 })
+            );
+            wireMesh.rotation.z = Math.PI/2; wireMesh.position.set(5, 0, -20);
+            scene.add(wireMesh);
+
+            if (burnerFlame) {
+                const fScale = 0.5 + (physics.T / 1000) * 3;
+                burnerFlame.scale.set(fScale * 0.7, fScale, fScale * 0.7);
+                burnerFlame.material.color.setHSL(0.6 - (physics.T/1000) * 0.6, 1, 0.5);
+            }
+
+            const count = Math.min(Math.floor(physics.L * physics.r * 15), 1500);
+            const aPos = new Float32Array(count * 3), aBase = new Float32Array(count * 3), ePos = new Float32Array(count * 3);
+            for(let i=0; i<count; i++) {
+                const rr = physics.r * Math.sqrt(Math.random()) * 0.9, th = Math.random() * Math.PI * 2, lx = (Math.random() - 0.5) * physics.L;
+                aPos[i*3] = lx + 5; aPos[i*3+1] = rr*Math.cos(th); aPos[i*3+2] = -20;
+                aBase.set([aPos[i*3], aPos[i*3+1], aPos[i*3+2]], i*3);
+                ePos[i*3] = (Math.random() - 0.5) * physics.L + 5; ePos[i*3+1] = aPos[i*3+1]*0.8; ePos[i*3+2] = -20;
+            }
+            
+            const atomCol = new THREE.Color(0xcbd5e1).lerp(new THREE.Color(0xff4400), physics.T/600);
+            const aGeo = new THREE.BufferGeometry(); aGeo.setAttribute('position', new THREE.BufferAttribute(aPos, 3));
+            aGeo.setAttribute('base', new THREE.BufferAttribute(aBase, 3));
+            atoms = new THREE.Points(aGeo, new THREE.PointsMaterial({ color: atomCol, size: 0.15 }));
+            scene.add(atoms);
+
+            const eGeo = new THREE.BufferGeometry(); eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+            electrons = new THREE.Points(eGeo, new THREE.PointsMaterial({ color: 0x0ea5e9, size: 0.25 }));
+            scene.add(electrons);
+        }
+
+        function updateCalculations() {
+            const Area = Math.PI * Math.pow(physics.r, 2);
+            const baseR = (physics.rho * (physics.L / 10)) / (Area * 0.1); 
+            physics.wireR = baseR * (1 + physics.alpha * (physics.T - 20));
+            const totalR = physics.wireR + physics.Rv + 2.5;
+            physics.I = physics.on ? (physics.V / totalR) : 0;
+            physics.wireV = physics.I * physics.wireR;
+            physics.power = physics.I * physics.I * physics.wireR;
+
+            document.getElementById('volt-meter-display').innerText = physics.wireV.toFixed(2);
+            document.getElementById('current-display').innerText = physics.I.toFixed(2);
+            document.getElementById('resistance-display-value').innerText = physics.wireR.toFixed(2);
+            
+            document.getElementById('volt-val-text').innerText = physics.V + "V";
+            document.getElementById('len-val-text').innerText = physics.L + "m";
+            document.getElementById('rad-val-text').innerText = physics.r.toFixed(1) + "mm";
+            document.getElementById('temp-val-text').innerText = physics.T + " °C";
+            document.getElementById('rheo-val-text').innerText = physics.Rv + "Ω";
+
+            if(rheoSiderMesh) rheoSiderMesh.position.x = -28 + (physics.Rv/50)*16;
+            update3DScene();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const timer = Date.now() * 0.001;
+            
+            if(electrons && physics.on && physics.I > 0) {
+                const driftSpeed = physics.I * 0.22;
+                const posArr = electrons.geometry.attributes.position.array;
+                for(let i=0; i<posArr.length; i+=3) {
+                    posArr[i] += driftSpeed; 
+                    if(posArr[i] > 5 + physics.L/2) posArr[i] = 5 - physics.L/2;
+                }
+                electrons.geometry.attributes.position.needsUpdate = true;
+            }
+            
+            if(atoms) {
+                const posArr = atoms.geometry.attributes.position.array, baseArr = atoms.geometry.attributes.base.array;
+                const vibrationAmp = 0.02 + (physics.T / 600) * 0.4;
+                const frequency = 25 + (physics.T / 100) * 12;
+                for(let i=0; i<posArr.length; i+=3) {
+                    posArr[i+1] = baseArr[i+1] + Math.sin(timer*frequency + i)*vibrationAmp;
+                    posArr[i] = baseArr[i] + Math.cos(timer*frequency + i)*vibrationAmp*0.4;
+                }
+                atoms.geometry.attributes.position.needsUpdate = true;
+            }
+
+            if (burnerFlame) {
+                burnerFlame.scale.y *= 1 + Math.sin(timer * 20) * 0.02;
+                burnerFlame.position.x = 5 + Math.sin(timer * 15) * 0.02;
+            }
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = init;
+
+        document.getElementById('switch-btn').onclick = function() {
+            physics.on = !physics.on;
+            this.innerText = physics.on ? "إيقاف الدائرة (ON)" : "تشغيل الدائرة (OFF)";
+            this.classList.toggle('btn-active', physics.on);
+            if (switchLever) switchLever.rotation.z = physics.on ? 0 : Math.PI/4;
+            updateCalculations();
+        };
+
+        ['slider-volt', 'slider-length', 'slider-radius', 'slider-rheo', 'slider-temp'].forEach(id => {
+            document.getElementById(id).oninput = (e) => {
+                const key = id.split('-')[1];
+                const map = { volt:'V', length:'L', radius:'r', rheo:'Rv', temp:'T' };
+                physics[map[key]] = parseFloat(e.target.value);
+                updateCalculations();
+            };
+        });
+        
+        document.getElementById('select-material').onchange = (e) => {
+            const opt = e.target.options[e.target.selectedIndex];
+            physics.rho = parseFloat(opt.value);
+            physics.alpha = parseFloat(opt.dataset.alpha);
+            physics.materialColor = opt.dataset.color;
+            updateCalculations();
+        };
+
+        window.onresize = () => {
+            camera.aspect = window.innerWidth / window.innerHeight; 
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        };
+    </script>
+</body>
+</html>

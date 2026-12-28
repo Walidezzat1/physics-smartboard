@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة حركة الشحنات في المجال المغناطيسي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #111827; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        #ui-panel { 
+            position: absolute; 
+            top: 20px; 
+            right: 20px; 
+            z-index: 10; 
+            background: rgba(31, 41, 55, 0.9); 
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            max-height: calc(100vh - 40px); /* يمنع تجاوز الشاشة */
+            overflow-y: auto; /* يضيف شريط تمرير عند الحاجة */
+        }
+        #info-panel {
+            position: absolute; 
+            top: 20px; 
+            left: 20px; 
+            z-index: 10; 
+            background: rgba(31, 41, 55, 0.9); 
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            max-height: calc(100vh - 40px); /* يمنع تجاوز الشاشة */
+            overflow-y: auto; /* يضيف شريط تمرير عند الحاجة */
+        }
+        .legend-color { width: 16px; height: 16px; display: inline-block; border-radius: 4px; margin-left: 8px; vertical-align: middle; }
+        
+        /* تجميل شكل شريط التمرير ليناسب التصميم الداكن */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- لوحة المعلومات الفيزيائية (جديدة) -->
+    <div id="info-panel" class="p-6 rounded-2xl shadow-2xl w-80 text-sm">
+        <h2 class="text-xl font-bold mb-4 text-purple-400 border-b border-gray-600 pb-2">
+            <i class="fas fa-book-open ml-2"></i> معلومات فيزيائية
+        </h2>
+        
+        <div class="mb-5">
+            <h3 class="font-bold text-yellow-400 mb-2">القانون الرياضي للقوة:</h3>
+            <div class="bg-gray-900 p-3 rounded-lg text-center text-lg font-mono text-white border border-gray-700 shadow-inner" dir="ltr">
+                F = q v B sin(θ)
+            </div>
+        </div>
+
+        <div class="mb-5 border-t border-gray-700 pt-4">
+            <h3 class="font-bold text-green-400 mb-2">
+                <i class="fas fa-arrow-pointer ml-1"></i> اتجاه القوة يعتمد على:
+            </h3>
+            <ul class="list-disc list-inside text-gray-300 space-y-1 pr-2">
+                <li>نوع الشحنة (موجبة / سالبة).</li>
+                <li>اتجاه متجه السرعة (v).</li>
+                <li>اتجاه المجال المغناطيسي (B).</li>
+            </ul>
+            <p class="text-xs text-gray-500 mt-2 bg-gray-800 p-2 rounded">
+                <i class="fas fa-info-circle text-blue-400"></i> تُحدد القوة باستخدام <strong>قاعدة اليد اليمنى</strong>.
+            </p>
+        </div>
+
+        <div class="border-t border-gray-700 pt-4">
+            <h3 class="font-bold text-blue-400 mb-2">
+                <i class="fas fa-sync-alt ml-1"></i> اتجاه الدوران يعتمد على:
+            </h3>
+            <ul class="list-disc list-inside text-gray-300 space-y-1 pr-2">
+                <li>نوع الشحنة الكهربائية (q).</li>
+                <li>اتجاه المجال المغناطيسي (B).</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- واجهة المستخدم للتحكم في المحاكاة -->
+    <div id="ui-panel" class="p-6 rounded-2xl shadow-2xl w-80 text-sm">
+        <h1 class="text-xl font-bold mb-4 text-blue-400 border-b border-gray-600 pb-2">
+            <i class="fas fa-magnet ml-2"></i> القوة المغناطيسية المؤثرة على شحنة
+        </h1>
+        
+        <div class="mb-5">
+            <label class="block mb-2 font-semibold text-gray-300">نوع الشحنة (q)</label>
+            <div class="flex gap-2">
+                <button id="btn-positive" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded transition border-2 border-red-400 font-bold">موجبة (+)</button>
+                <button id="btn-negative" class="flex-1 bg-gray-700 hover:bg-blue-700 text-gray-300 py-2 rounded transition border-2 border-transparent font-bold">سالبة (-)</button>
+            </div>
+        </div>
+
+        <div class="mb-5">
+            <label class="block mb-2 font-semibold text-gray-300">الزاوية بين السرعة والمجال (θ)</label>
+            <div class="flex items-center gap-2">
+                <input type="range" id="angle-slider" min="0" max="180" value="90" class="w-full accent-purple-500">
+                <span id="angle-val" class="text-sm font-mono w-10 text-right text-purple-400">90°</span>
+            </div>
+            <div class="flex justify-between text-xs text-gray-400 mt-1"><span>0° (موازي)</span><span>180° (عكس)</span></div>
+        </div>
+
+        <div class="mb-5">
+            <label class="block mb-2 font-semibold text-gray-300">سرعة الشحنة المبدئية (v)</label>
+            <input type="range" id="speed-slider" min="1" max="15" value="5" class="w-full accent-green-500">
+            <div class="flex justify-between text-xs text-gray-400 mt-1"><span>بطيئة</span><span>سريعة</span></div>
+        </div>
+
+        <div class="mb-5">
+            <label class="block mb-2 font-semibold text-gray-300">شدة المجال المغناطيسي (B)</label>
+            <input type="range" id="bfield-slider" min="0.1" max="5" step="0.1" value="1" class="w-full accent-blue-500">
+            <div class="flex justify-between text-xs text-gray-400 mt-1"><span>ضعيف</span><span>قوي</span></div>
+        </div>
+
+        <div class="flex gap-2 mb-5">
+            <button id="btn-rev-v" class="flex-1 bg-indigo-600 hover:bg-indigo-700 py-2 rounded text-white font-bold transition text-xs border border-indigo-500 shadow-sm">
+                <i class="fas fa-exchange-alt ml-1"></i> عكس السرعة
+            </button>
+            <button id="btn-rev-b" class="flex-1 bg-teal-600 hover:bg-teal-700 py-2 rounded text-white font-bold transition text-xs border border-teal-500 shadow-sm">
+                <i class="fas fa-exchange-alt rotate-90 ml-1 inline-block"></i> عكس المجال
+            </button>
+        </div>
+
+        <div class="flex gap-2 mb-6 border-t border-gray-600 pt-4">
+            <button id="btn-play" class="flex-1 bg-green-600 hover:bg-green-700 py-2 rounded font-bold transition">
+                <i class="fas fa-play ml-1"></i> تشغيل
+            </button>
+            <button id="btn-reset" class="flex-1 bg-gray-600 hover:bg-gray-500 py-2 rounded font-bold transition">
+                <i class="fas fa-undo ml-1"></i> إعادة
+            </button>
+        </div>
+
+        <div class="bg-gray-800 p-3 rounded-xl border border-gray-700">
+            <h3 class="font-bold mb-2 text-gray-300 border-b border-gray-600 pb-1">مفتاح الرسم:</h3>
+            <div class="mb-1"><span class="legend-color bg-blue-500"></span> المجال المغناطيسي (B) لأعلى</div>
+            <div class="mb-1"><span class="legend-color bg-green-500"></span> متجه السرعة (v)</div>
+            <div class="mb-1"><span class="legend-color bg-yellow-400"></span> القوة المغناطيسية (F)</div>
+        </div>
+        
+        <p class="text-xs text-gray-500 mt-4 text-center">يمكنك تحريك الكاميرا باستخدام الفأرة (سحب وتقريب)</p>
+
+        <div class="mt-4 pt-3 border-t border-gray-600 text-center">
+            <p class="text-xs text-gray-400">إعداد الموجه الفني للفيزياء</p>
+            <p class="text-sm font-bold text-blue-300 mt-1">أ/ وليد عزت</p>
+        </div>
+    </div>
+
+    <!-- حاوية الرسم ثلاثي الأبعاد -->
+    <div id="canvas-container"></div>
+
+    <script>
+        let scene, camera, renderer, controls;
+        let particle, pathLine;
+        let vArrow, bArrow, fArrow;
+        
+        // المتغيرات الفيزيائية
+        let charge = 1; // 1 موجب، -1 سالب
+        let mass = 1;
+        let velocity = new THREE.Vector3(5, 0, 0); // حركة مبدئية في محور X
+        let bField = new THREE.Vector3(0, 1, 0); // مجال مغناطيسي لأعلى في محور Y
+        
+        let isRunning = false;
+        let pathPoints = [];
+        let maxPathPoints = 2000; // زيادة عدد النقاط لرسم الدائرة كاملة
+        const dt = 0.02; // الخطوة الزمنية
+
+        // متغيرات للتحكم في الاتجاهات
+        let bDirection = 1;
+        let vDirectionX = 1;
+        let bCones = [];
+
+        // إعداد المشهد بمجرد تحميل الصفحة
+        window.onload = function() {
+            initScene();
+            setupEvents();
+            animate();
+        };
+
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+            
+            // 1. المشهد والكاميرا
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a); // لون داكن
+            
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 35, 25); // تعديل زاوية الكاميرا لرؤية المسار بوضوح
+
+            // 2. المصير (Renderer)
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            // 3. أدوات التحكم بالكاميرا
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+
+            // 4. الإضاءة
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(10, 20, 10);
+            scene.add(dirLight);
+
+            // 5. الشبكة والمحاور
+            const gridHelper = new THREE.GridHelper(50, 50, 0x444444, 0x222222);
+            scene.add(gridHelper);
+
+            // إضافة خطوط إرشادية للمجال المغناطيسي في الخلفية
+            createBFieldVisuals();
+
+            // 6. الجسيم المشحون (الشحنة)
+            const particleGeo = new THREE.SphereGeometry(0.8, 32, 32);
+            const particleMat = new THREE.MeshPhongMaterial({ color: 0xff3333, emissive: 0x440000 });
+            particle = new THREE.Mesh(particleGeo, particleMat);
+            scene.add(particle);
+
+            // 7. الأسهم (المتجهات) الملتصقة بالشحنة
+            const origin = particle.position;
+            
+            // متجه السرعة (أخضر)
+            vArrow = new THREE.ArrowHelper(new THREE.Vector3(1,0,0), origin, 4, 0x22c55e, 1, 0.5);
+            scene.add(vArrow);
+            
+            // متجه المجال المغناطيسي (أزرق)
+            bArrow = new THREE.ArrowHelper(new THREE.Vector3(0,1,0), origin, 5, 0x3b82f6, 1, 0.5);
+            scene.add(bArrow);
+            
+            // متجه القوة (أصفر)
+            fArrow = new THREE.ArrowHelper(new THREE.Vector3(0,0,1), origin, 4, 0xeab308, 1, 0.5);
+            scene.add(fArrow);
+
+            // 8. مسار الشحنة (الذيل)
+            const pathMat = new THREE.LineBasicMaterial({ color: 0x00ffff, linewidth: 2 }); // لون سماوي ساطع وظاهر للمسار
+            const pathGeo = new THREE.BufferGeometry();
+            pathLine = new THREE.Line(pathGeo, pathMat);
+            scene.add(pathLine);
+
+            resetSimulation();
+
+            // استجابة لتغير حجم النافذة
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function createBFieldVisuals() {
+            // رسم أسهم زرقاء شفافة في الخلفية لتمثيل المجال المغناطيسي
+            const bMat = new THREE.LineBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.2 });
+            for(let x = -20; x <= 20; x+=5) {
+                for(let z = -20; z <= 20; z+=5) {
+                    const points = [];
+                    points.push(new THREE.Vector3(x, -10, z));
+                    points.push(new THREE.Vector3(x, 10, z));
+                    const geo = new THREE.BufferGeometry().setFromPoints(points);
+                    const line = new THREE.Line(geo, bMat);
+                    scene.add(line);
+                    
+                    // رأس السهم الصغير
+                    const coneGeo = new THREE.ConeGeometry(0.2, 0.8, 8);
+                    const coneMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.2 });
+                    const cone = new THREE.Mesh(coneGeo, coneMat);
+                    cone.position.set(x, 10, z);
+                    scene.add(cone);
+                    bCones.push(cone); // حفظ السهم للتحكم في اتجاهه لاحقاً
+                }
+            }
+        }
+
+        function setupEvents() {
+            const btnPos = document.getElementById('btn-positive');
+            const btnNeg = document.getElementById('btn-negative');
+            const btnPlay = document.getElementById('btn-play');
+            const btnReset = document.getElementById('btn-reset');
+            const btnRevV = document.getElementById('btn-rev-v');
+            const btnRevB = document.getElementById('btn-rev-b');
+            const angleSlider = document.getElementById('angle-slider');
+            const angleVal = document.getElementById('angle-val');
+            const speedSlider = document.getElementById('speed-slider');
+            const bfieldSlider = document.getElementById('bfield-slider');
+
+            btnPos.addEventListener('click', () => {
+                charge = 1;
+                particle.material.color.setHex(0xff3333); // أحمر
+                particle.material.emissive.setHex(0x440000);
+                btnPos.classList.replace('bg-gray-700', 'bg-red-600');
+                btnPos.classList.replace('border-transparent', 'border-red-400');
+                btnPos.classList.replace('text-gray-300', 'text-white');
+                
+                btnNeg.classList.replace('bg-blue-600', 'bg-gray-700');
+                btnNeg.classList.replace('border-blue-400', 'border-transparent');
+                btnNeg.classList.replace('text-white', 'text-gray-300');
+                updatePhysics();
+            });
+
+            btnNeg.addEventListener('click', () => {
+                charge = -1;
+                particle.material.color.setHex(0x3333ff); // أزرق
+                particle.material.emissive.setHex(0x000044);
+                btnNeg.classList.replace('bg-gray-700', 'bg-blue-600');
+                btnNeg.classList.replace('border-transparent', 'border-blue-400');
+                btnNeg.classList.replace('text-gray-300', 'text-white');
+                
+                btnPos.classList.replace('bg-red-600', 'bg-gray-700');
+                btnPos.classList.replace('border-red-400', 'border-transparent');
+                btnPos.classList.replace('text-white', 'text-gray-300');
+                updatePhysics();
+            });
+
+            btnRevV.addEventListener('click', () => {
+                vDirectionX *= -1; // عكس الاتجاه المبدئي
+                resetSimulation(); // إعادة المحاكاة من المركز لتوضيح المسار الجديد بوضوح
+            });
+
+            btnRevB.addEventListener('click', () => {
+                bDirection *= -1; // عكس اتجاه المجال
+                // تحديث الأسهم الزرقاء في الخلفية
+                bCones.forEach(cone => {
+                    if (bDirection === 1) {
+                        cone.rotation.x = 0;
+                        cone.position.y = 10;
+                    } else {
+                        cone.rotation.x = Math.PI; // قلب السهم لأسفل
+                        cone.position.y = -10;
+                    }
+                });
+                resetSimulation(); // إعادة المحاكاة من المركز بوضوح
+            });
+
+            btnPlay.addEventListener('click', () => {
+                isRunning = !isRunning;
+                if (isRunning) {
+                    btnPlay.innerHTML = '<i class="fas fa-pause ml-1"></i> إيقاف';
+                    btnPlay.classList.replace('bg-green-600', 'bg-yellow-600');
+                    btnPlay.classList.replace('hover:bg-green-700', 'hover:bg-yellow-700');
+                } else {
+                    btnPlay.innerHTML = '<i class="fas fa-play ml-1"></i> تشغيل';
+                    btnPlay.classList.replace('bg-yellow-600', 'bg-green-600');
+                    btnPlay.classList.replace('hover:bg-yellow-700', 'hover:bg-green-700');
+                }
+            });
+
+            btnReset.addEventListener('click', resetSimulation);
+
+            angleSlider.addEventListener('input', () => {
+                angleVal.textContent = angleSlider.value + '°';
+                resetSimulation(); // إعادة المحاكاة فوراً لتطبيق الزاوية الجديدة كشرط ابتدائي
+            });
+
+            speedSlider.addEventListener('input', updatePhysics);
+            bfieldSlider.addEventListener('input', updatePhysics);
+        }
+
+        function updatePhysics() {
+            const speed = parseFloat(document.getElementById('speed-slider').value);
+            const bMag = parseFloat(document.getElementById('bfield-slider').value);
+            const angleDeg = parseFloat(document.getElementById('angle-slider').value);
+            const angleRad = angleDeg * Math.PI / 180;
+            
+            bField.set(0, bMag * bDirection, 0); // المجال في اتجاه Y مع احترام الاتجاه
+
+            if(!isRunning) {
+                // تحليل السرعة إلى مركبتين (أفقية وعمودية) بناءً على الزاوية
+                let vx = speed * Math.sin(angleRad) * vDirectionX;
+                let vy = speed * Math.cos(angleRad) * bDirection;
+                velocity.set(vx, vy, 0);
+            } else {
+                // تحديث مقدار السرعة مع الحفاظ على اتجاهها الحالي أثناء التشغيل
+                // (هذا سيؤدي لتغيير نصف قطر المسار مباشرة: r = mv/qB)
+                if (velocity.length() > 0) {
+                    velocity.normalize().multiplyScalar(speed);
+                }
+            }
+        }
+
+        function resetSimulation() {
+            isRunning = false;
+            updatePhysics(); // قراءة السرعة المبدئية قبل التشغيل
+
+            isRunning = true; // بدء الحركة تلقائياً
+            const btnPlay = document.getElementById('btn-play');
+            btnPlay.innerHTML = '<i class="fas fa-pause ml-1"></i> إيقاف';
+            btnPlay.classList.replace('bg-green-600', 'bg-yellow-600');
+            btnPlay.classList.replace('hover:bg-green-700', 'hover:bg-yellow-700');
+
+            particle.position.set(0, 0, 0);
+            pathPoints = [particle.position.clone()];
+            updatePathLine();
+            updateArrows();
+        }
+
+        function physicsStep() {
+            if (!isRunning) return;
+
+            // حساب القوة المغناطيسية: F = q * (v x B)
+            // v x B (الضرب الاتجاهي)
+            let crossProduct = new THREE.Vector3().crossVectors(velocity, bField);
+            
+            // F = q * (v x B)
+            let force = crossProduct.multiplyScalar(charge);
+
+            // حساب التسارع a = F / m
+            let acceleration = force.clone().divideScalar(mass);
+
+            // حفظ مقدار السرعة الأصلية لمنع اتساع المسار (خطأ التكامل الرقمي)
+            let currentSpeed = velocity.length();
+
+            // تحديث السرعة: v_new = v_old + a * dt
+            velocity.add(acceleration.multiplyScalar(dt));
+
+            // تصحيح السرعة للحفاظ على مقدارها ثابتاً (لأن القوة المغناطيسية لا تغير السرعة)
+            velocity.normalize().multiplyScalar(currentSpeed);
+
+            // تحديث الموقع: p_new = p_old + v * dt
+            particle.position.add(velocity.clone().multiplyScalar(dt));
+
+            // تحديث المسار (الذيل)
+            pathPoints.push(particle.position.clone());
+            if (pathPoints.length > maxPathPoints) {
+                pathPoints.shift(); // إزالة أقدم نقطة للحفاظ على الأداء
+            }
+            updatePathLine();
+        }
+
+        function updatePathLine() {
+            pathLine.geometry.setFromPoints(pathPoints);
+        }
+
+        function updateArrows() {
+            const pos = particle.position;
+            
+            // تحديث موضع الأسهم لتبدأ من مركز الشحنة
+            vArrow.position.copy(pos);
+            bArrow.position.copy(pos);
+            fArrow.position.copy(pos);
+
+            // اتجاه السرعة
+            if (velocity.length() > 0.01) {
+                vArrow.setDirection(velocity.clone().normalize());
+                vArrow.setLength(velocity.length() * 0.5 + 2); // تغيير طول السهم بصرياً
+            }
+
+            // اتجاه المجال (ثابت لأعلى)
+            bArrow.setDirection(bField.clone().normalize());
+            bArrow.setLength(bField.length() * 2 + 3);
+
+            // حساب القوة الحالية لرسم السهم
+            let force = new THREE.Vector3().crossVectors(velocity, bField).multiplyScalar(charge);
+            if (force.length() > 0.01) {
+                fArrow.setDirection(force.clone().normalize());
+                fArrow.setLength(force.length() * 0.5 + 2);
+                fArrow.visible = true;
+            } else {
+                fArrow.visible = false; // إخفاء السهم إذا كانت القوة صفر (مثلاً السرعة صفر)
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            
+            if (isRunning) {
+                // تقسيم الخطوة الزمنية لمزيد من الدقة في المسار الدائري
+                for(let i=0; i<3; i++) {
+                    physicsStep();
+                }
+            }
+            updateArrows();
+            
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+    </script>
+</body>
+</html>

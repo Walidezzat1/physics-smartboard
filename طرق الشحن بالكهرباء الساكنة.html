@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة طرق الشحن الكهربائي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Tajawal', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-color: #0f172a;
+            color: #f8fafc;
+            height: 100vh;
+            display: flex;
+            flex-grow: 1;
+            flex-direction: column;
+        }
+        #canvas-container {
+            flex-grow: 1; /* تأخذ أكبر مساحة متوفرة */
+            width: 100%;
+            background: #1e293b;
+            position: relative;
+            border-bottom: 2px solid #334155;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+        .btn-tab { transition: all 0.3s ease; }
+        .btn-tab.active { background-color: #3b82f6; color: white; border-color: #3b82f6; }
+        .sub-btn { transition: all 0.2s ease; }
+        .sub-btn.active { background-color: #2563eb; color: white; border-color: #2563eb; }
+        .control-panel { @apply bg-slate-800/90 p-2 rounded-lg shadow-xl border border-slate-600 flex flex-row items-center gap-2; }
+        .info-area {
+            height: 25vh; /* مساحة محددة للشرح لضمان بقاء المحاكاة ظاهرة */
+            background-color: #1e293b;
+            padding: 1rem;
+            overflow-y: auto;
+            border-top: 1px solid #334155;
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden">
+
+    <!-- شريط التنقل الرئيسي -->
+    <div class="bg-slate-900 p-2 shadow-lg z-10 shrink-0">
+        <h1 class="text-xl font-bold text-center mb-0 text-blue-400">محاكاة طرق الشحن الكهربائي</h1>
+        <p class="text-xs text-center text-slate-400 mb-2 font-medium">إعداد الموجه الفني للفيزياء أ/ وليد عزت</p>
+        <div class="flex justify-center space-x-2 space-x-reverse">
+            <button onclick="changeMode('friction')" id="btn-friction" class="btn-tab active px-3 py-1 border-2 border-slate-600 rounded-lg text-slate-300 text-sm font-bold">الدلك</button>
+            <button onclick="changeMode('conduction')" id="btn-conduction" class="btn-tab px-3 py-1 border-2 border-slate-600 rounded-lg text-slate-300 text-sm font-bold">اللمس</button>
+            <button onclick="changeMode('induction')" id="btn-induction" class="btn-tab px-3 py-1 border-2 border-slate-600 rounded-lg text-slate-300 text-sm font-bold">التأثير (الحث)</button>
+        </div>
+    </div>
+
+    <!-- مساحة العرض ثلاثية الأبعاد -->
+    <div id="canvas-container">
+        <!-- حاوية الأزرار العلوية اليسرى -->
+        <div class="absolute top-3 left-3 flex flex-row items-center gap-2 z-20">
+            <!-- أزرار الدلك -->
+            <div id="friction-controls" class="control-panel">
+                <span class="text-[10px] font-bold text-slate-400 uppercase ml-1">المواد:</span>
+                <button onclick="setFrictionType('rubber_fur')" id="btn-rubber-fur" class="sub-btn active px-2 py-1 border border-slate-500 rounded text-xs">مطاط وفراء</button>
+                <button onclick="setFrictionType('glass_silk')" id="btn-glass-silk" class="sub-btn px-2 py-1 border border-slate-500 rounded text-xs">زجاج وحرير</button>
+            </div>
+
+            <!-- أزرار اللمس -->
+            <div id="conduction-controls" class="control-panel hidden">
+                <span class="text-[10px] font-bold text-slate-400 uppercase ml-1">الحالات:</span>
+                <button onclick="setConductionType('neutral')" id="btn-cond-neutral" class="sub-btn active px-2 py-1 border border-slate-500 rounded text-xs">مشحون ومتعادل</button>
+                <button onclick="setConductionType('same_diff')" id="btn-cond-same" class="sub-btn px-2 py-1 border border-slate-500 rounded text-xs">نفس النوع</button>
+                <button onclick="setConductionType('opposite')" id="btn-cond-opp" class="sub-btn px-2 py-1 border border-slate-500 rounded text-xs">شحنات مختلفة</button>
+            </div>
+
+            <!-- أزرار التأثير -->
+            <div id="induction-controls" class="control-panel hidden">
+                <span class="text-[10px] font-bold text-slate-400 uppercase ml-1">التحكم:</span>
+                <button onclick="setRodNear(true)" id="btn-rod-near" class="sub-btn px-2 py-1 border border-slate-500 rounded text-xs bg-blue-900/20">تقريب</button>
+                <button onclick="setRodNear(false)" id="btn-rod-far" class="sub-btn px-2 py-1 border border-slate-500 rounded text-xs active">إبعاد</button>
+                <div class="w-px h-4 bg-slate-600 mx-1"></div>
+                <button id="btn-ground" onclick="toggleGrounding()" class="sub-btn px-2 py-1 border border-slate-500 rounded text-xs">تأريض</button>
+            </div>
+
+            <!-- زر الإعادة -->
+            <button onclick="resetSimulation()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded shadow flex items-center gap-1 h-[32px] text-xs">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                إعادة
+            </button>
+        </div>
+        
+        <div class="absolute bottom-3 right-3 bg-slate-800/80 p-2 rounded shadow z-10 text-[10px] border border-slate-600">
+            <div class="flex items-center gap-2 mb-1"><div class="w-2 h-2 rounded-full bg-blue-500"></div> إلكترونات (-)</div>
+            <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-red-500"></div> بروتونات (+)</div>
+        </div>
+    </div>
+
+    <!-- لوحة الشرح -->
+    <div class="info-area shrink-0">
+        <div id="info-friction" class="max-w-4xl mx-auto info-panel">
+            <h2 class="text-lg font-bold text-blue-300 mb-1">الشحن بالدلك</h2>
+            <p class="text-slate-300 text-sm leading-relaxed">تنتقل الإلكترونات من مادة لأخرى بناءً على اختلاف قوة جذب الأنوية للإلكترونات الخارجية. تظهر الشحنات بارزة على سطح المادة المكتسبة أو الفاقدة بعد الدلك.</p>
+        </div>
+        
+        <div id="info-conduction" class="max-w-4xl mx-auto info-panel hidden">
+            <h2 class="text-lg font-bold text-blue-300 mb-1">الشحن باللمس (التوصيل)</h2>
+            <p class="text-slate-300 text-sm leading-relaxed">في لحظة الانفصال تتنافر الشحنات وتتجه للأطراف الخارجية، ثم تعود لتتوزع بانتظام على سطح الكرات الموصلة.</p>
+        </div>
+
+        <div id="info-induction" class="max-w-4xl mx-auto info-panel hidden">
+            <h2 class="text-lg font-bold text-blue-300 mb-1">الشحن بالتأثير (الحث)</h2>
+            <div class="text-slate-300 space-y-1 text-sm leading-relaxed">
+                <p>يتم تقريب الكرة المشحونة دون تلامس، مما يسبب استقطاب الشحنات. لاحظ حركة الإلكترونات من وإلى الأرض عند تغيير وضع المؤثر أو التأريض.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer, animationId, mainGroup;
+        let currentMode = 'friction', frictionType = 'rubber_fur', conductionType = 'neutral';
+        let isGrounded = false, rodIsNear = false, groundingDone = false;
+        let mainObjects = [], particles = [], groundLine = null;
+        let simulationTime = 0, simulationStage = 0;
+        let isDragging = false, previousMousePosition = { x: 0, y: 0 }, rotationTarget = { x: 0, y: 0 };
+
+        const silverMat = new THREE.MeshStandardMaterial({ color: 0xc0c0c0, roughness: 0.3, metalness: 0.7 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.3, metalness: 0.7 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.8 });
+        const negMat = new THREE.MeshBasicMaterial({ color: 0x3388ff });
+        const posMat = new THREE.MeshBasicMaterial({ color: 0xff3333 });
+
+        function getRandomDirection() {
+            return new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+        }
+
+        function getUniformSphereOffsets(count, radius) {
+            const offsets = [];
+            const phi = Math.PI * (3 - Math.sqrt(5));
+            for (let i = 0; i < count; i++) {
+                const y = 1 - (i / Math.max(count - 1, 0.0001)) * 2; 
+                const r = Math.sqrt(1 - y * y);
+                const theta = phi * i;
+                offsets.push(new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r).multiplyScalar(radius));
+            }
+            return offsets;
+        }
+
+        function createTextSprite(message) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.font = 'bold 50px Tajawal, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(message, 128, 64);
+            const texture = new THREE.CanvasTexture(canvas);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false }));
+            sprite.scale.set(3, 1.5, 1);
+            return sprite;
+        }
+
+        function createP(type, startPos, targetObj, offset) {
+            const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), type === 'neg' ? negMat : posMat);
+            mesh.position.copy(startPos);
+            mainGroup.add(mesh);
+            const p = { 
+                mesh, type, targetObj, offset: offset.clone(), 
+                neutralPos: offset.clone().multiplyScalar(0.4), 
+                outerOffset: null, polarizeTarget: null, finalPos: null, 
+                isDead: false, leaked: false 
+            };
+            particles.push(p);
+            return p;
+        }
+
+        function addStand(x, y, h = 3) {
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.2, 16), woodMat);
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, h, 12), woodMat);
+            base.position.set(x, y - h - 0.5, 0);
+            pillar.position.set(x, y - h/2 - 0.5, 0);
+            mainGroup.add(base, pillar);
+            mainObjects.push(base, pillar);
+        }
+
+        function clearAll() {
+            mainObjects.forEach(o => mainGroup.remove(o));
+            particles.forEach(p => mainGroup.remove(p.mesh));
+            if(groundLine) mainGroup.remove(groundLine);
+            mainObjects = []; particles = []; groundLine = null;
+            simulationTime = 0; simulationStage = 0;
+            rodIsNear = false; groundingDone = false; isGrounded = false;
+            const gb = document.getElementById('btn-ground'); if(gb) { gb.classList.remove('bg-green-600'); gb.textContent = "تأريض"; }
+            mainGroup.rotation.set(0,0,0); rotationTarget.x = 0; rotationTarget.y = 0;
+        }
+
+        function buildFriction() {
+            const rodColor = frictionType === 'rubber_fur' ? 0xdddddd : 0xccffff;
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 4, 24), new THREE.MeshStandardMaterial({color: rodColor}));
+            rod.rotation.z = Math.PI/2; rod.position.set(-3, 1, 0);
+            const cloth = new THREE.Mesh(new THREE.BoxGeometry(3, 1, 2), new THREE.MeshStandardMaterial({color: frictionType === 'rubber_fur' ? 0xffcc33 : 0xff99cc}));
+            cloth.position.set(2, -1, 0);
+            mainGroup.add(rod, cloth); mainObjects.push(rod, cloth);
+            const rodS = createTextSprite(frictionType === 'rubber_fur' ? 'مطاط' : 'زجاج');
+            const clothS = createTextSprite(frictionType === 'rubber_fur' ? 'فراء' : 'حرير');
+            mainGroup.add(rodS, clothS); mainObjects.push(rodS, clothS);
+        }
+
+        function buildConduction() {
+            const sA = new THREE.Mesh(new THREE.SphereGeometry(1.2, 24, 24), silverMat);
+            const sB = new THREE.Mesh(new THREE.SphereGeometry(1.2, 24, 24), goldMat);
+            sA.position.set(-4, 1, 0); sB.position.set(4, 1, 0);
+            mainGroup.add(sA, sB); mainObjects.push(sA, sB);
+            addStand(-4, 1); addStand(4, 1);
+            if(conductionType === 'neutral') for(let i=0; i<16; i++) createP('neg', sA.position, sA, getRandomDirection().multiplyScalar(1.25));
+            else if(conductionType === 'same_diff') {
+                for(let i=0; i<20; i++) createP('neg', sA.position, sA, getRandomDirection().multiplyScalar(1.25));
+                for(let i=0; i<4; i++) createP('neg', sB.position, sB, getRandomDirection().multiplyScalar(1.25));
+            } else {
+                for(let i=0; i<12; i++) createP('pos', sA.position, sA, getRandomDirection().multiplyScalar(1.25));
+                for(let i=0; i<12; i++) createP('neg', sB.position, sB, getRandomDirection().multiplyScalar(1.25));
+            }
+        }
+
+        function buildInduction() {
+            const sA = new THREE.Mesh(new THREE.SphereGeometry(1.2, 24, 24), new THREE.MeshStandardMaterial({color: 0x4444ff})); // مؤثر سالب
+            sA.position.set(-7, 1, 0);
+            const sB = new THREE.Mesh(new THREE.SphereGeometry(1.2, 24, 24), silverMat);
+            sB.position.set(3, 1, 0);
+            mainGroup.add(sA, sB); mainObjects.push(sA, sB);
+            addStand(-7, 1); addStand(3, 1);
+            for(let i=0; i<12; i++) createP('neg', sA.position, sA, getRandomDirection().multiplyScalar(1.25));
+            for(let i=0; i<12; i++) {
+                let n = createP('neg', sB.position, sB, getRandomDirection().multiplyScalar(0.4));
+                n.polarizeTarget = new THREE.Vector3(1.25, (Math.random()-0.5)*1.5, (Math.random()-0.5)*1.5).normalize().multiplyScalar(1.25);
+                let p = createP('pos', sB.position, sB, getRandomDirection().multiplyScalar(0.4));
+                p.polarizeTarget = new THREE.Vector3(-1.25, (Math.random()-0.5)*1.5, (Math.random()-0.5)*1.5).normalize().multiplyScalar(1.25);
+            }
+        }
+
+        function updateInduction() {
+            const sA = mainObjects[0], sB = mainObjects[1]; if(!sA || !sB) return;
+            const targetX = rodIsNear ? -2.5 : -7;
+            sA.position.x += (targetX - sA.position.x) * 0.08;
+            if(mainObjects[2]) mainObjects[2].position.x = sA.position.x;
+            if(mainObjects[3]) mainObjects[3].position.x = sA.position.x;
+
+            const groundPos = new THREE.Vector3(5.5, -3, 0);
+            const contactPos = new THREE.Vector3(4.25, 1, 0);
+
+            if(isGrounded && !groundLine) {
+                groundLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([contactPos, groundPos]), new THREE.LineBasicMaterial({color: 0x22c55e}));
+                mainGroup.add(groundLine); groundingDone = true;
+            } else if(!isGrounded && groundLine) { mainGroup.remove(groundLine); groundLine = null; }
+
+            particles.forEach(p => {
+                if(p.targetObj === sA) p.mesh.position.lerp(sA.position.clone().add(p.offset), 0.1);
+                else if(p.targetObj === sB) {
+                    if(rodIsNear) {
+                        if(isGrounded && p.type === 'neg' && p.polarizeTarget.x > 0) {
+                            p.mesh.position.lerp(groundPos, 0.05);
+                            if(p.mesh.position.distanceTo(groundPos) < 0.2) { p.mesh.visible = false; p.leaked = true; }
+                        } else {
+                            p.mesh.position.lerp(sB.position.clone().add(p.polarizeTarget), 0.08);
+                        }
+                    } else {
+                        if(isGrounded) {
+                            if(p.leaked && p.type === 'neg') {
+                                p.mesh.visible = true; p.mesh.position.lerp(sB.position.clone().add(p.neutralPos), 0.05);
+                                if(p.mesh.position.distanceTo(sB.position) < 0.5) p.leaked = false;
+                            } else p.mesh.position.lerp(sB.position.clone().add(p.neutralPos), 0.05);
+                        } else {
+                            if(!groundingDone) p.mesh.position.lerp(sB.position.clone().add(p.neutralPos), 0.05);
+                            else if(p.mesh.visible && !p.leaked) {
+                                if(!p.finalPos) p.finalPos = getRandomDirection().multiplyScalar(1.25);
+                                p.mesh.position.lerp(sB.position.clone().add(p.finalPos), 0.05);
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateConduction() {
+            simulationTime++; const sA = mainObjects[0], sB = mainObjects[1]; if(!sA || !sB) return;
+            if (simulationStage === 0) {
+                sA.position.x += (-1.2 - sA.position.x) * 0.05; sB.position.x += (1.2 - sB.position.x) * 0.05;
+                if(Math.abs(sA.position.x + 1.2) < 0.02) { sA.position.x = -1.2; sB.position.x = 1.2; simulationStage = 1; simulationTime = 0; }
+            } else if (simulationStage === 1) {
+                if(simulationTime === 10) {
+                    if(conductionType !== 'opposite') {
+                        let negs = particles.filter(p => !p.isDead && p.type === 'neg');
+                        let aCount = negs.filter(p => p.targetObj === sA).length;
+                        let diff = Math.floor((aCount - negs.length/2));
+                        if (diff > 0) negs.filter(p => p.targetObj === sA).slice(0, diff).forEach(p => p.targetObj = sB);
+                        else if (diff < 0) negs.filter(p => p.targetObj === sB).slice(0, -diff).forEach(p => p.targetObj = sA);
+                    } else particles.forEach(p => p.isDead = true);
+                    particles.forEach(p => { if(!p.isDead && p.targetObj) { 
+                        p.finalPos = getRandomDirection().multiplyScalar(1.25);
+                        let s = p.targetObj === sA ? -1 : 1; 
+                        p.outerOffset = new THREE.Vector3(s*1.2, p.offset.y, p.offset.z).normalize().multiplyScalar(1.25); 
+                    }});
+                }
+                if(simulationTime > 80) simulationStage = 2;
+            } else { sA.position.x += (-4 - sA.position.x) * 0.05; sB.position.x += (4 - sB.position.x) * 0.05; }
+            if(mainObjects[2]) mainObjects[2].position.x = sA.position.x; if(mainObjects[3]) mainObjects[3].position.x = sA.position.x;
+            if(mainObjects[4]) mainObjects[4].position.x = sB.position.x; if(mainObjects[5]) mainObjects[5].position.x = sB.position.x;
+            let lerp = Math.max(0, Math.min(1, (Math.abs(sA.position.x - sB.position.x) - 2.5) / 3));
+            particles.forEach(p => { 
+                if(p.isDead) { p.mesh.scale.lerp(new THREE.Vector3(0,0,0), 0.1); if(p.mesh.scale.x < 0.01) p.mesh.visible = false; } 
+                else if(p.targetObj) {
+                    let off = p.offset; if (simulationStage >= 1 && p.outerOffset && p.finalPos) off = new THREE.Vector3().lerpVectors(p.outerOffset, p.finalPos, lerp);
+                    p.mesh.position.lerp(p.targetObj.position.clone().add(off), 0.1); 
+                }
+            });
+        }
+
+        function init() {
+            const c = document.getElementById('canvas-container'); scene = new THREE.Scene(); 
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setSize(c.clientWidth, c.clientHeight); c.appendChild(renderer.domElement);
+            camera = new THREE.PerspectiveCamera(45, c.clientWidth / c.clientHeight, 0.1, 100); camera.position.set(0, 3, 16);
+            mainGroup = new THREE.Group(); scene.add(mainGroup);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.8)); let dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(5, 10, 7); scene.add(dl);
+            c.addEventListener('mousedown', e => { isDragging = true; previousMousePosition = { x: e.clientX, y: e.clientY }; });
+            window.addEventListener('mouseup', () => isDragging = false);
+            window.addEventListener('mousemove', e => { if (isDragging) { rotationTarget.y += (e.clientX - previousMousePosition.x) * 0.005; rotationTarget.x += (e.clientY - previousMousePosition.y) * 0.005; previousMousePosition = { x: e.clientX, y: e.clientY }; } });
+            build(currentMode); animate();
+        }
+
+        function animate() {
+            animationId = requestAnimationFrame(animate);
+            mainGroup.rotation.y += (rotationTarget.y - mainGroup.rotation.y) * 0.1;
+            mainGroup.rotation.x += (rotationTarget.x - mainGroup.rotation.x) * 0.1;
+            mainGroup.rotation.x = Math.max(-Math.PI/6, Math.min(Math.PI/6, mainGroup.rotation.x));
+            if(currentMode === 'induction') updateInduction();
+            else if(currentMode === 'friction') {
+                simulationTime++; const rod = mainObjects[0], cloth = mainObjects[1];
+                if(rod && cloth) {
+                    if(simulationTime < 300) {
+                        rod.position.x = 2 + Math.sin(simulationTime * 0.15) * 1.5; rod.position.y = -0.2 + Math.abs(Math.cos(simulationTime * 0.15)) * 0.1;
+                        if(simulationTime % 20 === 0 && particles.length < 32) {
+                            if(frictionType === 'rubber_fur') { createP('neg', cloth.position, rod, new THREE.Vector3((Math.random()-0.5)*3, 0.35, 0)); createP('pos', cloth.position, cloth, new THREE.Vector3((Math.random()-0.5)*2.5, 0.55, 0)); }
+                            else { createP('neg', rod.position, cloth, new THREE.Vector3((Math.random()-0.5)*2.5, 0.55, 0)); createP('pos', rod.position, rod, new THREE.Vector3((Math.random()-0.5)*3, 0.35, 0)); }
+                        }
+                    } else rod.position.x += (-4 - rod.position.x) * 0.05;
+                    particles.forEach(p => { if(p.targetObj) p.mesh.position.lerp(p.targetObj.position.clone().add(p.offset), 0.1); });
+                    if(mainObjects[2]) mainObjects[2].position.copy(rod.position).add(new THREE.Vector3(0, 1.2, 0));
+                    if(mainObjects[3]) mainObjects[3].position.copy(cloth.position).add(new THREE.Vector3(0, 1.5, 0));
+                }
+            } else if(currentMode === 'conduction') updateConduction();
+            renderer.render(scene, camera);
+        }
+
+        function build(m) { clearAll(); if(m === 'friction') buildFriction(); else if(m === 'conduction') buildConduction(); else if(m === 'induction') buildInduction(); }
+        function changeMode(m) { currentMode = m; document.querySelectorAll('.btn-tab').forEach(b => b.classList.toggle('active', b.id === `btn-${m}`)); document.getElementById('friction-controls').classList.toggle('hidden', m !== 'friction'); document.getElementById('conduction-controls').classList.toggle('hidden', m !== 'conduction'); document.getElementById('induction-controls').classList.toggle('hidden', m !== 'induction'); document.querySelectorAll('.info-panel').forEach(p => p.classList.toggle('hidden', p.id !== `info-${m}`)); build(m); }
+        function setRodNear(v) { rodIsNear = v; document.getElementById('btn-rod-near').classList.toggle('active', v); document.getElementById('btn-rod-far').classList.toggle('active', !v); }
+        function toggleGrounding() { isGrounded = !isGrounded; const b = document.getElementById('btn-ground'); if(b) { b.classList.toggle('bg-green-600', isGrounded); b.textContent = isGrounded ? "تم التأريض ✓" : "تأريض"; } }
+        function setFrictionType(t) { frictionType = t; build('friction'); }
+        function setConductionType(t) { conductionType = t; document.querySelectorAll('#conduction-controls .sub-btn').forEach(b => b.classList.remove('active')); let id = (t === 'neutral') ? 'btn-cond-neutral' : (t === 'same_diff' ? 'btn-cond-same' : 'btn-cond-opp'); document.getElementById(id).classList.add('active'); build('conduction'); }
+        function resetSimulation() { build(currentMode); }
+        window.addEventListener('resize', () => { 
+            const c = document.getElementById('canvas-container');
+            if(camera && renderer && c) {
+                camera.aspect = c.clientWidth / c.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(c.clientWidth, c.clientHeight);
+            }
+        });
+        window.onload = init;
+    </script>
+</body>
+</html>

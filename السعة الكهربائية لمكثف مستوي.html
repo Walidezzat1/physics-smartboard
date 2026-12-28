@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة المكثف الكهربائي - أ/ وليد عزت</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f4f8;
+            height: 100vh;
+            overflow: hidden; /* منع التمرير في الشاشة كاملة */
+        }
+        @media (max-width: 1024px) {
+            body { overflow-y: auto; height: auto; } /* السماح بالتمرير في الجوال */
+        }
+        .transition-all {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        input[type="range"] {
+            cursor: pointer;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 20px;
+        }
+        .switch input { display: none; }
+        .slider-round {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 20px;
+        }
+        .slider-round:before {
+            position: absolute;
+            content: "";
+            height: 14px; width: 14px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider-round { background-color: #4f46e5; }
+        input:checked + .slider-round:before { transform: translateX(24px); }
+        
+        .formula-container {
+            font-family: 'Times New Roman', serif;
+            direction: ltr;
+        }
+        /* تصغير حجم أشرطة التحكم لتناسب الشاشة */
+        .control-item {
+            padding: 0.5rem 0.75rem;
+        }
+    </style>
+</head>
+<body class="p-2 md:p-4">
+    <div class="max-w-7xl mx-auto h-full flex flex-col gap-3">
+        
+        <!-- Header: Compact -->
+        <div class="bg-white px-4 py-2 rounded-2xl shadow-md border border-slate-200 flex flex-wrap items-center justify-between relative overflow-hidden shrink-0">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-700 via-indigo-600 to-emerald-500"></div>
+            
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-lg text-xl shadow-lg">⚡</div>
+                <div class="text-right">
+                    <h1 class="text-lg md:text-xl font-black text-slate-900 leading-tight">محاكاة السعة الكهربائية للمكثف</h1>
+                    <p class="text-[10px] text-slate-500 font-bold italic">إعداد الموجه الفني أ/ وليد عزت</p>
+                </div>
+            </div>
+
+            <!-- القانون الرياضي: Compact -->
+            <div class="bg-slate-50 border border-indigo-100 rounded-xl px-3 py-1 shadow-inner">
+                <div class="formula-container text-lg md:text-xl font-bold text-indigo-900 flex items-center gap-2">
+                    <span>C = </span>
+                    <div class="flex flex-col items-center leading-tight">
+                        <span class="border-b border-indigo-900 px-1 text-sm md:text-base">ε₀ · εᵣ · A</span>
+                        <span class="px-1 text-sm md:text-base">d</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="flex-grow grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0 overflow-hidden">
+            
+            <!-- Control Panel: Scrollable if tiny -->
+            <div class="lg:col-span-3 flex flex-col gap-3 overflow-y-auto pr-1">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 h-full">
+                    <h2 class="text-md font-black text-slate-800 mb-4 border-b-2 border-slate-100 pb-2 flex items-center gap-2">
+                        <span>⚙️</span> لوحة التحكم
+                    </h2>
+
+                    <div class="space-y-3">
+                        <!-- Link Toggle -->
+                        <div class="flex items-center justify-between bg-slate-50 p-2 rounded-xl border border-slate-200">
+                            <span class="text-[11px] font-bold text-slate-700">ربط اللوحين</span>
+                            <label class="switch">
+                                <input type="checkbox" id="link-plates" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        
+                        <!-- Area Sliders -->
+                        <div id="single-area-container" class="control-item bg-blue-50/50 rounded-xl border border-blue-100">
+                            <label class="flex justify-between text-[11px] font-black text-slate-900 mb-1">
+                                <span>المساحة (A)</span>
+                                <span id="area-val" class="text-blue-700">500 mm²</span>
+                            </label>
+                            <input type="range" id="area-both" min="100" max="2000" step="50" value="500" class="w-full h-2 bg-blue-200 rounded-lg appearance-none accent-blue-700">
+                        </div>
+
+                        <div id="split-area-container" class="hidden space-y-2">
+                            <div class="control-item bg-red-50/50 rounded-xl border border-red-100">
+                                <label class="flex justify-between text-[11px] font-black text-slate-900 mb-1">
+                                    <span>مساحة (A₁)</span>
+                                    <span id="area-top-val" class="text-red-700">500 mm²</span>
+                                </label>
+                                <input type="range" id="area-top" min="100" max="2000" step="50" value="500" class="w-full h-2 bg-red-200 rounded-lg appearance-none accent-red-700">
+                            </div>
+                            <div class="control-item bg-indigo-50/50 rounded-xl border border-indigo-100">
+                                <label class="flex justify-between text-[11px] font-black text-slate-900 mb-1">
+                                    <span>مساحة (A₂)</span>
+                                    <span id="area-bottom-val" class="text-indigo-700">500 mm²</span>
+                                </label>
+                                <input type="range" id="area-bottom" min="100" max="2000" step="50" value="500" class="w-full h-2 bg-indigo-200 rounded-lg appearance-none accent-indigo-700">
+                            </div>
+                        </div>
+
+                        <!-- Distance Slider -->
+                        <div class="control-item bg-rose-50/50 rounded-xl border border-rose-100">
+                            <label class="flex justify-between text-[11px] font-black text-slate-900 mb-1">
+                                <span>المسافة (d)</span>
+                                <span id="dist-val" class="text-rose-700">5 mm</span>
+                            </label>
+                            <input type="range" id="distance" min="1" max="20" step="0.5" value="5" class="w-full h-2 bg-rose-200 rounded-lg appearance-none accent-rose-700">
+                        </div>
+
+                        <!-- Dielectric Select -->
+                        <div class="control-item bg-emerald-50/50 rounded-xl border border-emerald-100">
+                            <label class="block text-[11px] font-black text-slate-900 mb-1">المادة (εᵣ)</label>
+                            <select id="dielectric" class="w-full bg-white border border-emerald-200 text-xs rounded-lg p-1.5 font-bold shadow-sm">
+                                <option value="1" data-color="bg-transparent" data-name="هواء / فراغ">هواء (K=1)</option>
+                                <option value="2.1" data-color="bg-gray-200" data-name="تفلون">تفلون (K=2.1)</option>
+                                <option value="3.5" data-color="bg-yellow-100" data-name="ورق">ورق (K=3.5)</option>
+                                <option value="5.6" data-color="bg-blue-100" data-name="زجاج">زجاج (K=5.6)</option>
+                                <option value="80" data-color="bg-blue-400" data-name="ماء نقي">ماء (K=80)</option>
+                            </select>
+                        </div>
+
+                        <!-- Voltage Slider -->
+                        <div class="control-item bg-amber-50/50 rounded-xl border border-amber-100">
+                            <label class="flex justify-between text-[11px] font-black text-slate-900 mb-1">
+                                <span>الجهد (V)</span>
+                                <span id="volt-val" class="text-amber-700">12 V</span>
+                            </label>
+                            <input type="range" id="voltage" min="0" max="24" step="1" value="12" class="w-full h-2 bg-amber-200 rounded-lg appearance-none accent-amber-600">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visualization + Results Panel -->
+            <div class="lg:col-span-9 flex flex-col gap-3 min-h-0 overflow-hidden">
+                
+                <!-- Visualization: Flex-grow to fill middle -->
+                <div class="bg-white rounded-2xl shadow-inner border border-slate-200 flex-grow flex flex-col items-center justify-center relative overflow-hidden bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:20px_20px]">
+                    <div class="absolute top-2 left-4 px-2 py-0.5 bg-slate-800 text-white text-[8px] font-black rounded uppercase tracking-widest shadow-lg">Physics Lab View</div>
+                    
+                    <div class="relative flex flex-col items-center justify-center w-full max-w-md scale-90 md:scale-100">
+                        <div class="w-1.5 h-8 bg-gradient-to-b from-slate-400 to-slate-600 rounded-t-full shadow-sm"></div>
+                        
+                        <!-- Top Plate -->
+                        <div id="plate-top" class="h-5 bg-red-600 rounded relative flex items-center justify-center shadow-lg border-b-2 border-red-800 transition-all">
+                            <div class="text-white text-[8px] font-black absolute -top-6 bg-red-600 px-2 rounded-full border border-white">+Q</div>
+                            <div id="signs-pos" class="flex justify-around w-full px-2 text-white font-black text-[9px] overflow-hidden"></div>
+                        </div>
+
+                        <!-- Gap / Dielectric -->
+                        <div id="gap" class="w-full flex items-center justify-center border-x-2 border-dashed border-slate-300 relative transition-all">
+                            <div class="absolute -left-14 h-full flex items-center">
+                                <div class="h-full w-0.5 bg-slate-800 relative">
+                                    <div class="absolute top-0 -left-1 w-3 h-0.5 bg-slate-800"></div>
+                                    <div class="absolute bottom-0 -left-1 w-3 h-0.5 bg-slate-800"></div>
+                                </div>
+                                <span id="gap-label" class="mr-2 text-[10px] font-black text-white bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600">5 mm</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-0.5 bg-white/80 backdrop-blur-sm px-2 py-1 rounded-lg border border-slate-200 shadow-sm z-10">
+                                <span id="mat-name" class="text-[9px] font-black text-slate-800">هواء / فراغ</span>
+                                <span id="mat-k" class="text-[8px] font-bold text-slate-500">εᵣ = 1</span>
+                            </div>
+                            <div id="overlap-indicator" class="absolute h-full bg-yellow-400/20 border-x-2 border-yellow-500/30"></div>
+                        </div>
+
+                        <!-- Bottom Plate -->
+                        <div id="plate-bottom" class="h-5 bg-indigo-600 rounded relative flex items-center justify-center shadow-lg border-t-2 border-indigo-800 transition-all">
+                            <div class="text-white text-[8px] font-black absolute -bottom-6 bg-indigo-600 px-2 rounded-full border border-white">-Q</div>
+                            <div id="signs-neg" class="flex justify-around w-full px-2 text-white font-black text-[9px] overflow-hidden"></div>
+                        </div>
+
+                        <div class="w-1.5 h-8 bg-gradient-to-t from-slate-400 to-slate-600 rounded-b-full shadow-sm"></div>
+
+                        <!-- DC Source: Compact -->
+                        <div class="mt-4 border-2 border-slate-800 px-4 py-1.5 rounded-xl bg-slate-900 shadow-xl">
+                            <div class="text-center">
+                                <div class="text-slate-400 text-[8px] font-black leading-tight">DC SOURCE</div>
+                                <div id="volt-display" class="text-lg font-black text-amber-400 font-mono tracking-tighter">12.00 V</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results: Horizontal Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 shrink-0">
+                    <div class="bg-white px-3 py-2 rounded-xl shadow-md border-b-4 border-blue-600">
+                        <div class="text-[10px] text-blue-800 font-black mb-1 uppercase tracking-tighter">السعة (C)</div>
+                        <div id="res-cap" class="text-md font-black text-slate-900 font-mono bg-blue-50 p-1.5 rounded-lg text-center border border-blue-100 shadow-inner">0.00 pF</div>
+                    </div>
+
+                    <div class="bg-white px-3 py-2 rounded-xl shadow-md border-b-4 border-indigo-600">
+                        <div class="text-[10px] text-indigo-800 font-black mb-1 uppercase tracking-tighter">الشحنة (Q)</div>
+                        <div id="res-charge" class="text-md font-black text-slate-900 font-mono bg-indigo-50 p-1.5 rounded-lg text-center border border-indigo-100 shadow-inner">0.00 pC</div>
+                    </div>
+
+                    <div class="bg-white px-3 py-2 rounded-xl shadow-md border-b-4 border-emerald-600">
+                        <div class="text-[10px] text-emerald-800 font-black mb-1 uppercase tracking-tighter">الطاقة (PE)</div>
+                        <div id="res-energy" class="text-md font-black text-slate-900 font-mono bg-emerald-50 p-1.5 rounded-lg text-center border border-emerald-100 shadow-inner">0.00 pJ</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer: Fixed at bottom -->
+        <div class="bg-slate-800 py-1.5 px-4 rounded-xl text-white text-center text-[9px] font-bold shadow-md shrink-0">
+             C = (ε₀ · εᵣ · A) / d | جميع الحقوق محفوظة لوزارة التربية © الفيزياء المتقدمة - أ/ وليد عزت
+        </div>
+    </div>
+
+    <script>
+        const E0 = 8.854e-12;
+
+        const linkCheck = document.getElementById('link-plates');
+        const areaBothInp = document.getElementById('area-both');
+        const areaTopInp = document.getElementById('area-top');
+        const areaBottomInp = document.getElementById('area-bottom');
+        const distInp = document.getElementById('distance');
+        const voltInp = document.getElementById('voltage');
+        const dielInp = document.getElementById('dielectric');
+
+        const singleContainer = document.getElementById('single-area-container');
+        const splitContainer = document.getElementById('split-area-container');
+
+        function formatVal(num, unit) {
+            if (num === 0) return `0 ${unit}`;
+            let pVal = num * 1e12;
+            return `${pVal.toFixed(3)} p${unit}`;
+        }
+
+        function update() {
+            const isLinked = linkCheck.checked;
+            
+            if (isLinked) {
+                singleContainer.classList.remove('hidden');
+                splitContainer.classList.add('hidden');
+            } else {
+                singleContainer.classList.add('hidden');
+                splitContainer.classList.remove('hidden');
+            }
+
+            let topA = isLinked ? parseFloat(areaBothInp.value) : parseFloat(areaTopInp.value);
+            let bottomA = isLinked ? parseFloat(areaBothInp.value) : parseFloat(areaBottomInp.value);
+            
+            const d = parseFloat(distInp.value);
+            const V = parseFloat(voltInp.value);
+            const Er = parseFloat(dielInp.value);
+
+            const overlapA = Math.min(topA, bottomA);
+
+            document.getElementById('area-val').innerText = `${topA} mm²`;
+            document.getElementById('area-top-val').innerText = `${topA} mm²`;
+            document.getElementById('area-bottom-val').innerText = `${bottomA} mm²`;
+            document.getElementById('dist-val').innerText = `${d} mm`;
+            document.getElementById('volt-val').innerText = `${V} V`;
+            document.getElementById('volt-display').innerText = `${V}.00 V`;
+            document.getElementById('gap-label').innerText = `${d} mm`;
+            
+            const selectedOpt = dielInp.options[dielInp.selectedIndex];
+            document.getElementById('mat-name').innerText = selectedOpt.dataset.name;
+            document.getElementById('mat-k').innerText = `εᵣ = ${Er}`;
+
+            const Am2 = overlapA * 1e-6;
+            const dm = d * 1e-3;
+            const C = (E0 * Er * Am2) / dm;
+            const Q = C * V;
+            const PE = 0.5 * C * Math.pow(V, 2);
+
+            document.getElementById('res-cap').innerText = formatVal(C, 'F');
+            document.getElementById('res-charge').innerText = formatVal(Q, 'C');
+            document.getElementById('res-energy').innerText = formatVal(PE, 'J');
+
+            const topWidthPerc = (topA / 2000) * 100 + 10;
+            const bottomWidthPerc = (bottomA / 2000) * 100 + 10;
+            const overlapWidthPerc = (overlapA / 2000) * 100 + 10;
+
+            const plateTop = document.getElementById('plate-top');
+            const plateBottom = document.getElementById('plate-bottom');
+            const gap = document.getElementById('gap');
+            const overlapIndicator = document.getElementById('overlap-indicator');
+
+            plateTop.style.width = topWidthPerc + '%';
+            plateBottom.style.width = bottomWidthPerc + '%';
+            
+            const maxWidthPerc = Math.max(topWidthPerc, bottomWidthPerc);
+            gap.style.width = maxWidthPerc + '%';
+            gap.style.height = (d * 8) + 'px';
+
+            overlapIndicator.style.width = (overlapWidthPerc / maxWidthPerc * 100) + '%';
+            gap.className = `w-full flex items-center justify-center border-x-2 border-dashed border-slate-300 relative shadow-inner transition-all ${selectedOpt.dataset.color}`;
+
+            function drawSigns(container, area) {
+                container.innerHTML = '';
+                const signCount = Math.ceil(area / 200);
+                const signChar = container.id === 'signs-pos' ? '+' : '-';
+                for(let i=0; i<signCount; i++) {
+                    const s = document.createElement('span');
+                    s.innerText = signChar;
+                    container.appendChild(s);
+                }
+            }
+            drawSigns(document.getElementById('signs-pos'), topA);
+            drawSigns(document.getElementById('signs-neg'), bottomA);
+        }
+
+        [linkCheck, areaBothInp, areaTopInp, areaBottomInp, distInp, voltInp, dielInp].forEach(el => {
+            el.addEventListener('input', update);
+        });
+        
+        update();
+    </script>
+</body>
+</html>

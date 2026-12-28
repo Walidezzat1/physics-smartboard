@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة الموجات المستعرضة والطولية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .hidden-note { display: none; }
+        /* تخصيص شريط التمرير ليكون رفيعاً وأنيقاً إن لزم الأمر في الشاشات الصغيرة جداً */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden bg-slate-900 text-slate-100 p-2 sm:p-4 font-sans flex flex-col">
+
+    <div class="max-w-7xl mx-auto w-full h-full flex flex-col gap-3">
+        
+        <!-- الشريط العلوي (العنوان + القراءات) -->
+        <div class="flex flex-col lg:flex-row justify-between items-center bg-slate-800 p-3 px-5 rounded-xl border border-slate-700 shadow-md shrink-0">
+            <div class="text-right mb-3 lg:mb-0">
+                <h1 class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-l from-blue-400 to-emerald-400">
+                    الموجات المستعرضة والطولية
+                </h1>
+                <p class="text-xs text-slate-400 mt-1">راقب كيف تنتقل الطاقة عبر الأوساط المختلفة دون انتقال المادة!</p>
+            </div>
+
+            <!-- لوحة القراءات الفيزيائية -->
+            <div class="flex gap-4 md:gap-8 bg-slate-900/50 py-2 px-6 rounded-lg border border-slate-700">
+                <div class="text-center">
+                    <p class="text-slate-400 text-xs mb-1">التردد (f)</p>
+                    <p class="text-xl font-bold text-blue-400" dir="ltr"><span id="displayFreq">1.5</span> <span class="text-xs font-normal text-slate-500">Hz</span></p>
+                </div>
+                <div class="text-center border-r border-slate-700 pr-4 md:pr-8">
+                    <p class="text-slate-400 text-xs mb-1">الطول الموجي (λ)</p>
+                    <p class="text-xl font-bold text-emerald-400" dir="ltr"><span id="displayWavelength">1.33</span> <span class="text-xs font-normal text-slate-500">m</span></p>
+                </div>
+                <div class="text-center border-r border-slate-700 pr-4 md:pr-8">
+                    <p class="text-slate-400 text-xs mb-1">السرعة (v)</p>
+                    <p class="text-xl font-bold text-amber-400" dir="ltr"><span id="displaySpeed">2.0</span> <span class="text-xs font-normal text-slate-500">m/s</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- منطقة الرسم (Canvas) -->
+        <div class="bg-slate-800 p-2 rounded-xl shadow-inner border border-slate-700 relative shrink-0">
+            <!-- Legend/Hint -->
+            <div class="absolute top-4 right-4 bg-slate-900/80 backdrop-blur border border-slate-700 py-1.5 px-3 rounded-md flex items-center gap-2 text-xs z-10">
+                <div class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></div>
+                <span>الجزيء الأحمر يوضح الاهتزاز الموضعي</span>
+            </div>
+            
+            <!-- تم تقليل الارتفاع إلى 260 ليتناسب مع الشاشة -->
+            <canvas id="waveCanvas" width="1000" height="260" class="w-full h-auto max-h-[35vh] object-contain bg-slate-950 rounded-lg block"></canvas>
+        </div>
+
+        <!-- القسم السفلي (التحكم، الحاسبة، الملاحظات) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 flex-1 min-h-0">
+            
+            <!-- 1. لوحة التحكم -->
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-col gap-3 overflow-y-auto shadow-md">
+                
+                <div class="flex items-center gap-2">
+                    <button id="playPauseBtn" class="flex items-center justify-center gap-1.5 px-3 py-2 w-1/3 rounded-lg text-sm font-bold transition-colors bg-rose-500/20 text-rose-400 hover:bg-rose-500/30">
+                        <span id="playPauseIcon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                        </span>
+                        <span id="playPauseText">إيقاف</span>
+                    </button>
+                    
+                    <div class="flex gap-2 w-2/3">
+                        <button id="btnTransverse" class="flex-1 py-2 rounded-lg text-xs font-bold transition-all bg-blue-600 text-white shadow-lg shadow-blue-500/25">
+                            موجة مستعرضة
+                        </button>
+                        <button id="btnLongitudinal" class="flex-1 py-2 rounded-lg text-xs font-bold transition-all bg-slate-700 text-slate-300 hover:bg-slate-600">
+                            موجة طولية
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-3 mt-1">
+                    <!-- Amplitude Slider -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <label class="text-xs font-medium text-slate-300">السعة (Amplitude)</label>
+                            <span id="ampText" class="text-xs text-blue-400">60</span>
+                        </div>
+                        <input type="range" id="ampSlider" min="10" max="100" value="60" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                    </div>
+
+                    <!-- Frequency Slider -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <label class="text-xs font-medium text-slate-300">التردد (Frequency)</label>
+                            <span id="freqText" class="text-xs text-blue-400">1.5</span>
+                        </div>
+                        <input type="range" id="freqSlider" min="0.05" max="0.4" step="0.01" value="0.15" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                    </div>
+
+                    <!-- Speed Slider -->
+                    <div class="bg-slate-700/20 p-3 rounded-lg border border-slate-700 mt-2">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-xs font-medium text-slate-300">السرعة <span class="text-[10px] text-slate-400">(نوع الوسط)</span></label>
+                            <span id="speedText" class="text-xs text-amber-400 font-bold">2.0 m/s</span>
+                        </div>
+                        <input type="range" id="speedSlider" min="0.5" max="5" step="0.1" value="2" class="w-full h-1.5 bg-slate-600 rounded-lg appearance-none cursor-pointer accent-amber-500 mb-3">
+                        
+                        <div class="flex justify-between items-center bg-slate-800 p-1.5 rounded border border-slate-600">
+                            <span class="text-[10px] text-slate-400">عند تغير السرعة، ثبّت:</span>
+                            <div class="flex gap-2">
+                                <label class="flex items-center gap-1 cursor-pointer hover:bg-slate-700/50 px-1 rounded transition">
+                                    <input type="radio" name="lock" value="frequency" checked class="accent-blue-500 w-3 h-3">
+                                    <span class="text-[10px] text-slate-300">التردد</span>
+                                </label>
+                                <label class="flex items-center gap-1 cursor-pointer hover:bg-slate-700/50 px-1 rounded transition">
+                                    <input type="radio" name="lock" value="wavelength" class="accent-emerald-500 w-3 h-3">
+                                    <span class="text-[10px] text-slate-300">الطول الموجي</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. الحاسبة الذكية -->
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-col overflow-y-auto shadow-md">
+                <h2 class="text-sm font-semibold flex items-center gap-1.5 mb-2 text-emerald-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="14.01"></line><line x1="12" y1="14" x2="12" y2="14.01"></line><line x1="8" y1="14" x2="8" y2="14.01"></line></svg>
+                    حاسبة الموجات (v = λ × f)
+                </h2>
+                <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">أدخل قيمتين فقط ثم اضغط "احسب" لإيجاد القيمة المجهولة.</p>
+                
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <label class="block text-xs font-medium text-amber-400 mb-1">السرعة (v)</label>
+                        <input type="number" id="calcV" placeholder="m/s" step="0.1" class="w-full bg-slate-900 border border-slate-600 focus:border-amber-500 outline-none rounded p-2 text-xs text-slate-100 placeholder-slate-600 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-emerald-400 mb-1">الطول الموجي (λ)</label>
+                        <input type="number" id="calcL" placeholder="m" step="0.01" class="w-full bg-slate-900 border border-slate-600 focus:border-emerald-500 outline-none rounded p-2 text-xs text-slate-100 placeholder-slate-600 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-blue-400 mb-1">التردد (f)</label>
+                        <input type="number" id="calcF" placeholder="Hz" step="0.1" class="w-full bg-slate-900 border border-slate-600 focus:border-blue-500 outline-none rounded p-2 text-xs text-slate-100 placeholder-slate-600 transition">
+                    </div>
+                    <div class="flex items-end">
+                        <button id="calcBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2 px-3 rounded transition-colors shadow-lg">
+                            احسب المجهول
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- رسالة النتيجة -->
+                <div id="calcResultBox" class="mt-auto p-3 rounded border hidden transition-all">
+                    <p id="calcResultText" class="text-xs font-bold"></p>
+                    <p id="calcResultSteps" class="text-[10px] mt-1 text-slate-300"></p>
+                </div>
+            </div>
+
+            <!-- 3. ملاحظة المعلم -->
+            <div class="bg-gradient-to-br from-indigo-900 to-slate-800 p-4 rounded-xl border border-indigo-700/50 flex flex-col overflow-y-auto shadow-md relative">
+                <div class="absolute top-0 right-4 -mt-2.5 bg-indigo-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-lg flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    ملاحظة المعلم
+                </div>
+                
+                <div class="mt-2 flex-1 flex flex-col justify-between">
+                    <div>
+                        <div id="note-transverse">
+                            <h3 class="text-sm font-bold text-blue-300 mb-1">الموجات المستعرضة</h3>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">
+                                تتحرك الجزيئات <strong>بشكل عمودي</strong> على اتجاه انتشار الموجة. تتكون من <strong>قمم وقيعان</strong> (مثل موجات الماء).
+                            </p>
+                        </div>
+                        <div id="note-longitudinal" class="hidden-note">
+                            <h3 class="text-sm font-bold text-amber-300 mb-1">الموجات الطولية</h3>
+                            <p class="text-[11px] text-slate-300 leading-relaxed">
+                                تتحرك الجزيئات <strong>في نفس اتجاه</strong> انتشار الموجة. تتكون من <strong>تضاغطات وتخلخلات</strong> (مثل الصوت).
+                            </p>
+                        </div>
+
+                        <div class="p-2 bg-slate-900/50 rounded border border-slate-700/50 mt-3">
+                            <p class="text-[11px] text-slate-300 leading-relaxed">
+                                <strong class="text-emerald-400">💡 هل لاحظت؟</strong> الجزيء الأحمر لا يغادر مكانه، بل يهتز حول موضع سكونه! الموجات تنقل <span class="text-rose-400 font-bold">الطاقة</span> وليس المادة.
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="p-2 bg-blue-900/20 rounded border border-blue-700/30 mt-3">
+                        <p class="text-[10px] text-slate-300 leading-relaxed">
+                            <strong class="text-blue-400">📏 القاعدة الذهبية (v = λ × f):</strong> <br/>
+                            تتغير السرعة بتغير <strong>الوسط فقط</strong>. في الوسط الواحد، إذا تغير التردد يتغير الطول الموجي (علاقة عكسية) والسرعة ثابتة!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // حالة المحاكاة
+        let waveType = 'transverse'; 
+        let isPlaying = true;
+        let amplitude = 60;
+        let frequency = 0.15; 
+        let speed = 2; 
+        let lockedProperty = 'frequency'; 
+        let time = 0; 
+
+        // مراجع العناصر
+        const canvas = document.getElementById('waveCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const displayFreq = document.getElementById('displayFreq');
+        const displayWavelength = document.getElementById('displayWavelength');
+        const displaySpeed = document.getElementById('displaySpeed');
+
+        const ampSlider = document.getElementById('ampSlider');
+        const ampText = document.getElementById('ampText');
+        const freqSlider = document.getElementById('freqSlider');
+        const freqText = document.getElementById('freqText');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedText = document.getElementById('speedText');
+
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const playPauseIcon = document.getElementById('playPauseIcon');
+        const playPauseText = document.getElementById('playPauseText');
+
+        const btnTransverse = document.getElementById('btnTransverse');
+        const btnLongitudinal = document.getElementById('btnLongitudinal');
+
+        const noteTransverse = document.getElementById('note-transverse');
+        const noteLongitudinal = document.getElementById('note-longitudinal');
+        const lockRadios = document.getElementsByName('lock');
+
+        const iconPlay = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>`;
+        const iconPause = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>`;
+
+        function updateUI() {
+            const f_real = frequency * 10;
+            const v_real = speed;
+            const lambda = v_real / f_real;
+            
+            displayFreq.innerText = f_real.toFixed(1);
+            displayWavelength.innerText = lambda.toFixed(2);
+            displaySpeed.innerText = v_real.toFixed(1);
+
+            ampText.innerText = amplitude;
+            freqText.innerText = f_real.toFixed(1);
+            speedText.innerText = v_real.toFixed(1) + ' m/s';
+
+            if (isPlaying) {
+                playPauseBtn.className = 'flex items-center justify-center gap-1.5 px-3 py-2 w-1/3 rounded-lg text-sm font-bold transition-colors bg-rose-500/20 text-rose-400 hover:bg-rose-500/30';
+                playPauseIcon.innerHTML = iconPause;
+                playPauseText.innerText = 'إيقاف';
+            } else {
+                playPauseBtn.className = 'flex items-center justify-center gap-1.5 px-3 py-2 w-1/3 rounded-lg text-sm font-bold transition-colors bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30';
+                playPauseIcon.innerHTML = iconPlay;
+                playPauseText.innerText = 'تشغيل';
+            }
+
+            if (waveType === 'transverse') {
+                btnTransverse.className = 'flex-1 py-2 rounded-lg text-xs font-bold transition-all bg-blue-600 text-white shadow-lg shadow-blue-500/25';
+                btnLongitudinal.className = 'flex-1 py-2 rounded-lg text-xs font-bold transition-all bg-slate-700 text-slate-300 hover:bg-slate-600';
+                noteTransverse.classList.remove('hidden-note');
+                noteLongitudinal.classList.add('hidden-note');
+            } else {
+                btnTransverse.className = 'flex-1 py-2 rounded-lg text-xs font-bold transition-all bg-slate-700 text-slate-300 hover:bg-slate-600';
+                btnLongitudinal.className = 'flex-1 py-2 rounded-lg text-xs font-bold transition-all bg-amber-600 text-white shadow-lg shadow-amber-500/25';
+                noteTransverse.classList.add('hidden-note');
+                noteLongitudinal.classList.remove('hidden-note');
+            }
+        }
+
+        playPauseBtn.addEventListener('click', () => { isPlaying = !isPlaying; updateUI(); });
+        btnTransverse.addEventListener('click', () => { waveType = 'transverse'; updateUI(); });
+        btnLongitudinal.addEventListener('click', () => { waveType = 'longitudinal'; updateUI(); });
+        
+        ampSlider.addEventListener('input', (e) => { amplitude = Number(e.target.value); updateUI(); });
+        freqSlider.addEventListener('input', (e) => { frequency = Number(e.target.value); updateUI(); });
+        
+        lockRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => { lockedProperty = e.target.value; });
+        });
+
+        speedSlider.addEventListener('input', (e) => {
+            const newSpeed = Number(e.target.value);
+            if (lockedProperty === 'wavelength') {
+                const currentWavelength = speed / (frequency * 10);
+                let newFreq = newSpeed / (currentWavelength * 10);
+                if (newFreq < 0.05) newFreq = 0.05;
+                if (newFreq > 0.4) newFreq = 0.4;
+                frequency = newFreq;
+                freqSlider.value = frequency;
+            }
+            speed = newSpeed;
+            updateUI();
+        });
+
+        function render() {
+            const width = canvas.width;
+            const height = canvas.height;
+            ctx.clearRect(0, 0, width, height);
+            
+            if (isPlaying) time += 0.016;
+
+            const numParticles = 70;
+            const spacing = width / numParticles;
+            const centerY = height / 2;
+
+            const f_real = frequency * 10;
+            const v_real = speed;
+            const lambda = v_real / f_real;
+            const canvasPhysicalLength = 3.0; 
+
+            if (waveType === 'transverse') {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+                ctx.lineWidth = 3;
+                for (let i = 0; i <= numParticles; i++) {
+                    const x0 = i * spacing;
+                    const x_phys = (i / numParticles) * canvasPhysicalLength;
+                    const phase = 2 * Math.PI * ((x_phys / lambda) - (f_real * time));
+                    const y = centerY + Math.sin(phase) * amplitude;
+                    if (i === 0) ctx.moveTo(x0, y);
+                    else ctx.lineTo(x0, y);
+                }
+                ctx.stroke();
+
+                for (let i = 0; i <= numParticles; i++) {
+                    const x0 = i * spacing;
+                    const x_phys = (i / numParticles) * canvasPhysicalLength;
+                    const phase = 2 * Math.PI * ((x_phys / lambda) - (f_real * time));
+                    const y = centerY + Math.sin(phase) * amplitude;
+
+                    ctx.beginPath();
+                    ctx.arc(x0, y, 6, 0, Math.PI * 2);
+                    if (i === Math.floor(numParticles / 2)) {
+                        ctx.fillStyle = '#ef4444'; ctx.shadowBlur = 10; ctx.shadowColor = '#ef4444';
+                    } else {
+                        ctx.fillStyle = '#38bdf8'; ctx.shadowBlur = 0;
+                    }
+                    ctx.fill();
+                }
+            } else {
+                const numRows = 7;
+                const rowSpacing = 20;
+                const startY = centerY - ((numRows - 1) * rowSpacing) / 2;
+
+                for (let row = 0; row < numRows; row++) {
+                    const y0 = startY + row * rowSpacing;
+                    for (let i = 0; i <= numParticles; i++) {
+                        const x0 = i * spacing;
+                        const x_phys = (i / numParticles) * canvasPhysicalLength;
+                        const phase = 2 * Math.PI * ((x_phys / lambda) - (f_real * time));
+                        const displacement = Math.sin(phase) * amplitude;
+                        const x = x0 + displacement;
+
+                        ctx.beginPath();
+                        ctx.arc(x, y0, 4, 0, Math.PI * 2);
+                        if (i === Math.floor(numParticles / 2)) {
+                            ctx.fillStyle = '#ef4444';
+                            if (row === Math.floor(numRows/2)) { ctx.shadowBlur = 15; ctx.shadowColor = '#ef4444'; } 
+                            else { ctx.shadowBlur = 0; }
+                        } else {
+                            ctx.fillStyle = '#fbbf24'; ctx.shadowBlur = 0;
+                        }
+                        ctx.fill();
+                    }
+                }
+            }
+            requestAnimationFrame(render);
+        }
+
+        const calcV = document.getElementById('calcV');
+        const calcF = document.getElementById('calcF');
+        const calcL = document.getElementById('calcL');
+        const calcBtn = document.getElementById('calcBtn');
+        const calcResultBox = document.getElementById('calcResultBox');
+        const calcResultText = document.getElementById('calcResultText');
+        const calcResultSteps = document.getElementById('calcResultSteps');
+
+        calcBtn.addEventListener('click', () => {
+            let v = parseFloat(calcV.value);
+            let f = parseFloat(calcF.value);
+            let l = parseFloat(calcL.value);
+
+            let emptyCount = (isNaN(v) ? 1 : 0) + (isNaN(f) ? 1 : 0) + (isNaN(l) ? 1 : 0);
+
+            if (emptyCount !== 1) {
+                calcResultBox.className = 'mt-auto p-2 rounded border border-rose-700/50 bg-rose-900/20 transition-all block';
+                calcResultText.className = 'text-xs font-bold text-rose-400';
+                calcResultText.innerText = 'خطأ: أدخل قيمتين فقط!';
+                calcResultSteps.innerText = 'اترك الحقل المجهول فارغاً.';
+                return;
+            }
+
+            calcResultBox.className = 'mt-auto p-2 rounded border border-emerald-700/50 bg-emerald-900/20 transition-all block';
+            calcResultText.className = 'text-xs font-bold text-emerald-400';
+
+            if (isNaN(v)) {
+                v = l * f; calcV.value = v.toFixed(2);
+                calcResultText.innerText = `v = ${v.toFixed(2)} m/s`;
+                calcResultSteps.innerText = `السرعة = الطول الموجي × التردد (${l} × ${f})`;
+            } else if (isNaN(f)) {
+                f = v / l; calcF.value = f.toFixed(2);
+                calcResultText.innerText = `f = ${f.toFixed(2)} Hz`;
+                calcResultSteps.innerText = `التردد = السرعة ÷ الطول الموجي (${v} ÷ ${l})`;
+            } else if (isNaN(l)) {
+                l = v / f; calcL.value = l.toFixed(2);
+                calcResultText.innerText = `λ = ${l.toFixed(2)} m`;
+                calcResultSteps.innerText = `الطول الموجي = السرعة ÷ التردد (${v} ÷ ${f})`;
+            }
+        });
+
+        requestAnimationFrame(render);
+        updateUI();
+
+    </script>
+</body>
+</html>

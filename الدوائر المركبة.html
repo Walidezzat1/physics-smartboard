@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر الدوائر المركبة</title>
+    <!-- تضمين مكتبة Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* إخفاء أسهم زيادة/نقصان الأرقام في حقول الإدخال */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* تخصيص شريط التمرير ليكون أنيقاً وصغيراً */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* حركات تدفق التيار الكهربائي (الإلكترونات) على شكل أسهم */
+        @keyframes flow-h { to { background-position: 24px 0; } }
+        @keyframes flow-h-rev { to { background-position: -24px 0; } }
+        @keyframes flow-v { to { background-position: 0 24px; } }
+        @keyframes flow-v-rev { to { background-position: 0 -24px; } }
+
+        .flow-h {
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='24' height='4'%3e%3cpath d='M 4 0 L 10 2 L 4 4 L 6 2 Z' fill='%2334d399'/%3e%3c/svg%3e");
+            background-size: 24px 100%; width: 100%; height: 100%; animation: flow-h linear infinite;
+        }
+        .flow-h-rev {
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='24' height='4'%3e%3cpath d='M 20 0 L 14 2 L 20 4 L 18 2 Z' fill='%2334d399'/%3e%3c/svg%3e");
+            background-size: 24px 100%; width: 100%; height: 100%; animation: flow-h-rev linear infinite;
+        }
+        .flow-v {
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='24'%3e%3cpath d='M 0 4 L 2 10 L 4 4 L 2 6 Z' fill='%2334d399'/%3e%3c/svg%3e");
+            background-size: 100% 24px; width: 100%; height: 100%; animation: flow-v linear infinite;
+        }
+        .flow-v-rev {
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='4' height='24'%3e%3cpath d='M 0 20 L 2 14 L 4 20 L 2 18 Z' fill='%2334d399'/%3e%3c/svg%3e");
+            background-size: 100% 24px; width: 100%; height: 100%; animation: flow-v-rev linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans h-screen flex flex-col overflow-hidden p-2 md:p-4 box-border">
+
+    <div class="max-w-[1400px] mx-auto w-full h-full flex flex-col gap-3 min-h-0">
+        
+        <!-- الترويسة -->
+        <header class="shrink-0 bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-indigo-700 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                    مختبر الدوائر المركبة الشامل
+                </h1>
+            </div>
+            <div class="bg-indigo-50 border border-indigo-200 px-4 py-2 rounded-lg shadow-sm whitespace-nowrap transform transition hover:scale-105">
+                <p class="text-indigo-900 font-medium flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>
+                    <span class="text-xs">إعداد موجه الفيزياء:</span> 
+                    <span class="font-extrabold text-indigo-700 text-base tracking-wide">أ/ وليد عزت</span>
+                </p>
+            </div>
+        </header>
+
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
+            
+            <!-- لوحة التحكم الجانبية -->
+            <div class="lg:col-span-4 flex flex-col gap-3 min-h-0">
+                
+                <!-- إعدادات المصدر -->
+                <div class="shrink-0 bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                    <h2 class="text-sm font-semibold flex items-center gap-2 border-b pb-2 mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-indigo-500"><rect x="1" y="6" width="18" height="12" rx="2" ry="2"></rect><line x1="23" y1="13" x2="23" y2="11"></line></svg>
+                        مصدر الجهد
+                    </h2>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">
+                            فرق جهد البطارية (فولت): <span id="voltage-display" class="text-indigo-600 font-bold">12 V</span>
+                        </label>
+                        <input 
+                            id="voltage-input"
+                            type="range" 
+                            min="0" max="100" step="1"
+                            value="12"
+                            oninput="updateVoltage(this.value)"
+                            class="w-full accent-indigo-600 h-1.5"
+                        />
+                    </div>
+                </div>
+
+                <!-- أداة بناء المجموعات -->
+                <div class="flex-1 bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex flex-col min-h-0">
+                    <div class="flex justify-between items-center border-b pb-2 mb-3 shrink-0">
+                        <h2 class="text-sm font-semibold flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-indigo-500"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                            بناء الدائرة
+                        </h2>
+                        <button 
+                            id="btn-add-stage"
+                            onclick="addStage()"
+                            class="px-2 py-1 bg-indigo-600 text-white text-xs rounded hover:bg-indigo-700 disabled:opacity-50 transition-colors flex items-center gap-1 shadow-sm"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            مجموعة توالي
+                        </button>
+                    </div>
+
+                    <div id="stages-container" class="overflow-y-auto pr-1 flex-1 space-y-3">
+                        <!-- يتم حقن المجموعات هنا بواسطة JavaScript -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- مساحة العرض والنتائج -->
+            <div class="lg:col-span-8 flex flex-col gap-3 min-h-0 overflow-y-auto pr-2">
+                
+                <!-- ملخص النتائج الكلية -->
+                <div class="shrink-0 grid grid-cols-3 gap-3" id="summary-cards">
+                    <!-- يتم حقن الملخص هنا -->
+                </div>
+
+                <!-- الرسم التوضيحي المتقدم للدائرة المركبة -->
+                <div class="shrink-0 bg-slate-900 rounded-xl shadow-inner overflow-hidden relative flex items-center justify-center p-4 min-h-[180px]">
+                    <div class="absolute top-2 right-2 text-slate-400 text-xs flex items-center gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                        رسم تخطيطي للدائرة
+                    </div>
+                    <div id="circuit-diagram" class="w-full">
+                        <!-- يتم حقن الرسم هنا -->
+                    </div>
+                </div>
+
+                <!-- جدول القراءات -->
+                <div class="shrink-0 bg-white rounded-xl shadow-sm border border-slate-100 flex flex-col min-h-0">
+                    <div class="bg-slate-50 p-2 border-b border-slate-100 font-semibold text-slate-700 text-sm flex justify-between items-center shrink-0">
+                        <span>قراءات الأجهزة</span>
+                    </div>
+                    <div class="overflow-auto max-h-[140px]">
+                        <table class="w-full text-left relative text-sm" dir="ltr">
+                            <thead class="sticky top-0 bg-slate-100 z-10 shadow-sm text-xs text-slate-600">
+                                <tr>
+                                    <th class="py-1 px-2 text-center">المقاومة</th>
+                                    <th class="py-1 px-2">الموقع</th>
+                                    <th class="py-1 px-2">القيمة (Ω)</th>
+                                    <th class="py-1 px-2">الجهد (V)</th>
+                                    <th class="py-1 px-2">التيار (A)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="readings-table">
+                                <!-- يتم حقن القراءات هنا -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- حاسبة القوانين الرياضية الذكية -->
+                <div id="calculator-section" class="shrink-0 pb-2">
+                    <!-- يتم حقن الحاسبة هنا -->
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- المحرك المنطقي (JavaScript) -->
+    <script>
+        // --- حالة التطبيق الأساسية (State) ---
+        let state = {
+            voltage: 12,
+            stages: [
+                { 
+                    id: 1, 
+                    branches: [
+                        { id: 1, resistors: [{ id: 1, value: 10 }, { id: 2, value: 5 }] },
+                        { id: 2, resistors: [{ id: 3, value: 15 }] }
+                    ] 
+                },
+                { 
+                    id: 2, 
+                    branches: [
+                        { id: 3, resistors: [{ id: 4, value: 20 }] }
+                    ] 
+                }
+            ],
+            selectedCalcId: 1
+        };
+
+        // --- أيقونات متكررة ---
+        const trashIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
+        const calcIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-indigo-500"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="18"></line><path d="M16 10h.01"></path><path d="M12 10h.01"></path><path d="M8 10h.01"></path><path d="M12 14h.01"></path><path d="M8 14h.01"></path><path d="M12 18h.01"></path><path d="M8 18h.01"></path></svg>`;
+        const emptyIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 mb-2 opacity-20"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>`;
+
+        // --- وظائف مساعدة ---
+        function getFlatResistors() {
+            return state.stages.flatMap(s => s.branches.flatMap(b => b.resistors));
+        }
+
+        function generateNewId() {
+            const flat = getFlatResistors();
+            if (flat.length === 0) return 1;
+            return Math.max(...flat.map(r => r.id)) + 1;
+        }
+
+        // حساب سرعة الأنميشن بناءً على شدة التيار
+        function getFlowStyle(current) {
+            if (current <= 0.001) return 'display: none;';
+            const duration = Math.max(0.1, Math.min(4, 1.5 / current));
+            return `animation-duration: ${duration}s;`;
+        }
+
+        // --- التفاعلات (Actions) ---
+        window.updateVoltage = function(val) {
+            state.voltage = parseFloat(val);
+            render();
+        };
+
+        window.addStage = function() {
+            if (state.stages.length < 3) {
+                state.stages.push({ 
+                    id: Date.now(), 
+                    branches: [{ id: Date.now() + 1, resistors: [{ id: generateNewId(), value: 10 }] }] 
+                });
+                render();
+            }
+        };
+
+        window.addBranchToStage = function(stageId) {
+            const stage = state.stages.find(s => s.id === stageId);
+            if (stage && stage.branches.length < 4) {
+                stage.branches.push({ id: Date.now(), resistors: [{ id: generateNewId(), value: 10 }] });
+                render();
+            }
+        };
+
+        window.addResistorToBranch = function(stageId, branchId) {
+            const stage = state.stages.find(s => s.id === stageId);
+            if (stage) {
+                const branch = stage.branches.find(b => b.id === branchId);
+                if (branch && branch.resistors.length < 4) {
+                    branch.resistors.push({ id: generateNewId(), value: 10 });
+                    render();
+                }
+            }
+        };
+
+        window.removeResistor = function(stageId, branchId, resId) {
+            state.stages = state.stages.map(stage => {
+                if (stage.id === stageId) {
+                    const newBranches = stage.branches.map(branch => {
+                        if (branch.id === branchId) {
+                            return { ...branch, resistors: branch.resistors.filter(r => r.id !== resId) };
+                        }
+                        return branch;
+                    }).filter(branch => branch.resistors.length > 0);
+                    return { ...stage, branches: newBranches };
+                }
+                return stage;
+            }).filter(stage => stage.branches.length > 0);
+            render();
+        };
+
+        window.updateResistorValue = function(stageId, branchId, resId, val) {
+            const newValue = parseFloat(val);
+            if (newValue > 0 || val === '') {
+                state.stages = state.stages.map(stage => {
+                    if (stage.id === stageId) {
+                        return {
+                            ...stage,
+                            branches: stage.branches.map(branch => {
+                                if (branch.id === branchId) {
+                                    return {
+                                        ...branch,
+                                        resistors: branch.resistors.map(r => r.id === resId ? { ...r, value: val === '' ? '' : newValue } : r)
+                                    };
+                                }
+                                return branch;
+                            })
+                        };
+                    }
+                    return stage;
+                });
+                render();
+            }
+        };
+
+        window.selectCalcId = function(id) {
+            state.selectedCalcId = Number(id);
+            render();
+        };
+
+        // --- الحسابات الفيزيائية ---
+        function calculateCircuitData() {
+            const flatResistors = getFlatResistors();
+            if (flatResistors.length === 0) return { req: 0, itot: 0, individual: [], stageDetails: [] };
+
+            let req = 0;
+            let individual = [];
+            let stageDetails = [];
+
+            state.stages.forEach((stage, sIdx) => {
+                let validBranches = [];
+                let sReq = 0;
+
+                stage.branches.forEach(branch => {
+                    const validR = branch.resistors.filter(r => r.value > 0);
+                    if (validR.length > 0) {
+                        const bReq = validR.reduce((sum, r) => sum + r.value, 0);
+                        validBranches.push({ id: branch.id, req: bReq, resistors: validR });
+                    }
+                });
+
+                if (validBranches.length === 0) return;
+
+                if (validBranches.length === 1) {
+                    sReq = validBranches[0].req;
+                } else {
+                    let sumInv = validBranches.reduce((sum, b) => sum + (1 / b.req), 0);
+                    sReq = 1 / sumInv;
+                }
+                
+                req += sReq; 
+                
+                stageDetails.push({
+                    stageId: stage.id,
+                    stageIndex: sIdx + 1,
+                    req: sReq,
+                    branches: validBranches
+                });
+            });
+
+            const itot = req > 0 ? state.voltage / req : 0;
+
+            stageDetails.forEach(sd => {
+                const stageVoltage = itot * sd.req;
+                
+                sd.branches.forEach((b, bIdx) => {
+                    const branchCurrent = b.req > 0 ? stageVoltage / b.req : 0;
+                    
+                    b.resistors.forEach((r, rIdx) => {
+                        individual.push({
+                            ...r,
+                            stageId: sd.stageId,
+                            stageIndex: sd.stageIndex,
+                            branchId: b.id,
+                            branchIndex: bIdx + 1,
+                            resistorIndexInBranch: rIdx + 1,
+                            stageReq: sd.req,
+                            branchReq: b.req,
+                            stageVoltage: stageVoltage,
+                            v: branchCurrent * r.value,
+                            i: branchCurrent
+                        });
+                    });
+                });
+            });
+
+            return { req, itot, individual, stageDetails };
+        }
+
+        // --- التحديث البصري (Render) ---
+        function render() {
+            const flatResistors = getFlatResistors();
+            const data = calculateCircuitData();
+
+            // 1. تحديث زر إضافة مجموعة
+            document.getElementById('btn-add-stage').disabled = state.stages.length >= 3;
+            document.getElementById('voltage-display').innerText = state.voltage + ' V';
+
+            // 2. تحديث قائمة المجموعات والفروع
+            const stagesContainer = document.getElementById('stages-container');
+            if (state.stages.length === 0) {
+                stagesContainer.innerHTML = `
+                    <div class="text-center py-6 text-slate-400 flex flex-col items-center text-sm">
+                        ${emptyIcon}
+                        <p>الدائرة مفتوحة. أضف مجموعة.</p>
+                    </div>`;
+            } else {
+                stagesContainer.innerHTML = state.stages.map((stage, sIdx) => `
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm relative">
+                        <div class="flex justify-between items-center mb-2 border-b border-slate-100 pb-2">
+                            <span class="font-bold text-slate-700 text-xs bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">مجموعة ${sIdx + 1}</span>
+                            <button onclick="addBranchToStage(${stage.id})" ${stage.branches.length >= 4 ? 'disabled' : ''} class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-1 rounded hover:bg-indigo-100 border border-indigo-200 disabled:opacity-50">
+                                + فرع توازي
+                            </button>
+                        </div>
+                        <div class="space-y-2">
+                            ${stage.branches.map((branch, bIdx) => `
+                                <div class="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                                    <div class="flex justify-between items-center mb-1.5">
+                                        <span class="text-[10px] text-slate-500 font-bold flex items-center gap-1">
+                                            <div class="w-1.5 h-1.5 rounded-full bg-emerald-400"></div> فرع ${bIdx + 1}
+                                        </span>
+                                        <button onclick="addResistorToBranch(${stage.id}, ${branch.id})" ${branch.resistors.length >= 4 ? 'disabled' : ''} class="text-[9px] bg-white border border-slate-300 text-slate-600 px-1.5 py-0.5 rounded hover:bg-slate-100 disabled:opacity-50">
+                                            + مقاومة توالي
+                                        </button>
+                                    </div>
+                                    <div class="space-y-1.5 pl-2 border-r-2 border-emerald-200">
+                                        ${branch.resistors.map(r => {
+                                            const displayIndex = flatResistors.findIndex(res => res.id === r.id) + 1;
+                                            return `
+                                                <div class="flex items-center gap-1.5 bg-white p-1 rounded border border-slate-100 shadow-sm">
+                                                    <span class="font-bold text-indigo-500 w-5 text-[10px] text-center">R${displayIndex}</span>
+                                                    <div class="flex-1 flex items-center gap-1">
+                                                        <input type="number" min="0.1" step="0.1" value="${r.value}" onchange="updateResistorValue(${stage.id}, ${branch.id}, ${r.id}, this.value)" class="w-full px-1 py-0.5 border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-left bg-slate-50 text-[10px]" dir="ltr" />
+                                                        <span class="text-slate-500 font-serif text-[10px]">Ω</span>
+                                                    </div>
+                                                    <button onclick="removeResistor(${stage.id}, ${branch.id}, ${r.id})" class="text-red-400 hover:text-red-600 p-0.5">${trashIcon}</button>
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 3. تحديث ملخص النتائج
+            document.getElementById('summary-cards').innerHTML = `
+                <div class="bg-white p-2 rounded-xl shadow-sm border border-slate-100 text-center">
+                    <div class="text-xs text-slate-500 mb-0.5">المقاومة المكافئة</div>
+                    <div class="text-lg font-bold text-indigo-700" dir="ltr">${data.req.toFixed(2)} <span class="text-sm font-serif">Ω</span></div>
+                </div>
+                <div class="bg-white p-2 rounded-xl shadow-sm border border-slate-100 text-center">
+                    <div class="text-xs text-slate-500 mb-0.5">التيار الكلي</div>
+                    <div class="text-lg font-bold text-emerald-600" dir="ltr">${data.itot.toFixed(2)} <span class="text-sm">A</span></div>
+                </div>
+                <div class="bg-white p-2 rounded-xl shadow-sm border border-slate-100 text-center">
+                    <div class="text-xs text-slate-500 mb-0.5">الجهد الكلي</div>
+                    <div class="text-lg font-bold text-amber-600" dir="ltr">${state.voltage.toFixed(2)} <span class="text-sm">V</span></div>
+                </div>
+            `;
+
+            // 4. تحديث الرسم التوضيحي
+            const diagramContainer = document.getElementById('circuit-diagram');
+            if (state.stages.length > 0) {
+                let stagesHtml = state.stages.map((stage, idx) => {
+                    let content = '';
+                    
+                    if (stage.branches.length === 1) {
+                        const branch = stage.branches[0];
+                        const bData = data.stageDetails.find(sd => sd.stageId === stage.id)?.branches.find(b => b.id === branch.id);
+                        const current = bData ? data.stageDetails.find(sd => sd.stageId === stage.id).req > 0 ? data.itot : 0 : 0;
+                        
+                        const resistorsHtml = branch.resistors.map((r, i) => {
+                            const rIndex = flatResistors.findIndex(res => res.id === r.id) + 1;
+                            return `<div class="w-10 h-5 border-2 border-indigo-400 bg-indigo-900 text-[9px] text-indigo-100 font-bold flex items-center justify-center shadow-[0_0_8px_rgba(99,102,241,0.3)] z-10 mx-1">R${rIndex}</div>`;
+                        }).join('');
+
+                        content = `
+                            <div class="flex items-center">
+                                <div class="w-4 h-1 bg-slate-600 relative overflow-hidden"><div class="flow-h-rev" style="${getFlowStyle(data.itot)}"></div></div>
+                                <div class="flex items-center relative z-10">
+                                    <div class="absolute left-0 right-0 h-1 bg-slate-600 top-1/2 -translate-y-1/2 -z-10 overflow-hidden"><div class="flow-h-rev" style="${getFlowStyle(current)}"></div></div>
+                                    <div class="flex items-center bg-slate-900 px-1 py-1">
+                                        ${resistorsHtml}
+                                    </div>
+                                </div>
+                                <div class="w-4 h-1 bg-slate-600 relative overflow-hidden"><div class="flow-h-rev" style="${getFlowStyle(data.itot)}"></div></div>
+                            </div>
+                        `;
+                    } else {
+                        const minHeight = Math.max(3, stage.branches.length) * 32;
+                        const branchesHtml = stage.branches.map(branch => {
+                            const bData = data.stageDetails.find(sd => sd.stageId === stage.id)?.branches.find(b => b.id === branch.id);
+                            const stageVoltage = data.itot * (data.stageDetails.find(sd => sd.stageId === stage.id)?.req || 0);
+                            const current = bData && bData.req > 0 ? stageVoltage / bData.req : 0;
+                            
+                            const resistorsHtml = branch.resistors.map(r => {
+                                const rIndex = flatResistors.findIndex(res => res.id === r.id) + 1;
+                                return `<div class="w-10 h-5 border-2 border-indigo-400 bg-indigo-900 text-[9px] text-indigo-100 font-bold flex items-center justify-center shadow-[0_0_8px_rgba(99,102,241,0.3)] z-10 mx-1">R${rIndex}</div>`;
+                            }).join('');
+
+                            return `
+                                <div class="flex items-center relative z-10 justify-center w-auto min-w-[100px]" style="height: 32px; padding: 0 6px;">
+                                    <div class="absolute left-0 right-0 h-1 bg-slate-600 top-1/2 -translate-y-1/2 -z-10 overflow-hidden">
+                                        <div class="flow-h-rev" style="${getFlowStyle(current)}"></div>
+                                    </div>
+                                    <div class="flex items-center bg-slate-900 px-1">
+                                        ${resistorsHtml}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+
+                        content = `
+                            <div class="flex items-center">
+                                <div class="w-4 h-1 bg-slate-600 relative overflow-hidden"><div class="flow-h-rev" style="${getFlowStyle(data.itot)}"></div></div>
+                                <div class="relative flex flex-col items-center py-3">
+                                    <div class="absolute left-0 w-1 bg-slate-600 overflow-hidden" style="top: 28px; height: calc(100% - 56px);"><div class="flow-v" style="${getFlowStyle(data.itot)}"></div></div>
+                                    <div class="absolute left-0 w-1 bg-slate-600 overflow-hidden" style="bottom: 28px; height: calc(100% - 56px);"><div class="flow-v-rev" style="${getFlowStyle(data.itot)}"></div></div>
+                                    <div class="absolute right-0 w-1 bg-slate-600 overflow-hidden" style="top: 28px; height: calc(100% - 56px);"><div class="flow-v-rev" style="${getFlowStyle(data.itot)}"></div></div>
+                                    <div class="absolute right-0 w-1 bg-slate-600 overflow-hidden" style="bottom: 28px; height: calc(100% - 56px);"><div class="flow-v" style="${getFlowStyle(data.itot)}"></div></div>
+                                    
+                                    <div class="flex flex-col justify-between" style="min-height: ${minHeight}px">${branchesHtml}</div>
+                                </div>
+                                <div class="w-4 h-1 bg-slate-600 relative overflow-hidden"><div class="flow-h-rev" style="${getFlowStyle(data.itot)}"></div></div>
+                            </div>
+                        `;
+                    }
+                    
+                    const wire = idx < state.stages.length - 1 ? `<div class="w-3 h-1 bg-slate-600 shrink-0 relative overflow-hidden"><div class="flow-h-rev" style="${getFlowStyle(data.itot)}"></div></div>` : '';
+                    return `<div class="flex items-center shrink-0">${content}${wire}</div>`;
+                }).join('');
+
+                diagramContainer.innerHTML = `
+                    <div class="relative w-full max-w-4xl mx-auto pointer-events-none my-2" style="height: 180px">
+                        <!-- الأسلاك الرئيسية -->
+                        <div class="absolute top-0 left-0 right-0 h-1 bg-slate-600"></div>
+                        <div class="absolute bottom-0 left-0 right-0 h-1 bg-slate-600"></div>
+                        <div class="absolute top-0 bottom-0 left-0 w-1 bg-slate-600"></div>
+                        <div class="absolute top-0 bottom-0 right-0 w-1 bg-slate-600"></div>
+
+                        <!-- الحركات -->
+                        <div class="absolute top-0 left-0 right-0 h-1 overflow-hidden"><div class="flow-h-rev" style="${getFlowStyle(data.itot)}"></div></div>
+                        <div class="absolute bottom-0 left-0 right-0 h-1 overflow-hidden"><div class="flow-h" style="${getFlowStyle(data.itot)}"></div></div>
+                        <div class="absolute top-0 bottom-0 left-0 w-1 overflow-hidden"><div class="flow-v" style="${getFlowStyle(data.itot)}"></div></div>
+                        <div class="absolute top-0 bottom-0 right-0 w-1 overflow-hidden"><div class="flow-v-rev" style="${getFlowStyle(data.itot)}"></div></div>
+
+                        <!-- المكونات العلوية -->
+                        <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-900 flex items-center gap-0 pointer-events-auto max-w-[95%] overflow-x-auto custom-scrollbar">
+                            ${stagesHtml}
+                        </div>
+                        
+                        <!-- البطارية السفلية -->
+                        <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 bg-slate-900 flex items-center pointer-events-auto">
+                            <div class="w-8 h-1 bg-slate-600 relative overflow-hidden"><div class="flow-h" style="${getFlowStyle(data.itot)}"></div></div>
+                            <div class="flex items-center gap-1 px-3">
+                                <div class="w-1.5 h-8 bg-amber-500 rounded-sm"></div>
+                                <div class="w-2.5 h-4 bg-amber-500 rounded-sm relative z-10"></div>
+                                <span class="text-amber-500 text-xs ml-2 font-bold bg-amber-500/10 px-1 py-0.5 rounded" dir="ltr">${state.voltage}V</span>
+                            </div>
+                            <div class="w-8 h-1 bg-slate-600 relative overflow-hidden"><div class="flow-h" style="${getFlowStyle(data.itot)}"></div></div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                diagramContainer.innerHTML = `<div class="text-slate-600 border border-slate-700 border-dashed p-4 rounded-lg text-xs text-center">الدائرة مفتوحة</div>`;
+            }
+
+            // 5. تحديث جدول القراءات
+            const tableBody = document.getElementById('readings-table');
+            if (data.individual.length === 0) {
+                tableBody.innerHTML = `<tr><td colSpan="5" class="py-4 text-center text-slate-400 text-xs" dir="rtl">لا توجد قراءات.</td></tr>`;
+            } else {
+                tableBody.innerHTML = data.individual.map(d => {
+                    const rIndex = flatResistors.findIndex(res => res.id === d.id) + 1;
+                    return `
+                        <tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                            <td class="py-1 px-2 text-center font-bold text-slate-700">R${rIndex}</td>
+                            <td class="py-1 px-2 text-slate-500 text-xs">م${d.stageIndex}-ف${d.branchIndex}</td>
+                            <td class="py-1 px-2 text-indigo-600 font-medium">${d.value} Ω</td>
+                            <td class="py-1 px-2 text-amber-600">${d.v.toFixed(2)} V</td>
+                            <td class="py-1 px-2 text-emerald-600">${d.i.toFixed(2)} A</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // 6. تحديث الحاسبة
+            const calcContainer = document.getElementById('calculator-section');
+            if (flatResistors.length > 0 && !flatResistors.find(r => r.id === state.selectedCalcId)) {
+                state.selectedCalcId = flatResistors[0].id;
+            }
+
+            const resData = data.individual.find(r => r.id === state.selectedCalcId);
+            
+            if (flatResistors.length > 0 && resData) {
+                const rIndex = flatResistors.findIndex(res => res.id === resData.id) + 1;
+                
+                let optionsHtml = data.individual.map(d => {
+                    const idx = flatResistors.findIndex(res => res.id === d.id) + 1;
+                    return `<option value="${d.id}" ${d.id === state.selectedCalcId ? 'selected' : ''}>R${idx} (مج ${d.stageIndex}، فرع ${d.branchIndex})</option>`;
+                }).join('');
+
+                calcContainer.innerHTML = `
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden p-4 relative">
+                        <div class="absolute top-0 right-0 w-1.5 h-full bg-indigo-500"></div>
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3 border-b pb-2">
+                            <h2 class="text-sm font-semibold flex items-center gap-1 text-slate-800">
+                                ${calcIcon}
+                                حاسبة القوانين (خطوات الحل)
+                            </h2>
+                            <select onchange="selectCalcId(this.value)" class="w-full md:w-auto px-2 py-1 border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-slate-50 text-xs font-bold text-slate-700">
+                                ${optionsHtml}
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                            <!-- Step 1 -->
+                            <div class="bg-slate-50 rounded-lg p-2.5 border border-slate-200 relative overflow-hidden">
+                                <div class="absolute top-0 left-0 w-full h-0.5 bg-slate-400"></div>
+                                <h3 class="font-bold text-slate-700 mb-0.5 text-[10px]">1. مكافئ الفرع</h3>
+                                <div class="bg-white p-1 rounded border border-slate-200 font-mono text-left text-xs font-bold text-slate-700" dir="ltr">
+                                    R<sub>b</sub> = ${resData.branchReq.toFixed(2)} Ω
+                                </div>
+                            </div>
+                            <!-- Step 2 -->
+                            <div class="bg-blue-50 rounded-lg p-2.5 border border-blue-200 relative overflow-hidden">
+                                <div class="absolute top-0 left-0 w-full h-0.5 bg-blue-400"></div>
+                                <h3 class="font-bold text-blue-800 mb-0.5 text-[10px]">2. جهد المجموعة</h3>
+                                <div class="bg-white p-1 rounded border border-blue-200 font-mono text-left text-xs font-bold text-blue-700" dir="ltr">
+                                    V<sub>g</sub> = ${resData.stageVoltage.toFixed(2)} V
+                                </div>
+                            </div>
+                            <!-- Step 3 -->
+                            <div class="bg-emerald-50 rounded-lg p-2.5 border border-emerald-200 relative overflow-hidden">
+                                <div class="absolute top-0 left-0 w-full h-0.5 bg-emerald-400"></div>
+                                <h3 class="font-bold text-emerald-800 mb-0.5 text-[10px]">3. تيار الفرع</h3>
+                                <div class="bg-white p-1 rounded border border-emerald-200 font-mono text-left text-xs font-bold text-emerald-600" dir="ltr">
+                                    I<sub>b</sub> = ${resData.i.toFixed(2)} A
+                                </div>
+                            </div>
+                            <!-- Step 4 -->
+                            <div class="bg-amber-50 rounded-lg p-2.5 border border-amber-200 relative overflow-hidden">
+                                <div class="absolute top-0 left-0 w-full h-0.5 bg-amber-400"></div>
+                                <h3 class="font-bold text-amber-800 mb-0.5 text-[10px]">4. جهد R${rIndex}</h3>
+                                <div class="bg-white p-1 rounded border border-amber-200 font-mono text-left text-xs font-bold text-amber-600" dir="ltr">
+                                    V<sub>R</sub> = ${resData.v.toFixed(2)} V
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                calcContainer.innerHTML = '';
+            }
+        }
+
+        // تشغيل الرسم المبدئي
+        render();
+
+    </script>
+</body>
+</html>

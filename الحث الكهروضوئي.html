@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة الظاهرة الكهروضوئية - أ/ وليد عزت</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-950 m-0 p-0 overflow-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const Zap = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
+        const Lightbulb = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.9 1.2 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>;
+        const Settings = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>;
+        const Battery = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/></svg>;
+        const Info = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></svg>;
+        const Activity = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>;
+
+        const HC_EV_NM = 1240; 
+        const C_NM_HZ = 3000; 
+        const E_CHARGE = 1.6e-19; 
+        const M_ELECTRON = 9.11e-31; 
+
+        // تعديل أبعاد الرسم لتناسب المساحة المدمجة
+        const START_X = 120; 
+        const END_X = 480; 
+        const PLATE_Y = 50;
+        const PLATE_HEIGHT = 140;
+        const DISTANCE = END_X - START_X;
+
+        const METALS = [
+          { id: 'sodium', name: 'الصوديوم (Na)', workFunction: 2.28, color: '#eab308' },
+          { id: 'aluminum', name: 'الألمنيوم (Al)', workFunction: 4.08, color: '#94a3b8' },
+          { id: 'zinc', name: 'الزنك (Zn)', workFunction: 4.31, color: '#cbd5e1' },
+          { id: 'copper', name: 'النحاس (Cu)', workFunction: 4.70, color: '#b45309' },
+          { id: 'platinum', name: 'البلاتين (Pt)', workFunction: 6.35, color: '#e2e8f0' }
+        ];
+
+        function wavelengthToColor(wavelength) {
+          let r, g, b, alpha = 1;
+          if (wavelength >= 380 && wavelength < 440) { r = -(wavelength - 440) / (440 - 380); g = 0; b = 1; }
+          else if (wavelength >= 440 && wavelength < 490) { r = 0; g = (wavelength - 440) / (490 - 440); b = 1; }
+          else if (wavelength >= 490 && wavelength < 510) { r = 0; g = 1; b = -(wavelength - 510) / (510 - 490); }
+          else if (wavelength >= 510 && wavelength < 580) { r = (wavelength - 510) / (580 - 510); g = 1; b = 0; }
+          else if (wavelength >= 580 && wavelength < 645) { r = 1; g = -(wavelength - 645) / (645 - 580); b = 0; }
+          else if (wavelength >= 645 && wavelength <= 780) { r = 1; g = 0; b = 0; }
+          else if (wavelength < 380) { r = 0.5; g = 0; b = 0.8; alpha = 0.3; }
+          else { r = 0.8; g = 0; b = 0; alpha = 0.1; }
+
+          let factor = 1;
+          if (wavelength >= 380 && wavelength < 420) factor = 0.3 + 0.7 * (wavelength - 380) / (420 - 380);
+          else if (wavelength >= 420 && wavelength < 700) factor = 1.0;
+          else if (wavelength >= 700 && wavelength <= 780) factor = 0.3 + 0.7 * (780 - wavelength) / (780 - 700);
+
+          if (wavelength >= 380 && wavelength <= 780) {
+            r = Math.round(255 * Math.pow(r * factor, 0.8)); g = Math.round(255 * Math.pow(g * factor, 0.8)); b = Math.round(255 * Math.pow(b * factor, 0.8));
+            return `rgba(${r}, ${g}, ${b}, 0.8)`;
+          }
+          return `rgba(${Math.round(255 * r)}, ${Math.round(255 * g)}, ${Math.round(255 * b)}, ${alpha})`;
+        }
+
+        function PhotoelectricSimulation() {
+          const [wavelength, setWavelength] = useState(400); 
+          const [intensities, setIntensities] = useState([50]); 
+          const [metalIndex, setMetalIndex] = useState(0); 
+          const [voltage, setVoltage] = useState(0); 
+          
+          const canvasRef = useRef(null);
+          const electronsRef = useRef([]);
+          const animationRef = useRef(null);
+
+          const selectedMetal = METALS[metalIndex];
+          const photonEnergy = HC_EV_NM / wavelength; 
+          const frequency = C_NM_HZ / wavelength; 
+          const workFunction = selectedMetal.workFunction; 
+          const keMax = Math.max(0, photonEnergy - workFunction); 
+          const stoppingPotential = keMax; 
+          const thresholdWavelength = HC_EV_NM / workFunction; 
+          const INTENSITY_COLORS = ['#10b981', '#3b82f6', '#f59e0b']; 
+
+          const maxVelocity = keMax > 0 ? Math.sqrt((2 * keMax * E_CHARGE) / M_ELECTRON) : 0;
+          const velocityDisplay = keMax > 0 ? (maxVelocity / 1e5).toFixed(2) : "0.00";
+
+          const calculateCurrent = (v, intensityVal) => {
+            if (keMax <= 0 || intensityVal === 0) return 0;
+            const maxCurrent = intensityVal * 0.5; 
+            const saturationVoltage = 2.0; 
+            
+            if (v >= saturationVoltage) return maxCurrent; 
+            if (v <= -stoppingPotential) return 0; 
+            
+            const range = stoppingPotential + saturationVoltage;
+            const x = (v + stoppingPotential) / range;
+            return maxCurrent * Math.sin(x * Math.PI / 2);
+          };
+          
+          const currents = intensities.map(int => calculateCurrent(voltage, int));
+          const totalIntensity = intensities.reduce((sum, val) => sum + val, 0);
+
+          useEffect(() => {
+            const canvas = canvasRef.current;
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            let frame = 0;
+
+            const render = () => {
+              frame++;
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.roundRect(START_X - 20, PLATE_Y - 20, DISTANCE + 40, PLATE_HEIGHT + 40, 30);
+              ctx.stroke();
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+              ctx.fill();
+
+              if (totalIntensity > 0) {
+                const lightColor = wavelengthToColor(wavelength);
+                ctx.fillStyle = lightColor;
+                ctx.globalAlpha = Math.min(1.0, totalIntensity / 100);
+                ctx.beginPath();
+                ctx.moveTo(START_X + 120, 0);
+                ctx.lineTo(START_X + 180, 0);
+                ctx.lineTo(START_X, PLATE_Y + PLATE_HEIGHT - 10);
+                ctx.lineTo(START_X, PLATE_Y + 10);
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+                
+                ctx.strokeStyle = lightColor;
+                ctx.lineWidth = 2;
+                const dx = START_X - (START_X + 150);
+                const dy = (PLATE_Y + PLATE_HEIGHT / 2) - 0;
+                const angle = Math.atan2(dy, dx);
+
+                for(let i = 0; i < 4; i++) {
+                    const offset = ((frame + i * 25) % 100) / 100;
+                    const px = (START_X + 150) * (1 - offset) + START_X * offset;
+                    const py = 0 * (1 - offset) + (PLATE_Y + PLATE_HEIGHT / 2) * offset;
+                    ctx.beginPath();
+                    ctx.ellipse(px, py, 7, 7, angle, 0, Math.PI);
+                    ctx.stroke();
+                }
+              }
+
+              ctx.fillStyle = selectedMetal.color;
+              ctx.fillRect(START_X - 10, PLATE_Y, 10, PLATE_HEIGHT);
+              
+              ctx.fillStyle = '#94a3b8';
+              ctx.fillRect(END_X, PLATE_Y, 10, PLATE_HEIGHT);
+
+              if (keMax > 0 && totalIntensity > 0) {
+                const spawnRate = totalIntensity / 50; 
+                if (Math.random() < spawnRate) {
+                    const randomKe = Math.random() * keMax; 
+                    electronsRef.current.push({
+                        x: START_X,
+                        y: PLATE_Y + Math.random() * PLATE_HEIGHT,
+                        vx: 2 * Math.sqrt(randomKe),
+                        active: true
+                    });
+                }
+              }
+
+              ctx.fillStyle = '#60a5fa'; 
+              
+              electronsRef.current.forEach(e => {
+                  if (!e.active) return;
+                  const effectiveDistance = DISTANCE - 15;
+                  const acceleration = voltage / (effectiveDistance / 2); 
+                  e.vx += acceleration;
+                  e.x += e.vx;
+
+                  if (e.x > END_X) e.active = false;
+                  else if (e.x < START_X) e.active = false;
+
+                  if (e.active) {
+                      ctx.beginPath();
+                      ctx.arc(e.x, e.y, 3, 0, Math.PI * 2);
+                      ctx.fill();
+                      ctx.shadowBlur = 5;
+                      ctx.shadowColor = '#60a5fa';
+                      ctx.fill();
+                      ctx.shadowBlur = 0;
+                  }
+              });
+
+              electronsRef.current = electronsRef.current.filter(e => e.active);
+
+              const wireY = PLATE_Y + PLATE_HEIGHT + 45; 
+              const batCenterX = (START_X + END_X) / 2; 
+              const batWidth = 90;
+              const batHeight = 30;
+              
+              ctx.strokeStyle = '#94a3b8';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(START_X - 5, PLATE_Y + PLATE_HEIGHT);
+              ctx.lineTo(START_X - 5, wireY);
+              ctx.lineTo(batCenterX - batWidth / 2, wireY);
+              ctx.moveTo(END_X + 5, PLATE_Y + PLATE_HEIGHT);
+              ctx.lineTo(END_X + 5, wireY);
+              ctx.lineTo(batCenterX + batWidth / 2, wireY);
+              ctx.stroke();
+
+              ctx.fillStyle = '#1e293b';
+              ctx.strokeStyle = '#64748b';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.roundRect(batCenterX - batWidth / 2, wireY - batHeight / 2, batWidth, batHeight, 6);
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.font = 'bold 20px monospace';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              
+              const leftSign = voltage > 0 ? '-' : (voltage < 0 ? '+' : '');
+              const rightSign = voltage > 0 ? '+' : (voltage < 0 ? '-' : '');
+              const leftColor = voltage > 0 ? '#60a5fa' : '#ef4444';
+              const rightColor = voltage > 0 ? '#ef4444' : '#60a5fa';
+
+              if (voltage !== 0) {
+                  ctx.fillStyle = leftColor;
+                  ctx.fillText(leftSign, batCenterX - batWidth / 4, wireY + 1);
+                  ctx.fillStyle = rightColor;
+                  ctx.fillText(rightSign, batCenterX + batWidth / 4, wireY + 1);
+              } else {
+                  ctx.fillStyle = '#94a3b8';
+                  ctx.font = 'bold 14px Arial';
+                  ctx.fillText("0 V", batCenterX, wireY);
+              }
+              
+              ctx.fillStyle = '#cbd5e1';
+              ctx.font = '12px Arial';
+              if (voltage !== 0) {
+                  ctx.fillText(`بطارية: ${Math.abs(voltage).toFixed(2)} V`, batCenterX, wireY + batHeight / 2 + 12);
+              }
+
+              ctx.textAlign = 'center';
+              ctx.font = 'bold 16px Arial';
+              ctx.fillStyle = selectedMetal.color; 
+              ctx.fillText("الباعث", START_X - 5, PLATE_Y - 20);
+              ctx.font = '11px Arial';
+              ctx.fillStyle = '#94a3b8';
+              ctx.fillText("(كاثود)", START_X - 5, PLATE_Y - 5);
+              
+              ctx.font = 'bold 16px Arial';
+              ctx.fillStyle = '#cbd5e1'; 
+              ctx.fillText("المجمع", END_X + 5, PLATE_Y - 20);
+              ctx.font = '11px Arial';
+              ctx.fillStyle = '#94a3b8';
+              ctx.fillText("(أنود)", END_X + 5, PLATE_Y - 5);
+
+              animationRef.current = requestAnimationFrame(render);
+            };
+
+            render();
+
+            return () => {
+              if (animationRef.current) cancelAnimationFrame(animationRef.current);
+            };
+          }, [wavelength, intensities, voltage, keMax, selectedMetal.color]);
+
+          return (
+            <div className="h-screen w-full bg-slate-950 text-slate-200 p-2 md:p-4 flex flex-col overflow-y-auto overflow-x-hidden">
+              <div className="max-w-[1400px] mx-auto w-full flex-1 flex flex-col min-h-[600px]">
+                
+                {/* الترويسة المدمجة */}
+                <header className="mb-3 border-b border-slate-800 pb-2 flex-shrink-0 flex justify-between items-end">
+                  <div>
+                    <h1 className="text-xl md:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-l from-blue-400 to-emerald-400 flex items-center gap-2">
+                      <Zap className="w-6 h-6 text-yellow-400" />
+                      محاكاة الظاهرة الكهروضوئية
+                    </h1>
+                    <p className="text-slate-400 mt-1 text-xs md:text-sm">منهج الفيزياء - الصف الثاني عشر 🇰🇼</p>
+                  </div>
+                  <div className="text-left hidden sm:block">
+                     <p className="text-slate-500 text-[10px] font-medium">إعداد موجه الفيزياء</p>
+                     <p className="text-slate-300 text-sm font-bold">أ/ وليد عزت</p>
+                  </div>
+                </header>
+
+                {/* تخطيط الشاشة الرئيسي (شبكة) */}
+                <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3">
+                  
+                  {/* الشريط الجانبي (أدوات التحكم) */}
+                  <div className="lg:col-span-3 flex flex-col gap-3">
+                    
+                    <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 shadow-xl">
+                      <h2 className="text-sm font-bold text-white flex items-center gap-1.5 mb-2">
+                        <Lightbulb className="w-4 h-4 text-yellow-400" /> الضوء الساقط
+                      </h2>
+                      <div className="space-y-3">
+                        <div>
+                          <label className="flex justify-between text-xs font-medium mb-1">
+                            <span>الطول الموجي (λ)</span>
+                            <span className="text-blue-400 font-mono">{wavelength.toFixed(0)} nm</span>
+                          </label>
+                          <input type="range" min="100" max="800" value={wavelength} onChange={(e) => setWavelength(Number(e.target.value))} className="w-full accent-blue-500 h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer" />
+                        </div>
+                        <div>
+                          <label className="flex justify-between text-xs font-medium mb-1">
+                            <span>التردد (f)</span>
+                            <span className="text-purple-400 font-mono">{frequency.toFixed(2)} × 10¹⁴ Hz</span>
+                          </label>
+                          <input type="range" min={C_NM_HZ / 800} max={C_NM_HZ / 100} step="0.01" value={frequency} onChange={(e) => setWavelength(C_NM_HZ / Number(e.target.value))} className="w-full accent-purple-500 h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer" />
+                        </div>
+                        <div>
+                          <label className="flex justify-between text-xs font-medium mb-1 border-b border-slate-700 pb-1">
+                            <span>شدة الإضاءة للمقارنة</span>
+                          </label>
+                          {intensities.map((int, idx) => (
+                            <div key={idx} className="mb-2 bg-slate-800/50 p-1.5 rounded-lg border border-slate-700/50">
+                              <div className="flex justify-between text-[10px] font-medium mb-1">
+                                <span style={{color: INTENSITY_COLORS[idx]}}>الشدة {idx + 1}</span>
+                                <span className="font-mono" style={{color: INTENSITY_COLORS[idx]}}>{int}%</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <input type="range" min="0" max="100" value={int} onChange={(e) => { const newInts = [...intensities]; newInts[idx] = Number(e.target.value); setIntensities(newInts); }} className="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer" style={{ accentColor: INTENSITY_COLORS[idx] }} />
+                                {idx > 0 && (
+                                  <button onClick={() => setIntensities(intensities.filter((_, i) => i !== idx))} className="text-red-400 hover:text-red-300 px-1 font-bold text-xs" title="حذف">×</button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                          {intensities.length < 3 && (
+                            <button onClick={() => setIntensities([...intensities, Math.max(10, intensities[0] - 20)])} className="w-full py-1 mt-0 border border-dashed border-slate-600 rounded-lg text-slate-400 text-[10px] hover:text-white transition-colors">
+                              + إضافة شدة
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 shadow-xl">
+                      <h2 className="text-sm font-bold text-white flex items-center gap-1.5 mb-2">
+                        <Settings className="w-4 h-4 text-slate-400" /> الخلية والبطارية
+                      </h2>
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-xs font-medium mb-1">معدن الباعث</label>
+                          <select value={metalIndex} onChange={(e) => { setMetalIndex(Number(e.target.value)); electronsRef.current = []; }} className="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg p-1.5">
+                            {METALS.map((m, idx) => (
+                              <option key={m.id} value={idx}>{m.name} - Φ = {m.workFunction} eV</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="flex justify-between text-xs font-medium mb-1">
+                            <span>فرق الجهد (V)</span>
+                            <span className={`font-mono ${voltage > 0 ? 'text-green-400' : voltage < 0 ? 'text-red-400' : 'text-slate-400'}`}>
+                              {voltage > 0 ? '+' : ''}{voltage.toFixed(2)} V
+                            </span>
+                          </label>
+                          <input type="range" min="-6" max="6" step="0.1" value={voltage} onChange={(e) => setVoltage(Number(e.target.value))} className="w-full accent-emerald-500 h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer" />
+                          <button onClick={() => setVoltage(prev => -prev)} disabled={voltage === 0} className={`mt-2 w-full flex justify-center items-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition-all ${voltage === 0 ? 'bg-slate-800 text-slate-500' : 'bg-indigo-600 text-white'}`}>
+                            <Battery className="w-3 h-3" /> عكس الأقطاب
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* رسم بياني أصغر ومدمج */}
+                    <div className="bg-slate-800 p-2 rounded-xl border border-slate-700 relative flex-1 min-h-[120px] flex flex-col justify-center">
+                      <h3 className="text-white text-[11px] font-bold mb-1 text-center">الرسم البياني (I-V)</h3>
+                      <svg viewBox="0 0 240 140" className="w-full h-auto max-h-[120px] bg-slate-900 rounded-lg mx-auto">
+                        <line x1="0" y1="120" x2="240" y2="120" stroke="#475569" strokeWidth="2" />
+                        <line x1="120" y1="0" x2="120" y2="140" stroke="#475569" strokeWidth="2" />
+                        
+                        {intensities.map((int, idx) => (
+                          <polyline key={idx} fill="none" stroke={INTENSITY_COLORS[idx]} strokeWidth={idx === 0 ? "3" : "2"} strokeDasharray={idx > 0 ? "4 2" : "none"} points={Array.from({ length: 61 }, (_, i) => { const v = -6 + i * 0.2; return `${(v + 6) * 20},${120 - calculateCurrent(v, int) * 2}`; }).join(' ')} />
+                        ))}
+                        
+                        {intensities.map((int, idx) => (
+                          <circle key={`point-${idx}`} cx={(voltage + 6) * 20} cy={120 - currents[idx] * 2} r={idx === 0 ? "5" : "4"} fill={idx === 0 ? "#ef4444" : INTENSITY_COLORS[idx]} />
+                        ))}
+                        
+                        {keMax > 0 && (
+                          <g>
+                            <circle cx={( -stoppingPotential + 6) * 20} cy="120" r="4" fill="#eab308" />
+                            <text x={( -stoppingPotential + 6) * 20} y="132" fill="#eab308" fontSize="10" textAnchor="middle" fontWeight="bold">Vs</text>
+                          </g>
+                        )}
+
+                        {keMax > 0 && intensities.map((int, idx) => {
+                          const isat = int * 0.5;
+                          if(isat > 0) return <text key={`isat-${idx}`} x="235" y={120 - isat * 2 - 5} fill={INTENSITY_COLORS[idx]} fontSize="9" textAnchor="end" fontWeight="bold">تشبع {intensities.length > 1 ? idx + 1 : ''}</text>;
+                          return null;
+                        })}
+                        
+                        <text x="225" y="115" fill="#94a3b8" fontSize="10">+V</text>
+                        <text x="5" y="115" fill="#94a3b8" fontSize="10">-V</text>
+                        <text x="125" y="15" fill="#94a3b8" fontSize="10">I</text>
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* منطقة العرض الرئيسية */}
+                  <div className="lg:col-span-9 flex flex-col gap-3 min-h-0">
+                    
+                    {/* القراءات الرقمية مدمجة في صف واحد */}
+                    <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 flex-shrink-0">
+                      <div className="bg-slate-900 border border-slate-700 p-2 rounded-xl text-center shadow">
+                        <div className="text-slate-400 text-[10px] mb-1 leading-tight">طاقة الفوتون<br/><span className="text-slate-500 font-mono text-[9px]">E=hc/λ</span></div>
+                        <div className="text-sm font-bold text-blue-400 font-mono">{photonEnergy.toFixed(2)} eV</div>
+                      </div>
+                      <div className="bg-slate-900 border border-slate-700 p-2 rounded-xl text-center shadow">
+                        <div className="text-slate-400 text-[10px] mb-1 leading-tight">دالة الشغل<br/><span className="text-slate-500 font-mono text-[9px]">Φ=hf₀</span></div>
+                        <div className="text-sm font-bold text-orange-400 font-mono">{workFunction.toFixed(2)} eV</div>
+                      </div>
+                      <div className="bg-slate-900 border border-slate-700 p-2 rounded-xl text-center shadow">
+                        <div className="text-slate-400 text-[10px] mb-1 leading-tight">طاقة حركية<br/><span className="text-slate-500 font-mono text-[9px]">KE=E-Φ</span></div>
+                        <div className="text-sm font-bold text-emerald-400 font-mono">{keMax.toFixed(2)} eV</div>
+                      </div>
+                      <div className="bg-slate-900 border border-slate-700 p-2 rounded-xl text-center shadow">
+                        <div className="text-slate-400 text-[10px] mb-1 leading-tight">جهد القطع<br/><span className="text-slate-500 font-mono text-[9px]">Vs=KE/e</span></div>
+                        <div className="text-sm font-bold text-yellow-400 font-mono">{stoppingPotential.toFixed(2)} V</div>
+                      </div>
+                      <div className="bg-slate-900 border border-slate-700 p-2 rounded-xl text-center shadow">
+                        <div className="text-slate-400 text-[10px] mb-1 leading-tight">أقصى سرعة<br/><span className="text-slate-500 font-mono text-[9px]">v=√(2KE/m)</span></div>
+                        <div className="text-sm font-bold text-cyan-400 font-mono" dir="ltr">{velocityDisplay}×10⁵</div>
+                      </div>
+                      <div className="bg-slate-900 border border-slate-700 p-2 rounded-xl text-center shadow relative overflow-hidden flex flex-col justify-center">
+                        <div className="absolute top-0 right-0 w-full h-0.5 bg-red-500"></div>
+                        <div className="text-slate-400 text-[10px] mb-1">الأميتر (I)</div>
+                        <div className="flex flex-col items-center justify-center">
+                          {currents.map((curr, idx) => (
+                            <div key={idx} className={`${idx === 0 ? 'text-lg font-black' : 'text-xs font-bold'} font-mono leading-none`} style={{color: INTENSITY_COLORS[idx]}}>
+                              {curr.toFixed(1)} µA
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* المحاكاة البصرية قابلة للتمدد (Flex-1) */}
+                    <div className="bg-slate-900 p-1 rounded-2xl border border-slate-800 shadow-xl relative flex justify-center items-center flex-1 overflow-hidden min-h-[200px]">
+                        <canvas ref={canvasRef} width={600} height={280} className="max-w-full max-h-full object-contain"></canvas>
+                        
+                        {keMax === 0 && totalIntensity > 0 && (
+                          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 bg-red-500/20 border border-red-500 text-red-300 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                            <Info className="w-3 h-3" /> لا انبعاث! (E &lt; Φ)
+                          </div>
+                        )}
+                        {keMax > 0 && voltage <= -stoppingPotential && totalIntensity > 0 && (
+                          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 bg-yellow-500/20 border border-yellow-500 text-yellow-300 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                            <Activity className="w-3 h-3" /> توقف التيار عند جهد القطع!
+                          </div>
+                        )}
+                    </div>
+
+                    {/* الملاحظات التربوية مدمجة في الأسفل */}
+                    <div className="bg-gradient-to-r from-slate-900 to-slate-800 p-3 rounded-xl border border-slate-700 flex-shrink-0">
+                      <div className="flex flex-wrap gap-x-6 gap-y-1 text-[11px] text-slate-300">
+                        <div className="flex items-center gap-1.5"><Info className="w-3.5 h-3.5 text-blue-400" /><strong className="text-white">معادلة أينشتاين:</strong> <span className="font-mono text-emerald-300">KE = E - Φ</span></div>
+                        <div>زيادة <strong className="text-blue-300">شدة الإضاءة</strong> تزيد <strong className="text-red-300">التيار</strong>، ولا تؤثر على طاقة الإلكترون.</div>
+                        <div>الانبعاث يتطلب تردد ضوء أكبر من <strong className="text-orange-300">تردد العتبة</strong> للمعدن.</div>
+                        <div><strong className="text-yellow-300">جهد القطع (Vs):</strong> جهد سالب يوقف أسرع الإلكترونات، ويساوي الـ KE بـ eV.</div>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<PhotoelectricSimulation />);
+    </script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مقارنة المقذوفات</title>
+<meta name="claude:search" content="جدول مقارنة لمعادلات وقوانين حركة المقذوفات في الفيزياء: المقذوف الأفقي بزاوية صفر، والمقذوف الرأسي بزاوية تسعين، والمقذوف بزاوية حادة. يعرض السرعة والإزاحة وأقصى ارتفاع وزمن الطيران والمدى ومعادلة المسار لكل حالة، مع رسم للمسارات الثلاثة وملاحظات تربط الحالات ببعضها.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16121b);--ink:light-dark(#1d1424,#efe9f3);--mute:light-dark(#5d5266,#b7abc0);--band:light-dark(#4a2160,#2a1636);--line:light-dark(#e4dcea,#3a2f44);--soft:light-dark(#f6f1f9,#211a29);
+ --c0:light-dark(#d9480f,#ff8a4c);--c90:light-dark(#1864ab,#6cb4ff);--ca:light-dark(#2b8a3e,#69db7c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Noto Naskh Arabic",Tahoma,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:28px 16px 0}
+.w{max-width:1180px;margin:auto}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 8px}
+header p{margin:0 0 14px;color:#e6d8ef;max-width:70ch}
+svg.fig{display:block;width:100%;height:auto;max-height:340px}
+.fig text{font:600 15px "Noto Naskh Arabic",sans-serif}
+main{padding:24px 16px 40px}
+h2{font-size:26px;margin:28px 0 10px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:start}
+thead th{background:var(--soft);font-size:17px;position:sticky;top:0}
+thead th b{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+th.k{width:20%;font-weight:600}
+tr.g th{background:var(--soft);color:var(--band);font-size:15px;padding:6px 12px}
+:root[data-theme=dark] tr.g th{color:#d7b8ea}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) tr.g th{color:#d7b8ea}}
+.c0{border-top:4px solid var(--c0)}.c90{border-top:4px solid var(--c90)}.ca{border-top:4px solid var(--ca)}
+.eq{font-family:"Noto Serif",Georgia,serif;font-style:italic;direction:ltr;unicode-bidi:isolate;display:inline-block;white-space:nowrap;font-size:17px}
+td small{display:block;color:var(--mute);font-size:14px}
+ul{padding-inline-start:22px;max-width:75ch}li{margin:6px 0}
+.note{color:var(--mute);font-size:15px}
+@page{size:A4 landscape;margin:10mm}
+@media print{:root{color-scheme:light}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{font-size:13px;line-height:1.5}header{padding:14px 16px 0}h1{font-size:28px}header p{font-size:13px}svg.fig{max-height:190px}
+ main{padding:10px 0 0}.scroll{overflow:visible;border:0}table{min-width:0}th,td{padding:5px 8px}.eq{font-size:14px}thead th{position:static}
+ tr{break-inside:avoid}h2{font-size:20px;margin:14px 0 4px;break-after:avoid}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>المقذوفات الثلاثة: معادلات وقوانين</h1>
+<p>المقذوف بزاوية صفر (أفقي)، وبزاوية ٩٠° (رأسي)، وبزاوية حادة θ بين الصفر والتسعين. بنفس رموز الكتاب (الجزء الأول، الدرس 1-3: حركة القذيفة). عجلة الجاذبية <span class="eq">g = 10 m/s²</span> لأسفل كما في أمثلة الكتاب، ومقاومة الهواء مهملة.</p>
+<svg class="fig" viewBox="0 0 900 300" role="img" aria-label="رسم للمسارات الثلاثة">
+ <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>
+ <line x1="20" y1="270" x2="880" y2="270" stroke="#cdb6dc" stroke-width="2"/>
+ <rect x="790" y="130" width="70" height="140" fill="#6d3d86"/>
+ <path d="M790 130 Q 670 130 600 270" fill="none" stroke="#ff8a4c" stroke-width="4"/>
+ <line x1="790" y1="130" x2="730" y2="130" stroke="#fff" stroke-width="2.5" marker-end="url(#a)"/>
+ <text x="760" y="116" fill="#ffb38a" text-anchor="middle">زاوية 0°</text>
+ <line x1="470" y1="270" x2="470" y2="74" stroke="#6cb4ff" stroke-width="4"/>
+ <line x1="470" y1="270" x2="470" y2="200" stroke="#fff" stroke-width="2.5" marker-end="url(#a)"/>
+ <text x="470" y="40" fill="#a9d4ff" text-anchor="middle">زاوية 90°</text>
+ <text x="470" y="62" fill="#cfe5ff" text-anchor="middle" style="font-weight:400;font-size:13px">يصعد ثم يعود</text>
+ <path d="M340 270 Q 180 -60 20 270" fill="none" stroke="#69db7c" stroke-width="4"/>
+ <line x1="340" y1="270" x2="300" y2="188" stroke="#fff" stroke-width="2.5" marker-end="url(#a)"/>
+ <path d="M305 270 A 35 35 0 0 1 324 238" fill="none" stroke="#fff" stroke-width="1.5"/><text x="292" y="254" fill="#fff" text-anchor="middle">θ</text>
+ <text x="180" y="96" fill="#9ff0ab" text-anchor="middle">زاوية حادة θ</text>
+</svg>
+</div></header>
+<main class="w">
+<div class="scroll"><table>
+<thead><tr><th class="k">القانون</th><th class="c0">زاوية 0° <b>مقذوف أفقي من ارتفاع H</b></th><th class="c90">زاوية 90° <b>مقذوف رأسي لأعلى</b></th><th class="ca">زاوية حادة θ <b>بين 0° و 90°</b></th></tr></thead>
+<tbody id="tb"></tbody>
+</table></div>
+
+<h2>كيف ترتبط الحالات ببعضها</h2>
+<ul>
+<li><b>المقذوف بزاوية هو الحالة العامة.</b> عوّض θ = 90° في قوانينه (sin90° = 1 و cos90° = 0) فتحصل على قوانين المقذوف الرأسي. وعوّض θ = 0° (sin0° = 0 و cos0° = 1) فتحصل على قوانين المقذوف الأفقي.</li>
+<li><b>المقذوف الأفقي نصف مسار المقذوف بزاوية:</b> من أعلى نقطة إلى الأرض. عند أعلى نقطة تكون السرعة الرأسية صفرًا والسرعة كلها أفقية، وهذه حال المقذوف الأفقي لحظة قذفه.</li>
+<li><b>ثوابت في الحالات الثلاث:</b> العجلة g لأسفل دائمًا، ولا عجلة أفقية، فالسرعة الأفقية ثابتة. والحركتان الأفقية والرأسية مستقلتان.</li>
+<li><b>في المقذوف الرأسي</b> زمن الصعود يساوي زمن الهبوط، ويعود الجسم إلى نقطة القذف بسرعة مقدارها v₀ لكن اتجاهها لأسفل.</li>
+<li><b>المقذوف بزاوية</b> يبلغ أكبر مدى عند 45°، والزاويتان المتتامتان مثل 30° و 60° تعطيان المدى نفسه.</li>
+</ul>
+<p class="note">ملاحظات: قوانين زمن الطيران والمدى للمقذوف بزاوية تفترض أنه يعود إلى مستوى القذف نفسه. وفي المقذوف الأفقي يأخذ الكتاب Δy و vᵧ مقادير موجبة لأسفل (سقوط حر). والمقذوف الرأسي لا يدرسه الكتاب بقوانين خاصة، بل يذكر أن المسار يصبح خطًّا رأسيًّا عند 90°؛ وقوانينه هنا ناتجة عن التعويض بـ θ = 90°.</p>
+</main>
+<script>
+{
+const E=s=>`<span class="eq">${s}</span>`;
+const R=[
+ ['g','الشروط الابتدائية'],
+ ['المركبة الأفقية للسرعة الابتدائية',E('v₀ₓ = v₀'),E('v₀ₓ = 0'),E('v₀ₓ = v₀ cos θ')],
+ ['المركبة الرأسية للسرعة الابتدائية',E('v₀ᵧ = 0'),E('v₀ᵧ = v₀'),E('v₀ᵧ = v₀ sin θ')],
+ ['العجلة (الاتجاه لأعلى موجب)',E('aₓ = 0 ,  aᵧ = g')+'<small>لأسفل</small>',E('aᵧ = − g'),E('aₓ = 0 ,  aᵧ = − g')],
+ ['g','السرعة بعد زمن t'],
+ ['السرعة الأفقية',E('vₓ = v₀')+'<small>ثابتة</small>','لا توجد حركة أفقية',E('vₓ = v₀ cos θ')+'<small>ثابتة</small>'],
+ ['السرعة الرأسية',E('vᵧ = g t')+'<small>مقدارها، واتجاهها لأسفل</small>',E('vᵧ = − g t + v₀'),E('vᵧ = − g t + v₀ sin θ')],
+ ['السرعة والإزاحة الرأسية (بدون زمن)',E('vᵧ² = 2 g Δy')+'<small>Δy: مسافة السقوط</small>',E('vᵧ² = v₀² − 2 g Δy'),E('vᵧ² = v₀² sin²θ − 2 g Δy')],
+ ['مقدار السرعة المحصلة',E('v = √(vₓ² + vᵧ²)'),E('v = |vᵧ|'),E('v = √(vₓ² + vᵧ²)')],
+ ['اتجاه السرعة مع الأفقي',E('tan θ = vᵧ / vₓ')+'<small>تحت الأفقي دائمًا</small>','رأسي: لأعلى ثم لأسفل',E('tan θ = vᵧ / vₓ')+'<small>الإشارة السالبة: تحت الأفقي</small>'],
+ ['g','الإزاحة بعد زمن t'],
+ ['الإزاحة الأفقية',E('Δx = vₓ t = v₀ t'),E('Δx = 0'),E('Δx = v₀ₓ t = v₀ cos θ · t')],
+ ['الإزاحة الرأسية',E('Δy = ½ g t²')+'<small>مسافة السقوط لأسفل</small>',E('Δy = − ½ g t² + v₀ t'),E('Δy = − ½ g t² + v₀ sin θ · t')],
+ ['g','قيم مميزة'],
+ ['السرعة عند أعلى نقطة',E('v = v₀')+'<small>نقطة القذف هي أعلى نقطة</small>',E('v = 0'),E('v = v₀ cos θ')+'<small>ليست صفرًا</small>'],
+ ['زمن الوصول لأقصى ارتفاع',E('t = 0'),E('t = v₀ / g'),E('t = v₀ sin θ / g')+'<small>من '+E('0 = − g t + v₀ sin θ')+'</small>'],
+ ['أقصى ارتفاع',E('h = H')+'<small>ارتفاع القذف</small>',E('hₘₐₓ = v₀² / 2g')+'<small>أكبر ارتفاع بالسرعة نفسها</small>',E('hₘₐₓ = v₀² sin²θ / 2g')],
+ ['زمن الطيران',E('t = √(2H / g)')+'<small>من '+E('Δy = ½ g t²')+'</small>',E('t′ = 2 v₀ / g'),E('t′ = 2 v₀ sin θ / g')+'<small>ضعف زمن أقصى ارتفاع</small>'],
+ ['المدى الأفقي',E('R = v₀ √(2H / g)'),E('R = 0'),E('R = v₀² sin 2θ / g')+'<small>أكبر مدى عند 45°، والزاويتان اللتان مجموعهما 90° لهما المدى نفسه</small>'],
+ ['g','المسار'],
+ ['شكل المسار','نصف قطع مكافئ','خط مستقيم رأسي','قطع مكافئ كامل'],
+ ['معادلة المسار',E('y = − g x² / (2 v₀²)')+'<small>بالتعويض θ = 0، ونقطة القذف (0,0)</small>',E('x = 0'),E('y = tan θ · x − g x² / (2 v₀² cos²θ)')+'<small>نقطة الإطلاق (0,0)</small>'],
+];
+document.getElementById('tb').innerHTML=R.map(r=>r[0]==='g'?`<tr class="g"><th colspan="4">${r[1]}</th></tr>`:`<tr><th class="k" scope="row">${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة تراكب وتداخل الموجات | فيزياء</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc; /* Slate 50 */
+        }
+        canvas {
+            background-color: #1e293b; /* Slate 800 */
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        /* Custom Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 2px rgba(0,0,0,0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #475569;
+            border-radius: 2px;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        
+        .wave1-theme input[type=range]::-webkit-slider-thumb { background: #3b82f6; } /* Blue */
+        .wave2-theme input[type=range]::-webkit-slider-thumb { background: #ef4444; } /* Red */
+    </style>
+</head>
+<body class="h-screen w-full p-2 md:p-4 flex flex-col items-center overflow-hidden">
+
+    <div class="max-w-7xl w-full h-full flex flex-col space-y-2 md:space-y-3">
+        
+        <!-- Header -->
+        <header class="text-center shrink-0">
+            <h1 class="text-xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-l from-blue-400 to-purple-500">
+                محاكاة تراكب وتداخل الموجات
+            </h1>
+            <p class="text-slate-400 text-xs md:text-sm mt-1">أداة تفاعلية لدراسة التراكب الخطي، التداخل والموجات الموقوفة</p>
+            <p class="text-emerald-400 font-medium text-xs mt-1">إعداد الموجه الفني للفيزياء أ/ وليد عزت</p>
+        </header>
+
+        <!-- Main Display / Canvas -->
+        <div class="relative w-full rounded-xl overflow-hidden shadow-xl border border-slate-700 flex-grow min-h-[150px]">
+            <!-- Legend -->
+            <div class="absolute top-2 left-2 right-2 flex justify-between items-center z-10 bg-slate-900/80 p-2 rounded-lg backdrop-blur-sm border border-slate-700">
+                <div class="flex gap-2 sm:gap-4 flex-wrap text-xs md:text-sm">
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="showWave1" checked class="w-3.5 h-3.5 accent-blue-500 rounded">
+                        <span class="text-blue-400 font-bold">الموجة الأولى (y₁)</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="showWave2" checked class="w-3.5 h-3.5 accent-red-500 rounded">
+                        <span class="text-red-400 font-bold">الموجة الثانية (y₂)</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="showResult" checked class="w-3.5 h-3.5 accent-purple-500 rounded">
+                        <span class="text-purple-400 font-bold">المحصلة</span>
+                    </label>
+                </div>
+                <div class="flex gap-2">
+                    <button id="btnPlayPause" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded text-xs md:text-sm font-medium transition-colors">
+                        إيقاف مؤقت
+                    </button>
+                </div>
+            </div>
+
+            <!-- Canvas -->
+            <canvas id="waveCanvas" class="w-full h-full block"></canvas>
+        </div>
+
+        <!-- Presets Buttons -->
+        <div class="grid grid-cols-3 gap-2 shrink-0">
+            <button onclick="setPreset('constructive')" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 p-1.5 md:p-2 rounded-lg transition-colors text-xs md:text-sm font-medium">
+                تداخل بناء 
+            </button>
+            <button onclick="setPreset('destructive')" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 p-1.5 md:p-2 rounded-lg transition-colors text-xs md:text-sm font-medium">
+                تداخل هدام
+            </button>
+            <button onclick="setPreset('standing')" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 p-1.5 md:p-2 rounded-lg transition-colors text-xs md:text-sm font-medium">
+                موجات موقوفة
+            </button>
+        </div>
+
+        <!-- Controls Section -->
+        <div class="grid md:grid-cols-2 gap-2 md:gap-4 shrink-0">
+            
+            <!-- Wave 1 Controls -->
+            <div class="bg-slate-800 p-3 md:p-4 rounded-xl border-t-4 border-blue-500 shadow-lg wave1-theme">
+                <h2 class="text-sm md:text-base font-bold text-blue-400 mb-2 flex justify-between items-center">
+                    <span>خصائص الموجة الأولى</span>
+                    <span class="text-xs font-normal text-slate-400" id="eq1" dir="ltr">y₁ = A sin(kx - ωt + φ)</span>
+                </h2>
+                
+                <div class="space-y-2 md:space-y-3">
+                    <!-- Amplitude -->
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <label class="text-xs text-slate-300">السعة (Amplitude)</label>
+                            <span id="valA1" class="text-xs font-mono text-blue-300">50</span>
+                        </div>
+                        <input type="range" id="A1" min="0" max="100" value="50" class="w-full">
+                    </div>
+                    
+                    <!-- Frequency -->
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <label class="text-xs text-slate-300">التردد (Frequency)</label>
+                            <span id="valF1" class="text-xs font-mono text-blue-300">1.0 Hz</span>
+                        </div>
+                        <input type="range" id="F1" min="0.1" max="5" step="0.1" value="1.0" class="w-full">
+                    </div>
+
+                    <!-- Phase -->
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <label class="text-xs text-slate-300">فرق الطور (Phase)</label>
+                            <span id="valP1" class="text-xs font-mono text-blue-300">0°</span>
+                        </div>
+                        <input type="range" id="P1" min="0" max="360" step="15" value="0" class="w-full">
+                    </div>
+
+                    <!-- Direction -->
+                    <div class="pt-1">
+                        <label class="text-xs text-slate-300 block mb-1">اتجاه الانتشار</label>
+                        <div class="flex gap-4">
+                            <label class="flex items-center gap-1.5 cursor-pointer text-xs">
+                                <input type="radio" name="D1" value="1" checked class="accent-blue-500 w-3.5 h-3.5"> 
+                                <span>نحو اليمين (+x)</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer text-xs">
+                                <input type="radio" name="D1" value="-1" class="accent-blue-500 w-3.5 h-3.5"> 
+                                <span>نحو اليسار (-x)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wave 2 Controls -->
+            <div class="bg-slate-800 p-3 md:p-4 rounded-xl border-t-4 border-red-500 shadow-lg wave2-theme">
+                <h2 class="text-sm md:text-base font-bold text-red-400 mb-2 flex justify-between items-center">
+                    <span>خصائص الموجة الثانية</span>
+                    <span class="text-xs font-normal text-slate-400" id="eq2" dir="ltr">y₂ = A sin(kx - ωt + φ)</span>
+                </h2>
+                
+                <div class="space-y-2 md:space-y-3">
+                    <!-- Amplitude -->
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <label class="text-xs text-slate-300">السعة (Amplitude)</label>
+                            <span id="valA2" class="text-xs font-mono text-red-300">50</span>
+                        </div>
+                        <input type="range" id="A2" min="0" max="100" value="50" class="w-full">
+                    </div>
+                    
+                    <!-- Frequency -->
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <label class="text-xs text-slate-300">التردد (Frequency)</label>
+                            <span id="valF2" class="text-xs font-mono text-red-300">1.0 Hz</span>
+                        </div>
+                        <input type="range" id="F2" min="0.1" max="5" step="0.1" value="1.0" class="w-full">
+                    </div>
+
+                    <!-- Phase -->
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <label class="text-xs text-slate-300">فرق الطور (Phase)</label>
+                            <span id="valP2" class="text-xs font-mono text-red-300">0°</span>
+                        </div>
+                        <input type="range" id="P2" min="0" max="360" step="15" value="0" class="w-full">
+                    </div>
+
+                    <!-- Direction -->
+                    <div class="pt-1">
+                        <label class="text-xs text-slate-300 block mb-1">اتجاه الانتشار</label>
+                        <div class="flex gap-4">
+                            <label class="flex items-center gap-1.5 cursor-pointer text-xs">
+                                <input type="radio" name="D2" value="1" checked class="accent-red-500 w-3.5 h-3.5"> 
+                                <span>نحو اليمين (+x)</span>
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer text-xs">
+                                <input type="radio" name="D2" value="-1" class="accent-red-500 w-3.5 h-3.5"> 
+                                <span>نحو اليسار (-x)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Canvas Setup
+        const canvas = document.getElementById('waveCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Simulation State
+        let isPlaying = true;
+        let time = 0;
+        const timeStep = 0.03; // Animation speed
+        
+        // Resize Handler to make canvas responsive
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas(); // Initial call
+
+        // DOM Elements for inputs
+        const inputs = {
+            w1: {
+                show: document.getElementById('showWave1'),
+                A: document.getElementById('A1'),
+                F: document.getElementById('F1'),
+                P: document.getElementById('P1'),
+                D: document.getElementsByName('D1'),
+                valA: document.getElementById('valA1'),
+                valF: document.getElementById('valF1'),
+                valP: document.getElementById('valP1')
+            },
+            w2: {
+                show: document.getElementById('showWave2'),
+                A: document.getElementById('A2'),
+                F: document.getElementById('F2'),
+                P: document.getElementById('P2'),
+                D: document.getElementsByName('D2'),
+                valA: document.getElementById('valA2'),
+                valF: document.getElementById('valF2'),
+                valP: document.getElementById('valP2')
+            },
+            result: document.getElementById('showResult')
+        };
+
+        // Utility to get radio value
+        function getRadioValue(radios) {
+            for(let i=0; i<radios.length; i++) {
+                if(radios[i].checked) return parseInt(radios[i].value);
+            }
+            return 1;
+        }
+
+        // Utility to set radio value
+        function setRadioValue(radios, value) {
+            for(let i=0; i<radios.length; i++) {
+                radios[i].checked = (parseInt(radios[i].value) === value);
+            }
+        }
+
+        // Update Labels function
+        function updateLabels() {
+            inputs.w1.valA.innerText = inputs.w1.A.value;
+            inputs.w1.valF.innerText = parseFloat(inputs.w1.F.value).toFixed(1) + ' Hz';
+            inputs.w1.valP.innerText = inputs.w1.P.value + '°';
+
+            inputs.w2.valA.innerText = inputs.w2.A.value;
+            inputs.w2.valF.innerText = parseFloat(inputs.w2.F.value).toFixed(1) + ' Hz';
+            inputs.w2.valP.innerText = inputs.w2.P.value + '°';
+        }
+
+        // Add event listeners to all range inputs to update labels dynamically
+        ['w1', 'w2'].forEach(wave => {
+            ['A', 'F', 'P'].forEach(prop => {
+                inputs[wave][prop].addEventListener('input', updateLabels);
+            });
+        });
+
+        // Play/Pause Control
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        btnPlayPause.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            btnPlayPause.innerText = isPlaying ? 'إيقاف مؤقت' : 'تشغيل';
+            btnPlayPause.className = isPlaying 
+                ? 'bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-md text-sm font-medium transition-colors'
+                : 'bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-md text-sm font-medium transition-colors';
+            if(isPlaying) animate();
+        });
+
+        // Presets logic
+        window.setPreset = function(type) {
+            time = 0; // Reset time to see the effect clearly
+            switch(type) {
+                case 'constructive':
+                    inputs.w1.A.value = 40; inputs.w2.A.value = 40;
+                    inputs.w1.F.value = 1.0; inputs.w2.F.value = 1.0;
+                    inputs.w1.P.value = 0;   inputs.w2.P.value = 0;
+                    setRadioValue(inputs.w1.D, 1); setRadioValue(inputs.w2.D, 1);
+                    break;
+                case 'destructive':
+                    inputs.w1.A.value = 50; inputs.w2.A.value = 50;
+                    inputs.w1.F.value = 1.0; inputs.w2.F.value = 1.0;
+                    inputs.w1.P.value = 0;   inputs.w2.P.value = 180;
+                    setRadioValue(inputs.w1.D, 1); setRadioValue(inputs.w2.D, 1);
+                    break;
+                case 'standing':
+                    inputs.w1.A.value = 50; inputs.w2.A.value = 50;
+                    inputs.w1.F.value = 1.5; inputs.w2.F.value = 1.5;
+                    inputs.w1.P.value = 0;   inputs.w2.P.value = 0;
+                    setRadioValue(inputs.w1.D, 1); setRadioValue(inputs.w2.D, -1);
+                    break;
+            }
+            updateLabels();
+        }
+
+        // Main Drawing Function
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const width = canvas.width;
+            const height = canvas.height;
+            const centerY = height / 2;
+            
+            // Draw Center Axis (X axis)
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(width, centerY);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Fetch Current Values
+            const show1 = inputs.w1.show.checked;
+            const A1 = parseFloat(inputs.w1.A.value);
+            const F1 = parseFloat(inputs.w1.F.value);
+            const P1 = parseFloat(inputs.w1.P.value) * (Math.PI / 180); // Convert to radians
+            const D1 = getRadioValue(inputs.w1.D);
+
+            const show2 = inputs.w2.show.checked;
+            const A2 = parseFloat(inputs.w2.A.value);
+            const F2 = parseFloat(inputs.w2.F.value);
+            const P2 = parseFloat(inputs.w2.P.value) * (Math.PI / 180); // Convert to radians
+            const D2 = getRadioValue(inputs.w2.D);
+
+            const showResult = inputs.result.checked;
+
+            // Spatial scaling factor (k related) - how many pixels per wave cycle
+            const spatialScale = 150; 
+            
+            // Base speed multiplier (ω related)
+            const speedMultiplier = 5;
+
+            ctx.lineWidth = 3;
+
+            // Arrays to store Y values for resultant calculation
+            const y1_arr = new Float32Array(width);
+            const y2_arr = new Float32Array(width);
+
+            // Calculate wave 1
+            if (show1 || showResult) {
+                for(let x = 0; x < width; x++) {
+                    // Equation: y = A * sin(2π * f * (x/scale) - direction * speed * t + phase)
+                    // We use + for direction instead of - to make D=1 move right intuitively
+                    const phasePart = 2 * Math.PI * F1 * (x / spatialScale);
+                    const timePart = D1 * speedMultiplier * F1 * time;
+                    y1_arr[x] = A1 * Math.sin(phasePart - timePart + P1);
+                }
+            }
+
+            // Calculate wave 2
+            if (show2 || showResult) {
+                for(let x = 0; x < width; x++) {
+                    const phasePart = 2 * Math.PI * F2 * (x / spatialScale);
+                    const timePart = D2 * speedMultiplier * F2 * time;
+                    y2_arr[x] = A2 * Math.sin(phasePart - timePart + P2);
+                }
+            }
+
+            // Draw Wave 1 (Blue)
+            if (show1) {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(59, 130, 246, 0.7)'; // Blue 500 with opacity
+                for(let x = 0; x < width; x++) {
+                    const y = centerY - y1_arr[x]; // Subtract because canvas Y goes down
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+
+            // Draw Wave 2 (Red)
+            if (show2) {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(239, 68, 68, 0.7)'; // Red 500 with opacity
+                for(let x = 0; x < width; x++) {
+                    const y = centerY - y2_arr[x];
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+
+            // Draw Resultant Wave (Purple/Magenta)
+            if (showResult) {
+                ctx.beginPath();
+                ctx.strokeStyle = '#c084fc'; // Purple 400
+                ctx.lineWidth = 4;
+                ctx.shadowColor = 'rgba(192, 132, 252, 0.5)';
+                ctx.shadowBlur = 8;
+                
+                for(let x = 0; x < width; x++) {
+                    // Superposition Principle: y_res = y1 + y2
+                    const y_res = y1_arr[x] + y2_arr[x]; 
+                    const y = centerY - y_res;
+                    
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                
+                // Reset shadow
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Animation Loop
+        function animate() {
+            if (!isPlaying) return;
+            draw();
+            time += timeStep;
+            requestAnimationFrame(animate);
+        }
+
+        // Initialization
+        updateLabels();
+        animate();
+
+    </script>
+</body>
+</html>

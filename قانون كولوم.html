@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة ثلاثية الأبعاد لقانون كولوم</title>
+    <!-- مكتبة Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- مكتبة Three.js للرسم ثلاثي الأبعاد -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- أداة التحكم بالكاميرا في Three.js -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- مكتبة Chart.js للرسم البياني -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
+        canvas { display: block; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="h-screen w-full flex flex-col overflow-hidden">
+
+    <!-- شريط العنوان -->
+    <header class="bg-indigo-600 text-white p-2 px-4 shadow-md flex justify-between items-center z-10">
+        <h1 class="text-xl md:text-2xl font-bold">محاكاة قانون كولوم ثلاثية الأبعاد</h1>
+        <div class="text-xs md:text-sm bg-indigo-800 px-3 py-1 rounded">
+            القانون: F = k * |q₁ * q₂| / r²
+        </div>
+    </header>
+
+    <!-- منطقة المحتوى الرئيسية -->
+    <div class="flex flex-1 flex-col md:flex-row overflow-hidden">
+        
+        <!-- اللوحة الجانبية اليمنى: لوحة التحكم (25%) -->
+        <aside class="w-full md:w-1/4 bg-white shadow-lg flex flex-col p-3 md:p-4 overflow-y-auto custom-scrollbar z-10">
+            <h2 class="text-lg font-semibold mb-3 text-gray-800 border-b pb-1">لوحة التحكم</h2>
+            
+            <!-- الشحنة الأولى -->
+            <div class="mb-4">
+                <label class="block text-gray-700 mb-1 text-sm font-medium">الشحنة الأولى (q₁) [ميكرو كولوم]</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" id="q1Slider" min="-10" max="10" value="5" class="w-full accent-red-500">
+                    <span id="q1Val" class="font-mono bg-gray-100 px-2 py-1 rounded w-12 text-center text-red-600 font-bold text-sm">5</span>
+                </div>
+            </div>
+
+            <!-- الشحنة الثانية -->
+            <div class="mb-4">
+                <label class="block text-gray-700 mb-1 text-sm font-medium">الشحنة الثانية (q₂) [ميكرو كولوم]</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" id="q2Slider" min="-10" max="10" value="-5" class="w-full accent-blue-500">
+                    <span id="q2Val" class="font-mono bg-gray-100 px-2 py-1 rounded w-12 text-center text-blue-600 font-bold text-sm">-5</span>
+                </div>
+            </div>
+
+            <!-- المسافة -->
+            <div class="mb-4">
+                <label class="block text-gray-700 mb-1 text-sm font-medium">المسافة (r) [سنتيمتر]</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" id="rSlider" min="1" max="15" value="5" class="w-full accent-green-500">
+                    <span id="rVal" class="font-mono bg-gray-100 px-2 py-1 rounded w-12 text-center text-green-600 font-bold text-sm">5</span>
+                </div>
+            </div>
+
+            <!-- عرض النتائج الحالية -->
+            <div class="bg-indigo-50 rounded-lg p-3 mb-4 border border-indigo-100 flex-1 flex flex-col justify-center">
+                <h3 class="text-xs font-bold text-indigo-800 mb-1">القوة الكهروستاتيكية (F):</h3>
+                <div class="text-xl font-mono text-center text-indigo-900 mb-1">
+                    <span id="forceVal">0.00</span> نيوتن
+                </div>
+                <div id="forceType" class="text-center text-xs font-bold text-gray-600">نوع القوة: --</div>
+            </div>
+
+            <!-- أزرار التسجيل -->
+            <div class="flex flex-col gap-2 mt-auto">
+                <button id="recordBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-1.5 px-4 rounded transition-colors text-sm">
+                    تسجيل النتيجة
+                </button>
+                <button id="clearBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-1.5 px-4 rounded transition-colors text-sm">
+                    مسح البيانات
+                </button>
+            </div>
+        </aside>
+
+        <!-- المنطقة الوسطى: العرض ثلاثي الأبعاد (50%) -->
+        <main class="w-full md:w-2/4 bg-gray-900 relative" id="canvas-container">
+            <!-- سيتم إضافة الـ Canvas الخاص بـ Three.js هنا -->
+            <div class="absolute top-4 left-4 bg-black/50 text-white text-xs p-2 rounded pointer-events-none">
+                استخدم الفأرة للتدوير (سحب) والتقريب (عجلة الفأرة)
+            </div>
+        </main>
+
+        <!-- اللوحة الجانبية اليسرى: البيانات والرسم البياني (25%) -->
+        <aside class="w-full md:w-1/4 bg-white shadow-lg flex flex-col border-l border-gray-200 z-10 overflow-hidden">
+            
+            <!-- الرسم البياني (الجزء العلوي) -->
+            <div class="h-1/2 p-2 border-b border-gray-200 flex flex-col">
+                <div class="flex justify-between items-center mb-1">
+                    <h2 class="text-sm font-semibold text-gray-800">الرسم البياني</h2>
+                    <select id="graphType" class="text-xs border border-gray-300 rounded p-1 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                        <option value="q1q2">القوة / (q₁×q₂)</option>
+                        <option value="r2">القوة / مربع المسافة</option>
+                    </select>
+                </div>
+                <div class="flex-1 relative w-full min-h-0">
+                    <canvas id="coulombChart"></canvas>
+                </div>
+            </div>
+
+            <!-- جدول البيانات (الجزء السفلي) -->
+            <div class="h-1/2 p-2 flex flex-col">
+                <h2 class="text-sm font-semibold mb-1 text-gray-800">النتائج المسجلة</h2>
+                <div class="overflow-y-auto custom-scrollbar flex-1 border border-gray-200 rounded min-h-0">
+                    <table class="w-full text-xs text-center">
+                        <thead class="bg-gray-100 text-gray-700 sticky top-0">
+                            <tr>
+                                <th class="p-1 border-b">q₁</th>
+                                <th class="p-1 border-b">q₂</th>
+                                <th class="p-1 border-b">r</th>
+                                <th class="p-1 border-b">r²</th>
+                                <th class="p-1 border-b">F (N)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataTableBody">
+                            <!-- سيتم إضافة الصفوف هنا ديناميكياً -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- الكود البرمجي للمحاكاة -->
+    <script>
+        // ==========================================
+        // 1. المتغيرات الفيزيائية وتهيئة التطبيق
+        // ==========================================
+        const k = 9e9; // ثابت كولوم (N*m^2/C^2)
+        let q1 = 5; // ميكرو كولوم
+        let q2 = -5; // ميكرو كولوم
+        let r = 5; // سنتيمتر
+        let force = 0; // نيوتن
+        
+        let recordedData = [];
+
+        // عناصر الواجهة
+        const q1Slider = document.getElementById('q1Slider');
+        const q2Slider = document.getElementById('q2Slider');
+        const rSlider = document.getElementById('rSlider');
+        const q1Val = document.getElementById('q1Val');
+        const q2Val = document.getElementById('q2Val');
+        const rVal = document.getElementById('rVal');
+        const forceVal = document.getElementById('forceVal');
+        const forceType = document.getElementById('forceType');
+        const graphTypeSelect = document.getElementById('graphType');
+        
+        // ==========================================
+        // 2. إعداد الرسم البياني (Chart.js)
+        // ==========================================
+        const ctx = document.getElementById('coulombChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'القوة (N) مقابل حاصل ضرب الشحنتين (μC²)',
+                    data: [],
+                    backgroundColor: '#4f46e5',
+                    borderColor: '#4f46e5',
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    showLine: true // تم تفعيل هذه الخاصية لرسم خط بين النقاط
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        title: { display: true, text: 'حاصل ضرب الشحنتين q₁×q₂ (μC²)' }
+                    },
+                    y: {
+                        title: { display: true, text: 'القوة (N)' },
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => `q₁q₂: ${ctx.parsed.x}μC², F: ${ctx.parsed.y.toFixed(2)}N`
+                        }
+                    }
+                }
+            }
+        });
+
+        // ==========================================
+        // 3. إعداد Three.js (البيئة ثلاثية الأبعاد)
+        // ==========================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x111827); // لون خلفية داكن
+
+        // الكاميرا
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 10, 20);
+
+        // المصير (Renderer)
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.shadowMap.enabled = true;
+        container.appendChild(renderer.domElement);
+
+        // أدوات التحكم (OrbitControls)
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // الإضاءة
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(10, 20, 10);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        // الشبكة الأرضية (Grid) للمساعدة في تقدير المسافات
+        const gridHelper = new THREE.GridHelper(30, 30, 0x444444, 0x222222);
+        gridHelper.position.y = -3;
+        scene.add(gridHelper);
+
+        // الشحنات (كرات)
+        const sphereGeometry = new THREE.SphereGeometry(1, 32, 32);
+        
+        // خامات الكرات
+        const matPos = new THREE.MeshPhongMaterial({ color: 0xff3b30, emissive: 0x440000 }); // أحمر
+        const matNeg = new THREE.MeshPhongMaterial({ color: 0x007aff, emissive: 0x000044 }); // أزرق
+        const matNeutral = new THREE.MeshPhongMaterial({ color: 0x8e8e93 }); // رمادي متعادل
+
+        const sphere1 = new THREE.Mesh(sphereGeometry, matPos);
+        const sphere2 = new THREE.Mesh(sphereGeometry, matNeg);
+        sphere1.castShadow = true;
+        sphere2.castShadow = true;
+        scene.add(sphere1);
+        scene.add(sphere2);
+
+        // خط المسافة المتقطع بين الشحنتين
+        const lineMaterial = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.5, gapSize: 0.2 });
+        const lineGeometry = new THREE.BufferGeometry();
+        
+        // إضافة نقاط مبدئية لتجنب خطأ (undefined) قبل الحساب
+        lineGeometry.setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(1, 0, 0)]);
+        
+        const line = new THREE.Line(lineGeometry, lineMaterial);
+        line.computeLineDistances();
+        scene.add(line);
+
+        // أسهم القوة
+        const arrowDir1 = new THREE.Vector3();
+        const arrowDir2 = new THREE.Vector3();
+        const arrow1 = new THREE.ArrowHelper(arrowDir1, sphere1.position, 2, 0xffff00, 0.5, 0.5);
+        const arrow2 = new THREE.ArrowHelper(arrowDir2, sphere2.position, 2, 0xffff00, 0.5, 0.5);
+        scene.add(arrow1);
+        scene.add(arrow2);
+
+        // دالة تغيير حجم الشاشة
+        window.addEventListener('resize', () => {
+            if(!container) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        // ==========================================
+        // 4. الحسابات الفيزيائية وتحديث الواجهة
+        // ==========================================
+        function updatePhysics() {
+            // تحديث المتغيرات من شرائط التمرير
+            q1 = parseFloat(q1Slider.value);
+            q2 = parseFloat(q2Slider.value);
+            r = parseFloat(rSlider.value);
+
+            // تحديث نصوص الواجهة
+            q1Val.innerText = q1;
+            q2Val.innerText = q2;
+            rVal.innerText = r;
+
+            // تغيير ألوان النصوص حسب الشحنة
+            q1Val.className = `font-mono px-2 py-1 rounded w-12 text-center font-bold bg-gray-100 ${q1 > 0 ? 'text-red-600' : (q1 < 0 ? 'text-blue-600' : 'text-gray-600')}`;
+            q2Val.className = `font-mono px-2 py-1 rounded w-12 text-center font-bold bg-gray-100 ${q2 > 0 ? 'text-red-600' : (q2 < 0 ? 'text-blue-600' : 'text-gray-600')}`;
+
+            // حساب القوة الكهروستاتيكية
+            // التحويل: Q بالمايكرو كولوم (* 10^-6)، r بالسنتيمتر (* 10^-2)
+            // F = k * (|q1 * 10^-6| * |q2 * 10^-6|) / (r * 10^-2)^2
+            // F = 8.987e9 * 1e-12 / 1e-4 * (|q1*q2| / r^2) = 89.87 * (|q1*q2| / r^2)
+            let q1_coulombs = q1 * 1e-6;
+            let q2_coulombs = q2 * 1e-6;
+            let r_meters = r * 1e-2;
+            
+            if (r_meters === 0) r_meters = 0.001; // منع القسمة على صفر
+            
+            force = k * (Math.abs(q1_coulombs * q2_coulombs)) / (r_meters * r_meters);
+            forceVal.innerText = force.toFixed(2);
+
+            // تحديد نوع القوة
+            let isAttraction = (q1 * q2 < 0);
+            let isRepulsion = (q1 * q2 > 0);
+            
+            if (q1 === 0 || q2 === 0) {
+                forceType.innerText = "لا توجد قوة (إحدى الشحنات صفر)";
+                forceType.className = "text-center text-sm font-bold text-gray-500";
+            } else if (isAttraction) {
+                forceType.innerText = "تجاذب (شحنات مختلفة)";
+                forceType.className = "text-center text-sm font-bold text-green-600";
+            } else {
+                forceType.innerText = "تنافر (شحنات متشابهة)";
+                forceType.className = "text-center text-sm font-bold text-red-600";
+            }
+
+            // --- تحديث المشهد ثلاثي الأبعاد ---
+            
+            // تحديد المواضع بناءً على المسافة
+            // سنجعل مركز النظام في النقطة صفر، ونوزع المسافة على الجانبين
+            sphere1.position.set(-r / 2, 0, 0);
+            sphere2.position.set(r / 2, 0, 0);
+
+            // تحديث ألوان الكرات بناءً على الإشارة
+            sphere1.material = q1 > 0 ? matPos : (q1 < 0 ? matNeg : matNeutral);
+            sphere2.material = q2 > 0 ? matPos : (q2 < 0 ? matNeg : matNeutral);
+
+            // تحديث حجم الكرات قليلاً بناءً على قيمة الشحنة (تأثير بصري فقط)
+            let scale1 = 0.5 + Math.abs(q1) * 0.05;
+            let scale2 = 0.5 + Math.abs(q2) * 0.05;
+            if(q1 === 0) scale1 = 0.5;
+            if(q2 === 0) scale2 = 0.5;
+            sphere1.scale.set(scale1, scale1, scale1);
+            sphere2.scale.set(scale2, scale2, scale2);
+
+            // تحديث خط المسافة
+            lineGeometry.setFromPoints([sphere1.position, sphere2.position]);
+            line.computeLineDistances();
+
+            // تحديث الأسهم (القوة)
+            if (force === 0) {
+                arrow1.visible = false;
+                arrow2.visible = false;
+            } else {
+                arrow1.visible = true;
+                arrow2.visible = true;
+                
+                // تحديد الاتجاهات
+                if (isAttraction) {
+                    // الأسهم تشير نحو بعضها
+                    arrowDir1.set(1, 0, 0); // من الأولى للثانية (لليمين)
+                    arrowDir2.set(-1, 0, 0); // من الثانية للأولى (لليسار)
+                    arrow1.setColor(0x00ff00); // لون أخضر للتجاذب
+                    arrow2.setColor(0x00ff00);
+                } else {
+                    // الأسهم تشير بعيداً عن بعضها (تنافر)
+                    arrowDir1.set(-1, 0, 0); // لليسار
+                    arrowDir2.set(1, 0, 0); // لليمين
+                    arrow1.setColor(0xffaa00); // لون برتقالي للتنافر
+                    arrow2.setColor(0xffaa00);
+                }
+
+                // حساب طول السهم للتمثيل البصري (استخدام دالة لوغاريتمية كي لا يمتد السهم بشكل مبالغ فيه عند المسافات القريبة جداً)
+                let visualLength = Math.max(1, Math.log(force + 1));
+                
+                // التأكد من أن الأسهم تبدأ من حافة الكرة وليس من مركزها
+                arrow1.position.copy(sphere1.position).addScaledVector(arrowDir1, scale1);
+                arrow2.position.copy(sphere2.position).addScaledVector(arrowDir2, scale2);
+                
+                arrow1.setDirection(arrowDir1);
+                arrow2.setDirection(arrowDir2);
+                arrow1.setLength(visualLength, visualLength * 0.3, visualLength * 0.2);
+                arrow2.setLength(visualLength, visualLength * 0.3, visualLength * 0.2);
+            }
+        }
+
+        // ==========================================
+        // 5. تسجيل البيانات وتحديث الجدول
+        // ==========================================
+        const recordBtn = document.getElementById('recordBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const dataTableBody = document.getElementById('dataTableBody');
+
+        recordBtn.addEventListener('click', () => {
+            // حفظ البيانات
+            const dataPoint = {
+                q1: q1,
+                q2: q2,
+                r: r,
+                f: force
+            };
+            recordedData.push(dataPoint);
+            
+            // إضافة صف للجدول
+            const row = document.createElement('tr');
+            row.className = 'border-b hover:bg-gray-50 text-xs';
+            row.innerHTML = `
+                <td class="p-1 ${q1>0?'text-red-600':(q1<0?'text-blue-600':'')}">${q1}</td>
+                <td class="p-1 ${q2>0?'text-red-600':(q2<0?'text-blue-600':'')}">${q2}</td>
+                <td class="p-1 text-green-600">${r}</td>
+                <td class="p-1 text-purple-600">${(r * r).toFixed(2)}</td>
+                <td class="p-1 font-bold">${force.toFixed(2)}</td>
+            `;
+            // إضافة في بداية الجدول (الأحدث بالأعلى)
+            dataTableBody.insertBefore(row, dataTableBody.firstChild);
+
+            // تحديث الرسم البياني
+            updateChart();
+        });
+
+        clearBtn.addEventListener('click', () => {
+            recordedData = [];
+            dataTableBody.innerHTML = '';
+            updateChart();
+        });
+
+        // إضافة مستمع التغيير للقائمة المنسدلة لتحديث الرسم البياني فوراً
+        graphTypeSelect.addEventListener('change', updateChart);
+
+        function updateChart() {
+            const graphType = graphTypeSelect.value;
+            
+            // تحديث عناوين المحاور والنوافذ المنبثقة (Tooltips) بناءً على الاختيار
+            if (graphType === 'q1q2') {
+                chart.options.scales.x.title.text = 'حاصل ضرب الشحنتين q₁×q₂ (μC²)';
+                chart.data.datasets[0].label = 'القوة (N) مقابل حاصل ضرب الشحنتين';
+                chart.options.plugins.tooltip.callbacks.label = (ctx) => `q₁q₂: ${ctx.parsed.x}μC², F: ${ctx.parsed.y.toFixed(2)}N`;
+            } else {
+                chart.options.scales.x.title.text = 'مربع المسافة r² (cm²)';
+                chart.data.datasets[0].label = 'القوة (N) مقابل مربع المسافة';
+                chart.options.plugins.tooltip.callbacks.label = (ctx) => `r²: ${ctx.parsed.x.toFixed(2)}cm², F: ${ctx.parsed.y.toFixed(2)}N`;
+            }
+
+            // تجهيز البيانات للرسم بناءً على الاختيار
+            const chartData = recordedData.map(d => {
+                if (graphType === 'q1q2') {
+                    return { x: d.q1 * d.q2, y: d.f };
+                } else {
+                    return { x: d.r * d.r, y: d.f };
+                }
+            });
+
+            // التحقق من وجود شحنات مختلفة (حاصل ضرب سالب) لعكس المحور لتظهر من اليمين
+            if (graphType === 'q1q2') {
+                const hasNegative = chartData.some(d => d.x < 0);
+                if (hasNegative) {
+                    chart.options.scales.x.reverse = true; // عكس المحور لتظهر القيم السالبة ممتدة لليمين
+                } else {
+                    chart.options.scales.x.reverse = false;
+                }
+            } else {
+                chart.options.scales.x.reverse = false;
+            }
+            
+            // ترتيب البيانات بناء على محور x لتظهر بخطوط مستقيمة إن أردنا
+            chartData.sort((a, b) => a.x - b.x);
+
+            chart.data.datasets[0].data = chartData;
+            chart.update(); // إعادة رسم المخطط بالإعدادات والبيانات الجديدة
+        }
+
+        // مستمعات التغيير لشرائط التمرير
+        q1Slider.addEventListener('input', updatePhysics);
+        q2Slider.addEventListener('input', updatePhysics);
+        rSlider.addEventListener('input', updatePhysics);
+
+        // ==========================================
+        // 6. حلقة التحديث للأنيميشن (Animation Loop)
+        // ==========================================
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update(); // مطلوب عند تفعيل Damping
+            renderer.render(scene, camera);
+        }
+
+        // تهيئة المشهد عند البداية
+        window.onload = function() {
+            updatePhysics();
+            animate();
+        };
+
+    </script>
+</body>
+</html>

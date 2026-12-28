@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر الفيزياء التفاعلي</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            touch-action: pan-y;
+        }
+        
+        /* حركة دوران الحلقات ثلاثية الأبعاد */
+        @keyframes spinZ {
+            from { transform: rotateZ(0deg); }
+            to { transform: rotateZ(360deg); }
+        }
+        .animate-spin-z {
+            animation: spinZ var(--spin-duration, 4s) linear infinite var(--spin-direction, normal);
+        }
+        
+        /* حركات تدفق أسهم التيار داخل السلك ثلاثي الأبعاد */
+        @keyframes flow-up-3d {
+            from { transform: translateY(0%); }
+            to { transform: translateY(-50%); }
+        }
+        @keyframes flow-down-3d {
+            from { transform: translateY(-50%); }
+            to { transform: translateY(0%); }
+        }
+        .flow-up-3d {
+            animation: flow-up-3d var(--flow-duration, 1s) linear infinite;
+        }
+        .flow-down-3d {
+            animation: flow-down-3d var(--flow-duration, 1s) linear infinite;
+        }
+
+        /* تنسيق أشرطة التمرير */
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #f59e0b;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+            border: 2px solid white;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: #e2e8f0;
+            height: 8px;
+            border-radius: 4px;
+        }
+
+        /* أشرطة التمرير المخصصة للوحة التحكم */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 overflow-x-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        const Icon = ({ name, size = 24, className = "" }) => {
+            const containerRef = useRef(null);
+            
+            useEffect(() => {
+                if (window.lucide && containerRef.current) {
+                    containerRef.current.innerHTML = `<i data-lucide="${name}"></i>`;
+                    window.lucide.createIcons({
+                        root: containerRef.current,
+                        attrs: { style: `width: ${size}px; height: ${size}px;`, class: className },
+                        nameAttr: 'data-lucide'
+                    });
+                }
+            }, [name, size, className]);
+
+            return <span ref={containerRef} className="inline-flex items-center justify-center" dangerouslySetInnerHTML={{ __html: '' }}></span>;
+        };
+
+        function App() {
+            const [current, setCurrent] = useState(10);
+            const [distance, setDistance] = useState(0.05);
+            const [direction, setDirection] = useState('up');
+            const [magneticField, setMagneticField] = useState(0);
+            
+            // حالات الفراغ ثلاثي الأبعاد
+            const [rotation, setRotation] = useState({ x: 20, y: -30 });
+            const [compassPos, setCompassPos] = useState({ x: 100, y: 0 }); // إحداثيات البوصلة على مستوى المجال
+            const [dragMode, setDragMode] = useState('none');
+            const isDragging = useRef(false);
+            const lastPos = useRef({ x: 0, y: 0 });
+
+            const wireWidth = 20;
+            const wireHeight = 800; // تم زيادة الطول لتغطية الشاشة بالكامل دون اقتطاع
+            const MU_0 = 4 * Math.PI * Math.pow(10, -7);
+
+            useEffect(() => {
+                const safeDistance = distance > 0 ? distance : 0.01;
+                const safeCurrent = isNaN(current) ? 0 : Math.abs(current);
+                const B = (MU_0 * safeCurrent) / (2 * Math.PI * safeDistance);
+                setMagneticField(B || 0);
+            }, [current, distance]);
+
+            // حساب مسافات حلقات المجال لتكون متقاربة بالقرب من السلك وتتباعد تدريجياً
+            const ringsData = useMemo(() => {
+                const count = Math.floor(current / 12) + 2;
+                return Array.from({length: count}, (_, i) => {
+                    const radius = 20 + (i * 12) + (i * i * 4);
+                    return {
+                        radius,
+                        opacity: Math.max(0.15, 1 - (i * 0.12)),
+                        strokeWidth: Math.max(1, 4 - i * 0.4)
+                    };
+                });
+            }, [current]);
+
+            // أحداث التفاعل (دوران المشهد وسحب البوصلة)
+            const handlePointerDown = (e, mode = 'rotate') => {
+                isDragging.current = true;
+                setDragMode(mode);
+                lastPos.current = { x: e.clientX, y: e.clientY };
+                e.target.setPointerCapture(e.pointerId);
+            };
+
+            const handlePointerMove = (e) => {
+                if (!isDragging.current) return;
+                const deltaX = e.clientX - lastPos.current.x;
+                const deltaY = e.clientY - lastPos.current.y;
+                
+                if (dragMode === 'rotate') {
+                    setRotation(prev => ({
+                        x: Math.max(-90, Math.min(90, prev.x - deltaY * 0.5)),
+                        y: prev.y + deltaX * 0.5
+                    }));
+                } else if (dragMode === 'compass') {
+                    // سحب البوصلة ضمن المستوى وتطبيق معامل تعويض المنظور لتسهيل التحكم
+                    setCompassPos(prev => {
+                        const newX = prev.x + deltaX * 1.5;
+                        const newY = prev.y + deltaY * 2.5; 
+                        const r = Math.sqrt(newX * newX + newY * newY);
+                        // تقييد البوصلة ضمن حدود معينة
+                        if (r > 190) return { x: (newX / r) * 190, y: (newY / r) * 190 };
+                        return { x: newX, y: newY };
+                    });
+                }
+                
+                lastPos.current = { x: e.clientX, y: e.clientY };
+            };
+
+            const handlePointerUp = (e) => {
+                isDragging.current = false;
+                setDragMode('none');
+                e.target.releasePointerCapture(e.pointerId);
+            };
+
+            const WireFace = ({ transform }) => (
+                <div style={{
+                    position: 'absolute', left: '50%', top: '50%',
+                    width: `${wireWidth}px`, height: `${wireHeight}px`,
+                    marginLeft: `-${wireWidth/2}px`, marginTop: `-${wireHeight/2}px`,
+                    background: 'linear-gradient(to right, #1e293b, #64748b, #1e293b)',
+                    transform: transform,
+                    overflow: 'hidden',
+                    borderLeft: '1px solid rgba(255,255,255,0.1)',
+                    borderRight: '1px solid rgba(0,0,0,0.3)'
+                }}>
+                    <div className={direction === 'up' ? 'flow-up-3d' : 'flow-down-3d'} style={{ 
+                        '--flow-duration': `${2.5 - (current / 100) * 2.3}s`, 
+                        height: '200%', width: '100%',
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-around' 
+                    }}>
+                        {Array.from({length: 12}).map((_, i) => (
+                            <div key={i} style={{ color: '#fbbf24', padding: '15px 0' }}>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" style={{transform: direction === 'up' ? 'rotate(-90deg)' : 'rotate(90deg)'}}>
+                                    <polyline points="9 18 15 12 9 6" />
+                                </svg>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            const WireCap = ({ transform, type }) => (
+                <div style={{
+                    position: 'absolute', left: '50%', top: '50%',
+                    width: `${wireWidth}px`, height: `${wireWidth}px`,
+                    marginLeft: `-${wireWidth/2}px`, marginTop: `-${wireWidth/2}px`,
+                    background: '#0f172a',
+                    transform: transform,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    borderRadius: '50%',
+                    border: '1px solid #475569',
+                    boxShadow: 'inset 0 0 4px rgba(0,0,0,0.8)'
+                }}>
+                    {type === 'dot' ? (
+                        <div style={{width: '6px', height: '6px', background: '#fbbf24', borderRadius: '50%', boxShadow: '0 0 4px #fbbf24'}} />
+                    ) : (
+                        <div style={{color: '#fbbf24', fontSize: '16px', fontWeight: 'bold', lineHeight: 1, textShadow: '0 0 4px #fbbf24', marginTop: '-2px'}}>×</div>
+                    )}
+                </div>
+            );
+
+            const render3DRings = () => ringsData.map((r, i) => {
+                const size = r.radius * 2;
+                const center = r.radius;
+                return (
+                    <div key={i} style={{
+                        position: 'absolute', left: '50%', top: '50%',
+                        width: `${size}px`, height: `${size}px`,
+                        transform: `translate(-50%, -50%) rotateX(90deg)`,
+                        pointerEvents: 'none',
+                        transformStyle: 'preserve-3d'
+                    }}>
+                        <svg viewBox={`0 0 ${size} ${size}`} width="100%" height="100%" className="animate-spin-z" style={{
+                            '--spin-duration': `${Math.max(0.5, 12-current/8)}s`,
+                            '--spin-direction': direction==='up'?'reverse':'normal',
+                            overflow: 'visible'
+                        }}>
+                            <circle cx={center} cy={center} r={r.radius} fill="none" stroke="#38bdf8" strokeWidth={r.strokeWidth} strokeDasharray={`${15 + i*2}, ${8 + i}`} opacity={r.opacity} />
+                            <path 
+                                d={`M ${size - 5} ${center + 6} L ${size} ${center - 6} L ${size + 5} ${center + 6}`} 
+                                fill="#38bdf8" 
+                                opacity={Math.min(1, r.opacity + 0.4)} 
+                                transform={direction === 'down' ? `rotate(180, ${size}, ${center})` : ""} 
+                            />
+                            <path 
+                                d={`M ${-5} ${center - 6} L 0 ${center + 6} L ${5} ${center - 6}`} 
+                                fill="#38bdf8" 
+                                opacity={Math.min(1, r.opacity + 0.4)} 
+                                transform={direction === 'down' ? `rotate(180, 0, ${center})` : ""} 
+                            />
+                        </svg>
+                    </div>
+                );
+            });
+
+            // رسم البوصلة داخل المشهد 3D (تتثبت في مستوى المجال المغناطيسي)
+            const renderCompass = () => {
+                // حساب زاوية الإبرة (المجال دائمًا مماس للدوائر المتمركزة عند السلك)
+                const compassAngle = Math.atan2(compassPos.y, compassPos.x) * (180 / Math.PI) + (direction === 'up' ? 0 : 180);
+
+                return (
+                    <div style={{
+                        position: 'absolute', left: '50%', top: '50%',
+                        width: 0, height: 0,
+                        transform: `rotateX(90deg)`,
+                        transformStyle: 'preserve-3d',
+                        zIndex: 50
+                    }}>
+                        <div 
+                            style={{
+                                position: 'absolute',
+                                left: `${compassPos.x}px`,
+                                top: `${compassPos.y}px`,
+                                transform: 'translate(-50%, -50%)',
+                                width: '48px', height: '48px',
+                                cursor: dragMode === 'compass' ? 'grabbing' : 'grab',
+                                pointerEvents: 'auto'
+                            }}
+                            onPointerDown={(e) => { e.stopPropagation(); handlePointerDown(e, 'compass'); }}
+                        >
+                            <svg viewBox="-24 -24 48 48" width="100%" height="100%" style={{ overflow: 'visible' }}>
+                                {/* قاعدة البوصلة */}
+                                <circle r="24" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" className="shadow-lg" />
+                                <circle r="20" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1" />
+                                
+                                {/* إتجاهات وهمية على البوصلة */}
+                                <text x="0" y="-14" fontSize="7" fill="#94a3b8" textAnchor="middle" fontWeight="900">N</text>
+                                <text x="0" y="19" fontSize="7" fill="#94a3b8" textAnchor="middle" fontWeight="900">S</text>
+                                <text x="16" y="2.5" fontSize="7" fill="#94a3b8" textAnchor="middle" fontWeight="900">E</text>
+                                <text x="-16" y="2.5" fontSize="7" fill="#94a3b8" textAnchor="middle" fontWeight="900">W</text>
+                                
+                                {/* الإبرة المغناطيسية */}
+                                <g transform={`rotate(${compassAngle})`} style={{ transition: 'transform 0.15s ease-out' }}>
+                                    <polygon points="0,-16 5,0 0,3 -5,0" fill="#ef4444" />
+                                    <polygon points="0,16 5,0 0,3 -5,0" fill="#3b82f6" />
+                                    <circle r="3" fill="#cbd5e1" />
+                                    <circle r="1.5" fill="#334155" />
+                                </g>
+                                
+                                {/* زجاج البوصلة وإضاءته */}
+                                <circle r="22" fill="url(#compass-glass)" pointerEvents="none" />
+                                <defs>
+                                    <linearGradient id="compass-glass" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor="#ffffff" stopOpacity="0.7" />
+                                        <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                        </div>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="min-h-screen lg:h-screen lg:overflow-hidden w-full p-4 md:p-6 flex flex-col items-center bg-slate-50 relative">
+                    {/* شارة الإعداد العائمة */}
+                    <div className="absolute top-4 left-4 md:top-6 md:left-6 bg-white/90 backdrop-blur-md px-4 py-2 rounded-full shadow-md border border-slate-200 flex items-center gap-2 z-50">
+                        <Icon name="award" className="text-amber-500" size={18} />
+                        <span className="text-slate-800 font-black text-xs md:text-sm">إعداد أ/ وليد عزت</span>
+                    </div>
+
+                    <div className="max-w-[1400px] w-full h-full flex flex-col mt-12 md:mt-0 pt-2 lg:pt-8">
+                        
+                        <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 w-full flex-1 min-h-0">
+                            
+                            {/* قسم العرض والمحاكاة (يأخذ المساحة الأكبر) */}
+                            <div className="flex-1 bg-white p-4 md:p-6 rounded-[2rem] shadow-xl border border-slate-200 flex flex-col min-h-[50vh] lg:min-h-0">
+                                <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="bg-amber-100 p-3 rounded-2xl shadow-sm">
+                                            <Icon name="zap" className="text-amber-600" size={28} />
+                                        </div>
+                                        <div>
+                                            <h1 className="text-xl md:text-2xl font-black text-slate-800 tracking-tight">مختبر الفيزياء التفاعلي</h1>
+                                            <p className="text-slate-400 text-xs font-bold">المجال المغناطيسي لسلك مستقيم</p>
+                                        </div>
+                                    </div>
+                                    <div className="bg-slate-100 px-4 py-1.5 rounded-full border border-slate-200">
+                                        <span className="text-slate-600 font-bold text-xs">قانون أمبير الدائري</span>
+                                    </div>
+                                </div>
+
+                                <div className="flex-1 relative bg-slate-950 rounded-[1.5rem] mb-4 overflow-hidden border-[6px] border-slate-900 shadow-inner group cursor-grab active:cursor-grabbing min-h-[300px]"
+                                     onPointerDown={(e) => handlePointerDown(e, 'rotate')}
+                                     onPointerMove={handlePointerMove}
+                                     onPointerUp={handlePointerUp}
+                                     onPointerLeave={handlePointerUp}
+                                     style={{ touchAction: 'none' }}
+                                >
+                                    <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-white/10 border border-white/20 px-4 py-1.5 rounded-full backdrop-blur-md text-white/90 text-xs font-bold flex items-center gap-2 pointer-events-none z-20 whitespace-nowrap">
+                                        <Icon name="compass" size={16} className="text-amber-400 animate-pulse" />
+                                        اسحب البوصلة للاختبار، والفراغ للتدوير
+                                    </div>
+
+                                    <div style={{
+                                        position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                                        perspective: '1200px',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                    }}>
+                                        <div style={{
+                                            position: 'relative', width: 0, height: 0,
+                                            transformStyle: 'preserve-3d',
+                                            transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`,
+                                            transition: isDragging.current ? 'none' : 'transform 0.1s ease-out'
+                                        }}>
+                                            {render3DRings()}
+                                            {renderCompass()}
+
+                                            <WireFace transform={`translateZ(${wireWidth/2}px)`} />
+                                            <WireFace transform={`translateZ(-${wireWidth/2}px) rotateY(180deg)`} />
+                                            <WireFace transform={`translateX(-${wireWidth/2}px) rotateY(-90deg)`} />
+                                            <WireFace transform={`translateX(${wireWidth/2}px) rotateY(90deg)`} />
+
+                                            <WireCap transform={`translateY(-${wireHeight/2}px) rotateX(90deg)`} type={direction === 'up' ? 'dot' : 'x'} />
+                                            <WireCap transform={`translateY(${wireHeight/2}px) rotateX(-90deg)`} type={direction === 'up' ? 'x' : 'dot'} />
+
+                                            <div style={{
+                                                position: 'absolute', top: `-150px`, left: `35px`,
+                                                transform: `translate(-50%, -50%) rotateY(${-rotation.y}deg) rotateX(${-rotation.x}deg)`,
+                                                color: '#fbbf24', fontSize: '32px', fontWeight: '900', textShadow: '0 4px 15px rgba(0,0,0,0.8)',
+                                                pointerEvents: 'none'
+                                            }}>I</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="absolute bottom-4 right-4 bg-black/40 backdrop-blur-md px-4 py-2 rounded-xl border border-white/10 text-white flex items-center gap-2 pointer-events-none z-20">
+                                        <Icon name="rotate-cw" className={`text-cyan-400 transition-transform ${direction === 'up' ? 'scale-x-[-1]' : ''}`} size={16} />
+                                        <span className="text-[10px] md:text-xs font-bold tracking-wide">
+                                            دوران المجال: {direction === 'up' ? 'عكس عقارب الساعة' : 'مع عقارب الساعة'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* دليل الألوان (مصغر) */}
+                                <div className="flex flex-wrap justify-center gap-2">
+                                    <div className="bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200 flex items-center gap-1.5 shadow-sm">
+                                        <div className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_4px_rgba(251,191,36,0.8)]"></div>
+                                        <span className="text-[10px] md:text-xs font-bold text-slate-600">التيار (I)</span>
+                                    </div>
+                                    <div className="bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200 flex items-center gap-1.5 shadow-sm">
+                                        <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_4px_rgba(56,189,248,0.8)]"></div>
+                                        <span className="text-[10px] md:text-xs font-bold text-slate-600">المجال (B)</span>
+                                    </div>
+                                    <div className="bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200 flex items-center gap-1.5 shadow-sm">
+                                        <div className="w-2.5 h-2.5 rounded-full bg-red-500"></div>
+                                        <span className="text-[10px] md:text-xs font-bold text-slate-600">شمال (N)</span>
+                                    </div>
+                                    <div className="bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200 flex items-center gap-1.5 shadow-sm">
+                                        <div className="w-2.5 h-2.5 rounded-full bg-blue-500"></div>
+                                        <span className="text-[10px] md:text-xs font-bold text-slate-600">جنوب (S)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* قسم التحكم والحسابات (شريط جانبي) */}
+                            <div className="w-full lg:w-[360px] xl:w-[400px] flex flex-col gap-4 overflow-y-auto pb-4 custom-scrollbar flex-shrink-0">
+                                
+                                <div className="bg-white p-5 rounded-[2rem] shadow-xl border border-slate-200 flex flex-col gap-4">
+                                    <button 
+                                        onClick={()=>setDirection(d=>d==='up'?'down':'up')} 
+                                        className="group bg-slate-900 text-white p-4 rounded-2xl flex items-center justify-between hover:bg-slate-800 hover:scale-[1.02] active:scale-95 transition-all shadow-md"
+                                    >
+                                        <div className="text-right">
+                                            <p className="text-[10px] text-slate-400 font-bold uppercase mb-0.5">تغيير القطبية</p>
+                                            <span className="font-black text-sm md:text-base">اتجاه التيار الكهربائي</span>
+                                        </div>
+                                        <div className={`p-2.5 rounded-xl transition-all duration-500 ${direction === 'up' ? 'bg-amber-500' : 'bg-blue-500 rotate-180'}`}>
+                                            <Icon name="arrow-up" className="text-white" size={20} />
+                                        </div>
+                                    </button>
+
+                                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex flex-col justify-center">
+                                        <div className="flex justify-between items-center mb-3 px-1">
+                                            <span className="text-xs font-bold text-slate-500">شدة التيار (I)</span>
+                                            <span className="bg-amber-100 text-amber-700 px-3 py-1 rounded-full font-black text-sm md:text-base">{current} A</span>
+                                        </div>
+                                        <input type="range" min="1" max="100" value={current} onChange={e=>setCurrent(Number(e.target.value))} className="w-full cursor-pointer" />
+                                    </div>
+
+                                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                                        <div className="flex justify-between items-center mb-3 px-1">
+                                            <span className="text-xs font-bold text-slate-500">البعد عن السلك (d)</span>
+                                            <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-black text-sm md:text-base">{distance} m</span>
+                                        </div>
+                                        <input type="range" min="0.01" max="0.5" step="0.01" value={distance} onChange={e=>setDistance(Number(e.target.value))} className="w-full cursor-pointer accent-blue-500" />
+                                    </div>
+                                </div>
+                                
+                                <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-[2rem] text-center border-b-[6px] border-cyan-500 shadow-xl relative overflow-hidden flex-shrink-0">
+                                    <div className="relative z-10">
+                                        <div className="flex flex-col mb-4 gap-3 border-b border-slate-700 pb-4">
+                                            <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] m-0 text-right">حساب شدة المجال (B)</p>
+                                            
+                                            <div className="flex flex-wrap items-center justify-center gap-3 text-cyan-300 font-mono text-xs md:text-sm bg-slate-950/60 p-3 rounded-2xl border border-cyan-500/30 shadow-inner w-full" dir="ltr">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="font-bold text-amber-400">B = </span>
+                                                    <div className="flex flex-col items-center leading-[1.2] font-bold">
+                                                        <span className="border-b-2 border-cyan-300/50 px-1 pb-0.5">μ₀ I</span>
+                                                        <span className="px-1 pt-0.5">2π d</span>
+                                                    </div>
+                                                </div>
+                                                <span className="text-slate-500 font-bold">=</span>
+                                                <div className="flex flex-col items-center leading-[1.2] font-bold text-slate-300">
+                                                    <span className="border-b-2 border-cyan-300/50 px-1 pb-0.5">
+                                                        2 × 10⁻⁷ × <span className="text-amber-400">{current}</span>
+                                                    </span>
+                                                    <span className="px-1 pt-0.5 text-blue-400">{distance}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-baseline justify-center gap-2">
+                                            <span className="text-4xl xl:text-5xl font-mono font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400">
+                                                {Number(magneticField).toExponential(3)}
+                                            </span>
+                                            <span className="text-lg md:text-xl font-bold text-cyan-800">T</span>
+                                        </div>
+                                    </div>
+                                    <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 blur-3xl rounded-full"></div>
+                                </div>
+
+                                <div className="bg-emerald-50 p-5 rounded-[2rem] border border-emerald-100 shadow-sm flex items-center gap-4 flex-shrink-0">
+                                    <div className="bg-emerald-200/50 p-3 rounded-2xl flex-shrink-0">
+                                        <span className="text-3xl">👍</span>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-black text-emerald-900 text-sm md:text-base mb-1">
+                                            قاعدة اليد اليمنى
+                                        </h4>
+                                        <p className="text-emerald-700 text-[10px] md:text-xs leading-relaxed">
+                                            يشير <strong>الإبهام</strong> إلى التيار الكهربائي، ويشير <strong>التفاف الأصابع</strong> إلى اتجاه المجال المغناطيسي.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <footer className="text-center py-2 flex-shrink-0">
+                                    <p className="text-slate-400 text-[9px] font-bold uppercase tracking-[0.3em]">Physics Simulation Lab • 2026</p>
+                                </footer>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

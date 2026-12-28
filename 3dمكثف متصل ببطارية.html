@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة المكثف المستوي ثلاثية الأبعاد</title>
+    <!-- تضمين مكتبة Three.js و OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FontLoader.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { 
+            background-color: #0f172a; 
+            color: white; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            overflow: hidden; 
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        #canvas-container { 
+            position: relative;
+            flex-grow: 1;
+            width: 100%; 
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%); 
+            overflow: hidden;
+            cursor: grab;
+        }
+        #canvas-container:active { cursor: grabbing; }
+        .control-btn { transition: all 0.2s ease; }
+        .control-btn:hover { transform: scale(1.02); }
+        .control-btn:active { transform: scale(0.98); }
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; }
+        
+        .ui-overlay {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 10;
+            width: 100%;
+            max-width: 280px;
+            pointer-events: none;
+        }
+        @media (max-width: 640px) {
+            .ui-overlay {
+                max-width: calc(100% - 30px);
+                top: 10px;
+                right: 15px;
+            }
+        }
+        .ui-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.2rem;
+            padding: 1rem;
+            pointer-events: auto;
+            box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.6);
+        }
+        .switch-toggle {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 0.8rem;
+            background: rgba(255,255,255,0.05);
+            border-radius: 0.75rem;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+        .switch-toggle:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(255,255,255,0.1);
+        }
+        .switch-toggle.active {
+            background: rgba(59, 130, 246, 0.15);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container">
+        <!-- واجهة المستخدم العلوية -->
+        <div class="ui-overlay flex flex-col gap-3">
+            <div class="ui-card">
+                <h1 class="text-lg font-bold mb-1 text-blue-400">محاكاة المكثف 3D</h1>
+                <p class="text-[10px] text-gray-400 mb-3">تحكم في المسارات وشاهد حركة الشحنات</p>
+                
+                <div class="space-y-2">
+                    <!-- مفاتيح التحكم -->
+                    <div id="toggleChargeSwitch" class="switch-toggle">
+                        <span class="text-xs text-slate-200">مفتاح الشحن (K1)</span>
+                        <span id="chargeSwitchLabel" class="text-[10px] font-bold text-red-500">مفتوح 🔓</span>
+                    </div>
+                    <div id="toggleDischargeSwitch" class="switch-toggle">
+                        <span class="text-xs text-slate-200">مفتاح التفريغ (K2)</span>
+                        <span id="dischargeSwitchLabel" class="text-[10px] font-bold text-red-500">مفتوح 🔓</span>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-700">
+                        <button id="resetBtn" class="control-btn w-full bg-slate-700 hover:bg-slate-600 py-2 rounded-lg font-bold text-white text-[11px]">
+                            إعادة ضبط المحاكاة 🔄
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-700 space-y-2 text-[11px]">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">الحالة:</span>
+                        <span id="statusText" class="status-badge bg-slate-800 text-slate-400 px-2 py-0.5">مستقرة</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">نسبة الشحن:</span>
+                        <span id="chargePercent" class="font-mono text-blue-400 font-bold">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- عداد الجهد -->
+            <div class="ui-card bg-black/80 border-amber-500/20 py-2">
+                <div class="text-[9px] text-amber-500 uppercase font-bold tracking-widest mb-0.5 text-center">Voltage (V)</div>
+                <div id="voltageDisplay" class="text-2xl font-mono text-amber-400 text-center">0.00</div>
+            </div>
+        </div>
+
+        <!-- حقوق التصميم -->
+        <div class="absolute bottom-4 right-4 text-[10px] text-blue-300/50 bg-black/20 px-3 py-1 rounded-full backdrop-blur-sm">
+            تصميم: أ. وليد عزت
+        </div>
+    </div>
+
+<script>
+    // الحالة والفيزياء
+    let chargeAmount = 0; 
+    const maxCharge = 100;
+    let electrons = [];
+    let isChargeSwitchClosed = false;
+    let isDischargeSwitchClosed = false;
+    
+    // الألوان الفيزيائية
+    const COLOR_POSITIVE = 0xef4444; // أحمر
+    const COLOR_NEGATIVE = 0x3b82f6; // أزرق
+    
+    // العناصر
+    const chargeSwitchLabel = document.getElementById('chargeSwitchLabel');
+    const dischargeSwitchLabel = document.getElementById('dischargeSwitchLabel');
+    const toggleChargeSwitch = document.getElementById('toggleChargeSwitch');
+    const toggleDischargeSwitch = document.getElementById('toggleDischargeSwitch');
+    const resetBtn = document.getElementById('resetBtn');
+    const statusText = document.getElementById('statusText');
+    const chargePercent = document.getElementById('chargePercent');
+    const voltageDisplay = document.getElementById('voltageDisplay');
+
+    // إعداد Three.js
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    
+    const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 1000);
+    // ضبط الكاميرا لتكون في المنتصف وتستوعب العرض بالكامل
+    camera.position.set(0, 12, 22);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.minDistance = 10;
+    controls.maxDistance = 50;
+
+    // الإضاءة
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const mainLight = new THREE.DirectionalLight(0xffffff, 0.7);
+    mainLight.position.set(5, 15, 10);
+    scene.add(mainLight);
+
+    // شبكة الأرضية
+    const grid = new THREE.GridHelper(30, 30, 0x334155, 0x1e293b);
+    grid.position.y = -5;
+    scene.add(grid);
+
+    // كائنات المحاكاة (تقريب المسافات لتناسب الشاشة)
+    const plateGeo = new THREE.BoxGeometry(4.5, 0.15, 4.5);
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.4 });
+    const topPlate = new THREE.Mesh(plateGeo, plateMat.clone());
+    topPlate.position.y = 1.5;
+    scene.add(topPlate);
+    const bottomPlate = new THREE.Mesh(plateGeo, plateMat.clone());
+    bottomPlate.position.y = -1.5;
+    scene.add(bottomPlate);
+
+    // البطارية (موضع أقرب -7 بدلاً من -9)
+    const battery = new THREE.Group();
+    battery.position.set(-7, -1, 0);
+    const batBody = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2.5, 32), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    const batTop = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.4, 32), new THREE.MeshStandardMaterial({ color: COLOR_POSITIVE }));
+    batTop.position.y = 1.45;
+    const batBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.4, 32), new THREE.MeshStandardMaterial({ color: COLOR_NEGATIVE }));
+    batBottom.position.y = -1.45;
+    battery.add(batBody, batTop, batBottom);
+    scene.add(battery);
+
+    // المصباح (موضع أقرب 7 بدلاً من 9)
+    const lamp = new THREE.Group();
+    lamp.position.set(7, -1, 0);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), new THREE.MeshPhysicalMaterial({ 
+        color: 0xffffff, transmission: 0.9, transparent: true, thickness: 0.5
+    }));
+    bulb.position.y = 1.8;
+    const bulbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.8, 32), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+    const bulbLight = new THREE.PointLight(0xfacc15, 0, 12);
+    bulbLight.position.set(0, 1.8, 0);
+    lamp.add(bulb, bulbBase, bulbLight);
+    scene.add(lamp);
+
+    // المفاتيح
+    function createSwitchMesh(x, y) {
+        const group = new THREE.Group();
+        group.position.set(x, y, 0);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1, 0.15, 0.6), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        const contact1 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshStandardMaterial({ color: 0xd1d5db }));
+        contact1.position.set(-0.35, 0.12, 0);
+        const contact2 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshStandardMaterial({ color: 0xd1d5db }));
+        contact2.position.set(0.35, 0.12, 0);
+        const lever = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.08), new THREE.MeshStandardMaterial({ color: 0xe5e7eb }));
+        lever.position.set(0, 0.12, 0);
+        lever.geometry.translate(0.35, 0, 0); 
+        lever.position.set(-0.35, 0.12, 0);
+        group.add(base, contact1, contact2, lever);
+        scene.add(group);
+        return lever;
+    }
+    const chargeLever = createSwitchMesh(-3.5, -3);
+    const dischargeLever = createSwitchMesh(3.5, -3);
+
+    // الأسلاك (تحديث المسارات بناءً على المواقع الجديدة)
+    function createWire(points) {
+        const curve = new THREE.CatmullRomCurve3(points);
+        const tube = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 64, 0.08, 8, false),
+            new THREE.MeshStandardMaterial({ color: 0x475569 })
+        );
+        scene.add(tube);
+        return curve;
+    }
+
+    // دائرة الشحن
+    const pathChargeLower1 = createWire([
+        new THREE.Vector3(-7, -1.45, 0), // سالب البطارية
+        new THREE.Vector3(-7, -3, 0),
+        new THREE.Vector3(-3.8, -3, 0) 
+    ]);
+    const pathChargeLower2 = createWire([
+        new THREE.Vector3(-3.2, -3, 0), 
+        new THREE.Vector3(0, -3, 0),
+        new THREE.Vector3(0, -1.5, 0) // لوح سالب
+    ]);
+    const pathChargeUpper = createWire([
+        new THREE.Vector3(0, 1.5, 0),   // لوح موجب
+        new THREE.Vector3(-4, 3, 0),
+        new THREE.Vector3(-7, 3, 0),
+        new THREE.Vector3(-7, 1.8, 0)   // موجب البطارية
+    ]);
+
+    // دائرة التفريغ
+    const pathDis1 = createWire([new THREE.Vector3(0, -1.5, 0), new THREE.Vector3(3.2, -3, 0)]);
+    const pathDis2 = createWire([new THREE.Vector3(3.8, -3, 0), new THREE.Vector3(7, -3, 0), new THREE.Vector3(7, -1.5, 0)]);
+    const pathDis3 = createWire([new THREE.Vector3(7, 1.3, 0), new THREE.Vector3(7, 3.5, 0), new THREE.Vector3(3.5, 3.5, 0), new THREE.Vector3(0, 1.5, 0)]);
+
+    // المجال الكهربائي
+    const arrows = [];
+    for(let i = -1.2; i <= 1.2; i+=1.2) {
+        for(let j = -1.2; j <= 1.2; j+=1.2) {
+            const arrow = new THREE.ArrowHelper(new THREE.Vector3(0,-1,0), new THREE.Vector3(i,1.3,j), 2.6, 0x10b981, 0.4, 0.2);
+            arrow.visible = false;
+            scene.add(arrow);
+            arrows.push(arrow);
+        }
+    }
+
+    // فئة الإلكترون
+    const eGeo = new THREE.SphereGeometry(0.12, 8, 8);
+    const eMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+    class Electron {
+        constructor(paths, reverse = false) {
+            this.mesh = new THREE.Mesh(eGeo, eMat);
+            scene.add(this.mesh);
+            this.paths = paths; 
+            this.currentPathIdx = 0;
+            this.progress = 0;
+            this.speed = 0.015 + Math.random() * 0.01;
+            this.active = true;
+        }
+        update() {
+            if (!this.active) return;
+            this.progress += this.speed;
+            if (this.progress >= 1) {
+                if (this.currentPathIdx < this.paths.length - 1) {
+                    this.currentPathIdx++;
+                    this.progress = 0;
+                } else {
+                    this.active = false;
+                    scene.remove(this.mesh);
+                    return;
+                }
+            }
+            const curve = this.paths[this.currentPathIdx];
+            this.mesh.position.copy(curve.getPointAt(this.progress));
+        }
+    }
+
+    function updatePhysics() {
+        chargeAmount = Math.max(0, Math.min(100, chargeAmount));
+        chargePercent.innerText = Math.floor(chargeAmount) + '%';
+        voltageDisplay.innerText = (chargeAmount * 0.12).toFixed(2);
+        const intensity = chargeAmount / 100;
+        topPlate.material.emissive.setHex(COLOR_POSITIVE).multiplyScalar(intensity * 0.4);
+        bottomPlate.material.emissive.setHex(COLOR_NEGATIVE).multiplyScalar(intensity * 0.4);
+        arrows.forEach(a => {
+            a.visible = chargeAmount > 5;
+            if(a.line) a.line.material.opacity = intensity;
+        });
+        if (isDischargeSwitchClosed && chargeAmount > 1) {
+            bulb.material.emissive.setHex(0xfacc15);
+            bulb.material.emissiveIntensity = intensity * 2.5;
+            bulbLight.intensity = intensity * 3.5;
+        } else {
+            bulb.material.emissiveIntensity *= 0.95;
+            bulbLight.intensity *= 0.95;
+        }
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+
+        if (isChargeSwitchClosed && !isDischargeSwitchClosed && chargeAmount < maxCharge) {
+            statusText.innerText = "جاري الشحن...";
+            statusText.className = "status-badge bg-blue-900/40 text-blue-400";
+            if (Math.random() > 0.85) {
+                electrons.push(new Electron([pathChargeLower1, pathChargeLower2]));
+                chargeAmount += 0.3;
+            }
+            if (Math.random() > 0.85) electrons.push(new Electron([pathChargeUpper]));
+        } 
+        else if (isDischargeSwitchClosed && !isChargeSwitchClosed && chargeAmount > 0) {
+            statusText.innerText = "جاري التفريغ...";
+            statusText.className = "status-badge bg-amber-900/40 text-amber-400";
+            if (Math.random() > 0.75) {
+                electrons.push(new Electron([pathDis1, pathDis2, pathDis3]));
+                chargeAmount -= 0.6;
+            }
+        }
+        else {
+            statusText.innerText = "مستقرة";
+            statusText.className = "status-badge bg-slate-800 text-slate-400";
+        }
+
+        chargeLever.rotation.z = THREE.MathUtils.lerp(chargeLever.rotation.z, isChargeSwitchClosed ? 0 : -Math.PI / 4, 0.1);
+        dischargeLever.rotation.z = THREE.MathUtils.lerp(dischargeLever.rotation.z, isDischargeSwitchClosed ? 0 : Math.PI / 4, 0.1);
+        electrons.forEach(e => e.update());
+        electrons = electrons.filter(e => e.active);
+        updatePhysics();
+        renderer.render(scene, camera);
+    }
+
+    toggleChargeSwitch.onclick = () => {
+        isChargeSwitchClosed = !isChargeSwitchClosed;
+        chargeSwitchLabel.innerText = isChargeSwitchClosed ? "مغلق 🔒" : "مفتوح 🔓";
+        chargeSwitchLabel.className = isChargeSwitchClosed ? "text-[10px] font-bold text-green-400" : "text-[10px] font-bold text-red-500";
+        toggleChargeSwitch.classList.toggle('active', isChargeSwitchClosed);
+    };
+
+    toggleDischargeSwitch.onclick = () => {
+        isDischargeSwitchClosed = !isDischargeSwitchClosed;
+        dischargeSwitchLabel.innerText = isDischargeSwitchClosed ? "مغلق 🔒" : "مفتوح 🔓";
+        dischargeSwitchLabel.className = isDischargeSwitchClosed ? "text-[10px] font-bold text-green-400" : "text-[10px] font-bold text-red-500";
+        toggleDischargeSwitch.classList.toggle('active', isDischargeSwitchClosed);
+    };
+
+    resetBtn.onclick = () => {
+        chargeAmount = 0;
+        isChargeSwitchClosed = false;
+        isDischargeSwitchClosed = false;
+        chargeSwitchLabel.innerText = "مفتوح 🔓";
+        chargeSwitchLabel.className = "text-[10px] font-bold text-red-500";
+        dischargeSwitchLabel.innerText = "مفتوح 🔓";
+        dischargeSwitchLabel.className = "text-[10px] font-bold text-red-500";
+        toggleChargeSwitch.classList.remove('active');
+        toggleDischargeSwitch.classList.remove('active');
+        electrons.forEach(e => scene.remove(e.mesh));
+        electrons = [];
+    };
+
+    window.onresize = () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+    };
+
+    animate();
+</script>
+</body>
+</html>

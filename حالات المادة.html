@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة حالات المادة الثلاث - 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #0f172a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; cursor: grab; }
+        body:active { cursor: grabbing; }
+        #canvas-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            cursor: auto; /* منع تغيير مؤشر الماوس فوق لوحة التحكم */
+        }
+
+        input[type=range] { accent-color: #3b82f6; }
+        
+        /* مؤشرات الحالة */
+        .state-active { background-color: #3b82f6; color: white; font-weight: bold; }
+        .state-inactive { background-color: #334155; color: #94a3b8; }
+    </style>
+</head>
+<body class="text-white">
+
+    <div id="canvas-container"></div>
+
+    <div class="absolute top-0 left-0 w-full h-full pointer-events-none flex flex-col md:flex-row justify-between p-2 md:p-4 z-10 gap-2">
+        
+        <!-- القسم الأيمن: أدوات التحكم -->
+        <div class="glass-panel p-4 rounded-xl w-full md:w-[320px] pointer-events-auto flex flex-col gap-3 overflow-y-auto max-h-[96vh]" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+            <div>
+                <h1 class="text-lg font-bold text-blue-400 mb-1">فيزياء حالات المادة</h1>
+                <p class="text-[10px] text-gray-300 leading-tight">راقب تغير حالة المادة (صلب، سائل، غاز) بتغير الحرارة.</p>
+                <p class="text-[10px] text-yellow-400 mt-1 font-bold">💡 يمكنك السحب بالماوس لتدوير المادة.</p>
+            </div>
+
+            <!-- اختيار المادة -->
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-semibold text-blue-300">اختر المادة للتجربة:</label>
+                <select id="material-select" class="w-full bg-slate-800 text-white rounded p-1.5 text-xs border border-slate-600 focus:outline-none focus:border-blue-500 cursor-pointer">
+                    <option value="water">ماء (H₂O)</option>
+                    <option value="oxygen">أكسجين (O₂)</option>
+                    <option value="sodium">صوديوم (Na)</option>
+                    <option value="iron">حديد (Fe)</option>
+                </select>
+            </div>
+
+            <!-- مؤشر حالة المادة -->
+            <div class="flex justify-between items-center gap-1 p-1 bg-slate-800 rounded-lg">
+                <div id="ui-solid" class="cursor-pointer hover:opacity-80 flex-1 text-center text-[11px] py-1.5 rounded state-active transition-all">صلب</div>
+                <div id="ui-liquid" class="cursor-pointer hover:opacity-80 flex-1 text-center text-[11px] py-1.5 rounded state-inactive transition-all">سائل</div>
+                <div id="ui-gas" class="cursor-pointer hover:opacity-80 flex-1 text-center text-[11px] py-1.5 rounded state-inactive transition-all">غاز</div>
+            </div>
+
+            <!-- التحكم في درجة الحرارة -->
+            <div class="flex flex-col gap-1">
+                <label class="flex justify-between text-xs font-semibold">
+                    <span>درجة الحرارة (T)</span>
+                    <span id="temp-val" class="text-blue-400">-173 °C</span>
+                </label>
+                <input type="range" id="temp-slider" min="-273" max="727" step="1" value="-173" class="w-full h-1.5">
+                <div class="flex justify-between text-[9px] text-gray-400 font-mono">
+                    <span id="melt-label">انصهار: 0°C</span>
+                    <span id="boil-label">غليان: 100°C</span>
+                </div>
+            </div>
+
+            <!-- التحكم في الكتلة -->
+            <div class="flex flex-col gap-1">
+                <label class="flex justify-between text-xs font-semibold">
+                    <span>كتلة الجزيء (m)</span>
+                    <span id="mass-val" class="text-blue-400">2 وحدة</span>
+                </label>
+                <input type="range" id="mass-slider" min="1" max="10" step="0.5" value="2" class="w-full h-1.5">
+            </div>
+
+            <!-- التحكم في عدد الجزيئات -->
+            <div class="flex flex-col gap-1">
+                <label class="flex justify-between text-xs font-semibold">
+                    <span>عدد الجزيئات (N)</span>
+                    <span id="count-val" class="text-blue-400">800</span>
+                </label>
+                <input type="range" id="count-slider" min="100" max="2000" step="100" value="800" class="w-full h-1.5">
+            </div>
+            
+            <!-- العلاقة الرياضية للطاقة -->
+            <div class="mt-auto pt-2 border-t border-slate-600">
+                <h3 class="text-[10px] font-bold text-blue-300 mb-1">حساب الطاقة الحرارية (Q):</h3>
+                <div class="bg-slate-900/80 rounded p-2 text-center border border-slate-700">
+                    <div id="math-formula" class="text-base font-mono text-white mb-0.5" style="direction: ltr;">
+                        Q = m c<sub>s</sub> &Delta;T
+                    </div>
+                    <div id="math-desc" class="text-[8px] text-gray-400">
+                        طاقة تسخين المادة الصلبة
+                    </div>
+                </div>
+            </div>
+
+            <!-- إعداد وتصميم -->
+            <div class="mt-1 text-center">
+                <p class="text-[10px] text-gray-400 font-bold">إعداد موجه الفيزياء: <span class="text-blue-400">أ/ وليد عزت</span></p>
+            </div>
+
+        </div>
+
+        <!-- القسم الأيسر: القراءات والنتائج -->
+        <div class="glass-panel p-4 rounded-xl w-full md:w-[280px] pointer-events-auto flex flex-col gap-3 h-fit max-h-[96vh] overflow-y-auto" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()">
+            <h2 class="text-base font-bold border-b border-gray-600 pb-1">القراءات الحية</h2>
+            
+            <div class="flex flex-col gap-0.5">
+                <span class="text-[10px] text-gray-400">متوسط طاقة الحركة (KE):</span>
+                <span id="ke-display" class="text-xl font-mono text-green-400">0.00</span>
+            </div>
+
+            <div class="flex flex-col gap-0.5">
+                <span class="text-[10px] text-gray-400">الضغط المتولد (P):</span>
+                <span id="pressure-display" class="text-xl font-mono text-yellow-400">0.00</span>
+                <span class="text-[9px] text-gray-500">مؤثر بشكل رئيسي في الغازات</span>
+            </div>
+
+            <!-- مخطط منحنى التسخين (Heating Curve) -->
+            <div class="mt-1 flex flex-col gap-1 border-t border-gray-600 pt-2">
+                <span class="text-[10px] text-gray-400 font-bold mb-0.5">منحنى التسخين (حالات المادة):</span>
+                <div class="relative w-full h-24 bg-gray-800/80 rounded p-1.5 border border-gray-700 select-none">
+                    <svg id="heating-curve-svg" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" class="overflow-visible" style="transform: scaleX(-1);">
+                        <!-- خطوط أفقية متقطعة لدرجات الانصهار والغليان -->
+                        <line id="svg-melt-line" x1="0" y1="70" x2="100" y2="70" stroke="#4b5563" stroke-dasharray="2,2" stroke-width="0.5" />
+                        <line id="svg-boil-line" x1="0" y1="30" x2="100" y2="30" stroke="#4b5563" stroke-dasharray="2,2" stroke-width="0.5" />
+
+                        <!-- المنحنى (الخط الرئيسي) -->
+                        <polyline id="svg-curve" points="0,100 20,70 40,70 60,30 80,30 100,0" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-linejoin="round" />
+
+                        <!-- مؤشر الحرارة الحالي -->
+                        <circle id="svg-marker" cx="0" cy="100" r="3" fill="#ffffff" stroke="#ef4444" stroke-width="1.5" class="transition-all duration-200" />
+                    </svg>
+                    
+                    <!-- نصوص توضيحية على المخطط -->
+                    <div class="absolute inset-0 pointer-events-none text-[9px] font-bold text-gray-300">
+                        <!-- أرقام الحرارة -->
+                        <span id="svg-melt-label" class="absolute right-1 text-blue-300 text-[8px] transform -translate-y-full" style="top: 70%">0°C</span>
+                        <span id="svg-boil-label" class="absolute right-1 text-orange-300 text-[8px] transform -translate-y-full" style="top: 30%">100°C</span>
+                        
+                        <!-- المؤشر النصي المتحرك -->
+                        <div id="moving-state-label" class="absolute flex items-center justify-center text-center font-bold text-[10px] px-2 py-1 rounded-md bg-slate-800/90 border border-slate-600 shadow-lg pointer-events-none transition-all duration-100 z-20 transform translate-x-1/2 -translate-y-[150%]" style="right: 0%; top: 100%;">
+                            صلب
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-1 p-2 bg-gray-800 rounded-lg border border-gray-600 text-[11px] text-gray-300 leading-tight min-h-[60px]">
+                <strong class="text-blue-300">تفسير فيزيائي:</strong> <br>
+                <span id="conclusion-text">في الحالة الصلبة، قوة الروابط تتغلب على طاقة الحركة، مما يجبر الجزيئات على الاهتزاز في مواقع ثابتة (شبكة بلورية).</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // إعدادات المتغيرات الفيزيائية
+        let currentTemp = 100;
+        let currentMass = 2;
+        let particleCount = 800;
+        const BOX_SIZE = 100; 
+        const HALF_BOX = BOX_SIZE / 2;
+        
+        // بيانات المواد وخصائصها
+        const materialsData = {
+            water: { name: 'ماء', melt: 273, boil: 373, mass: 2, maxTemp: 1000 },
+            oxygen: { name: 'أكسجين', melt: 54, boil: 90, mass: 4, maxTemp: 400 },
+            sodium: { name: 'صوديوم', melt: 371, boil: 1156, mass: 5, maxTemp: 2000 },
+            iron: { name: 'حديد', melt: 1811, boil: 3134, mass: 8, maxTemp: 5000 }
+        };
+
+        // ثوابت حالات المادة
+        let MELT_TEMP = 273;
+        let BOIL_TEMP = 373;
+        let currentState = 'solid'; // 'solid', 'liquid', 'gas'
+
+        // متغيرات الحساب
+        let accumulatedMomentum = 0;
+        let pressureTimeCounter = 0;
+        let lattice = []; // مواقع الشبكة البلورية للحالة الصلبة
+
+        // إعداد مشهد Three.js
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0f172a, 0.003);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 10, 140);
+        camera.lookAt(0, -10, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // رسم الوعاء الشفاف
+        const boxGeometry = new THREE.BoxGeometry(BOX_SIZE, BOX_SIZE, BOX_SIZE);
+        const boxMaterial = new THREE.MeshBasicMaterial({ color: 0x3b82f6, wireframe: true, transparent: true, opacity: 0.1 });
+        const boxMesh = new THREE.Mesh(boxGeometry, boxMaterial);
+        scene.add(boxMesh);
+        const edges = new THREE.EdgesGeometry(boxGeometry);
+        const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x60a5fa, opacity: 0.3, transparent: true }));
+        scene.add(line);
+
+        let particlesGeometry, particlesMaterial, particlesMesh;
+        let velocities = [];
+
+        // نسيج الجزيئات
+        const createParticleTexture = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32; canvas.height = 32;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+            grad.addColorStop(0, 'rgba(255,255,255,1)');
+            grad.addColorStop(0.3, 'rgba(255,255,255,0.8)');
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 32, 32);
+            return new THREE.CanvasTexture(canvas);
+        };
+        const particleTexture = createParticleTexture();
+
+        // حساب الشبكة البلورية (Lattice) للحالة الصلبة
+        function generateLattice() {
+            lattice = [];
+            let n = Math.ceil(Math.pow(particleCount, 1/3));
+            let spacing = 7; // المسافة بين الذرات في الصلب
+            let startX = -((n - 1) * spacing) / 2;
+            let startZ = -((n - 1) * spacing) / 2;
+            let startY = -HALF_BOX + spacing / 2 + 2; // في قاع الوعاء
+
+            let count = 0;
+            for(let y=0; y<n; y++) {
+                for(let x=0; x<n; x++) {
+                    for(let z=0; z<n; z++) {
+                        if (count >= particleCount) return;
+                        lattice.push(new THREE.Vector3(
+                            startX + x * spacing,
+                            startY + y * spacing,
+                            startZ + z * spacing
+                        ));
+                        count++;
+                    }
+                }
+            }
+        }
+
+        // تهيئة الجزيئات
+        function initParticles() {
+            if (particlesMesh) {
+                scene.remove(particlesMesh);
+                particlesGeometry.dispose();
+            }
+
+            velocities = [];
+            generateLattice();
+
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount; i++) {
+                // وضعها مبدئياً في مواقعها البلورية
+                positions[i * 3] = lattice[i].x;
+                positions[i * 3 + 1] = lattice[i].y;
+                positions[i * 3 + 2] = lattice[i].z;
+
+                velocities.push(new THREE.Vector3(0, 0, 0));
+
+                colors[i * 3] = 1; colors[i * 3 + 1] = 1; colors[i * 3 + 2] = 1;
+            }
+
+            particlesGeometry = new THREE.BufferGeometry();
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            particlesMaterial = new THREE.PointsMaterial({
+                size: currentMass * 1.5,
+                map: particleTexture,
+                transparent: true,
+                opacity: 0.9,
+                vertexColors: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+
+            particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particlesMesh);
+        }
+
+        // تحديث واجهة المستخدم للحالة
+        function updateStateUI() {
+            let solidUI = document.getElementById('ui-solid');
+            let liquidUI = document.getElementById('ui-liquid');
+            let gasUI = document.getElementById('ui-gas');
+            let concText = document.getElementById('conclusion-text');
+            let movingLabel = document.getElementById('moving-state-label');
+            let mathFormula = document.getElementById('math-formula');
+            let mathDesc = document.getElementById('math-desc');
+
+            // إضاءة الأزرار العلوية بناءً على الحالة الحالية أو حالة التحول
+            solidUI.className = "cursor-pointer flex-1 text-center text-[11px] py-1.5 rounded transition-all " + 
+                (currentState === 'solid' || currentState === 'melting' ? "bg-blue-600 text-white font-bold " + (currentState === 'melting' ? "animate-pulse" : "") : "bg-slate-700 text-slate-400 hover:opacity-80");
+                
+            liquidUI.className = "cursor-pointer flex-1 text-center text-[11px] py-1.5 rounded transition-all " + 
+                (currentState === 'liquid' || currentState === 'melting' || currentState === 'boiling' ? "bg-emerald-600 text-white font-bold " + (currentState === 'melting' || currentState === 'boiling' ? "animate-pulse" : "") : "bg-slate-700 text-slate-400 hover:opacity-80");
+                
+            gasUI.className = "cursor-pointer flex-1 text-center text-[11px] py-1.5 rounded transition-all " + 
+                (currentState === 'gas' || currentState === 'boiling' ? "bg-orange-600 text-white font-bold " + (currentState === 'boiling' ? "animate-pulse" : "") : "bg-slate-700 text-slate-400 hover:opacity-80");
+
+            // تحديث النص المتحرك والتفسير الفيزيائي والمعادلة الرياضية
+            if (currentState === 'solid') {
+                movingLabel.innerText = "صلب";
+                movingLabel.className = "absolute flex items-center justify-center text-center font-bold text-[10px] px-2 py-1 rounded-md bg-blue-900/80 text-blue-300 border border-blue-600 shadow-[0_0_10px_rgba(37,99,235,0.5)] pointer-events-none transition-all duration-200 z-20 transform translate-x-1/2 -translate-y-[150%]";
+                concText.innerHTML = "في الحالة <b>الصلبة</b>، قوى التجاذب أقوى من طاقة الحركة. تهتز الجزيئات حول مواقع ثابتة مشكلة شبكة بلورية متماسكة.";
+                mathFormula.innerHTML = "Q = m c<sub>s</sub> &Delta;T";
+                mathDesc.innerText = "(طاقة متغيرة لرفع حرارة المادة الصلبة)";
+            } else if (currentState === 'melting') {
+                movingLabel.innerText = "صلب وسائل";
+                movingLabel.className = "absolute flex items-center justify-center text-center font-bold text-[10px] px-2 py-1 rounded-md bg-yellow-900/80 text-yellow-300 border border-yellow-600 shadow-[0_0_10px_rgba(250,204,21,0.5)] pointer-events-none transition-all duration-200 z-20 transform translate-x-1/2 -translate-y-[150%]";
+                concText.innerHTML = "في حالة <b>الانصهار</b> (تحول طوري)، تُستهلك الحرارة المكتسبة كحرارة كامنة لتكسير الروابط البلورية دون رفع درجة حرارة المادة.";
+                mathFormula.innerHTML = "Q = m L<sub>f</sub>";
+                mathDesc.innerText = "(الحرارة الكامنة للانصهار - لا يوجد تغير في T)";
+            } else if (currentState === 'liquid') {
+                movingLabel.innerText = "سائل";
+                movingLabel.className = "absolute flex items-center justify-center text-center font-bold text-[10px] px-2 py-1 rounded-md bg-emerald-900/80 text-emerald-300 border border-emerald-600 shadow-[0_0_10px_rgba(16,185,129,0.5)] pointer-events-none transition-all duration-200 z-20 transform translate-x-1/2 -translate-y-[150%]";
+                concText.innerHTML = "في الحالة <b>السائلة</b>، تكسر طاقة الحركة الروابط الثابتة. تنزلق الجزيئات فوق بعضها لكنها تظل متقاربة وتشغل حجماً ثابتاً.";
+                mathFormula.innerHTML = "Q = m c<sub>L</sub> &Delta;T";
+                mathDesc.innerText = "(طاقة متغيرة لرفع حرارة السائل)";
+            } else if (currentState === 'boiling') {
+                movingLabel.innerText = "سائل وبخار";
+                movingLabel.className = "absolute flex items-center justify-center text-center font-bold text-[10px] px-2 py-1 rounded-md bg-yellow-900/80 text-yellow-300 border border-yellow-600 shadow-[0_0_10px_rgba(250,204,21,0.5)] pointer-events-none transition-all duration-200 z-20 transform translate-x-1/2 -translate-y-[150%]";
+                concText.innerHTML = "في حالة <b>الغليان</b> (تحول طوري)، تُستهلك الطاقة كحرارة كامنة للتبخر لتحرير الجزيئات تماماً من قوى التجاذب المتبقية.";
+                mathFormula.innerHTML = "Q = m L<sub>v</sub>";
+                mathDesc.innerText = "(الحرارة الكامنة للتبخر - لا يوجد تغير في T)";
+            } else {
+                movingLabel.innerText = "غاز";
+                movingLabel.className = "absolute flex items-center justify-center text-center font-bold text-[10px] px-2 py-1 rounded-md bg-orange-900/80 text-orange-300 border border-orange-600 shadow-[0_0_10px_rgba(249,115,22,0.5)] pointer-events-none transition-all duration-200 z-20 transform translate-x-1/2 -translate-y-[150%]";
+                concText.innerHTML = "في الحالة <b>الغازية</b>، تتغلب طاقة الحركة على كافة قوى التجاذب. تتحرر الجزيئات لتملأ كامل حجم الوعاء منتجة ضغطاً على الجدران.";
+                mathFormula.innerHTML = "Q = m c<sub>g</sub> &Delta;T";
+                mathDesc.innerText = "(طاقة متغيرة لرفع حرارة الغاز)";
+            }
+        }
+
+        // الألوان بناءً على السرعة والحرارة
+        const colorObj = new THREE.Color();
+        function updateColors(positionsArr, colorsArr, velocitiesArr) {
+            const maxExpectedSpeed = Math.sqrt(1000 / 1) * 0.5 * 1.5; 
+            
+            for (let i = 0; i < particleCount; i++) {
+                let speed = velocitiesArr[i].length();
+                let ratio = Math.min(speed / maxExpectedSpeed, 1.0);
+                
+                // في الصلب يكون أزرق، غاز أحمر/برتقالي
+                let hue = (1.0 - ratio) * 0.7; 
+                
+                colorObj.setHSL(hue, 1.0, 0.6);
+                colorsArr[i * 3] = colorObj.r;
+                colorsArr[i * 3 + 1] = colorObj.g;
+                colorsArr[i * 3 + 2] = colorObj.b;
+            }
+        }
+
+        // تحديث أبعاد المخطط الديناميكي بناءً على المادة (منحنى التسخين)
+        function updatePhaseDiagram(matKey) {
+            const mat = materialsData[matKey] || materialsData['water'];
+            const maxT = mat.maxTemp;
+            
+            // حساب إحداثيات Y (0 هي الأعلى، 100 هي الأسفل)
+            let yMelt = Math.max(0, Math.min(100, 100 - (mat.melt / maxT) * 100));
+            let yBoil = Math.max(0, Math.min(100, 100 - (mat.boil / maxT) * 100));
+
+            // تحديث الخطوط المتقطعة
+            document.getElementById('svg-melt-line').setAttribute('y1', yMelt);
+            document.getElementById('svg-melt-line').setAttribute('y2', yMelt);
+            document.getElementById('svg-boil-line').setAttribute('y1', yBoil);
+            document.getElementById('svg-boil-line').setAttribute('y2', yBoil);
+
+            // تحديث رسمة المنحنى
+            const points = `0,100 20,${yMelt} 40,${yMelt} 60,${yBoil} 80,${yBoil} 100,0`;
+            document.getElementById('svg-curve').setAttribute('points', points);
+
+            // تحديث أرقام ومواقع النصوص
+            document.getElementById('svg-melt-label').innerText = (mat.melt - 273) + '°C';
+            document.getElementById('svg-melt-label').style.top = `${yMelt}%`;
+
+            document.getElementById('svg-boil-label').innerText = (mat.boil - 273) + '°C';
+            document.getElementById('svg-boil-label').style.top = `${yBoil}%`;
+        }
+
+        // التفاعل مع المتصفح والمدخلات
+        function setTemperature(temp) {
+            currentTemp = temp;
+            document.getElementById('temp-slider').value = temp - 273;
+            document.getElementById('temp-val').innerText = (temp - 273).toFixed(0) + ' °C';
+            
+            const currentMat = document.getElementById('material-select').value;
+            const mat = materialsData[currentMat];
+            const maxT = mat.maxTemp;
+            
+            // نطاق التسامح (Tolerance) لإنشاء منطقة مسطحة للتحول الطوري تتناسب مع حجم الحرارة القصوى
+            let tol = Math.max(3, maxT * 0.015);
+
+            let isMelting = Math.abs(currentTemp - MELT_TEMP) <= tol;
+            let isBoiling = Math.abs(currentTemp - BOIL_TEMP) <= tol;
+
+            // تحديد حالة المادة بناءً على الحرارة بدقة أكبر
+            let newState = 'gas';
+            if (isMelting) newState = 'melting';
+            else if (isBoiling) newState = 'boiling';
+            else if (currentTemp < MELT_TEMP) newState = 'solid';
+            else if (currentTemp < BOIL_TEMP) newState = 'liquid';
+
+            if (newState !== currentState) {
+                currentState = newState;
+                updateStateUI();
+                if (newState === 'solid') generateLattice();
+            }
+
+            // تحريك المؤشر (النقطة) على منحنى التسخين
+            let markerX = 0;
+            let markerY = 100 - (currentTemp / maxT) * 100;
+
+            if (newState === 'solid') {
+                markerX = (currentTemp / (MELT_TEMP - tol)) * 20;
+            } else if (newState === 'melting') {
+                // تجميد مؤشر الـ Y ليعطي الإحساس بالهضبة (التحول الطوري - حرارة كامنة)
+                markerY = 100 - (MELT_TEMP / maxT) * 100; 
+                let p = (currentTemp - (MELT_TEMP - tol)) / (tol * 2);
+                markerX = 20 + p * 20;
+            } else if (newState === 'liquid') {
+                let p = (currentTemp - (MELT_TEMP + tol)) / ((BOIL_TEMP - tol) - (MELT_TEMP + tol));
+                markerX = 40 + p * 20;
+            } else if (newState === 'boiling') {
+                // تجميد مؤشر الـ Y أثناء الغليان
+                markerY = 100 - (BOIL_TEMP / maxT) * 100;
+                let p = (currentTemp - (BOIL_TEMP - tol)) / (tol * 2);
+                markerX = 60 + p * 20;
+            } else {
+                let p = (currentTemp - (BOIL_TEMP + tol)) / (maxT - (BOIL_TEMP + tol));
+                markerX = 80 + p * 20;
+            }
+
+            // ضمان عدم تجاوز الحدود
+            markerX = Math.max(0, Math.min(100, markerX));
+            markerY = Math.max(0, Math.min(100, markerY));
+
+            const marker = document.getElementById('svg-marker');
+            marker.setAttribute('cx', markerX);
+            marker.setAttribute('cy', markerY);
+
+            // تحديث موقع النص المتحرك ليرافق النقطة الحمراء
+            const movingLabel = document.getElementById('moving-state-label');
+            movingLabel.style.right = markerX + '%';
+            movingLabel.style.top = markerY + '%';
+        }
+
+        // تغيير المادة الحالية وتحديث المتغيرات
+        function changeMaterial(matKey) {
+            const mat = materialsData[matKey];
+            MELT_TEMP = mat.melt;
+            BOIL_TEMP = mat.boil;
+            currentMass = mat.mass;
+            
+            // تحديث واجهة المستخدم
+            document.getElementById('melt-label').innerText = `انصهار: ${mat.melt - 273}°C`;
+            document.getElementById('boil-label').innerText = `غليان: ${mat.boil - 273}°C`;
+            
+            // تحديث شريط الكتلة وحجم الجزيئات
+            document.getElementById('mass-slider').value = mat.mass;
+            document.getElementById('mass-val').innerText = mat.mass + ' وحدة';
+            particlesMaterial.size = Math.max(1.5, mat.mass * 1.5);
+            
+            // تحديث أقصى وأدنى حرارة للشريط ليتناسب مع المادة الجديدة
+            const tempSlider = document.getElementById('temp-slider');
+            tempSlider.min = -273; // الصفر المطلق
+            tempSlider.max = mat.maxTemp - 273;
+            
+            // تحديث شكل وأرقام مخطط الطور
+            updatePhaseDiagram(matKey);
+
+            // تعيين حرارة الغرفة (300 كلفن) كافتراضي، ثم إعادة بناء المشهد
+            setTemperature(300);
+            initParticles();
+        }
+
+        document.getElementById('material-select').addEventListener('change', (e) => {
+            changeMaterial(e.target.value);
+        });
+
+        // تفعيل النقر على الأزرار لتغيير الحالة والحرارة مباشرة بناءً على المادة المختارة
+        document.getElementById('ui-solid').addEventListener('click', () => setTemperature(MELT_TEMP / 2));
+        document.getElementById('ui-liquid').addEventListener('click', () => setTemperature((MELT_TEMP + BOIL_TEMP) / 2));
+        document.getElementById('ui-gas').addEventListener('click', () => setTemperature(BOIL_TEMP + (BOIL_TEMP * 0.2)));
+
+        document.getElementById('temp-slider').addEventListener('input', (e) => {
+            // تحويل القيمة المدخلة (مئوية) إلى كلفن للعمليات الحسابية
+            setTemperature(parseFloat(e.target.value) + 273);
+        });
+
+        document.getElementById('mass-slider').addEventListener('input', (e) => {
+            currentMass = parseFloat(e.target.value);
+            document.getElementById('mass-val').innerText = currentMass + ' وحدة';
+            particlesMaterial.size = Math.max(1.5, currentMass * 1.5);
+        });
+
+        document.getElementById('count-slider').addEventListener('change', (e) => {
+            particleCount = parseInt(e.target.value);
+            document.getElementById('count-val').innerText = particleCount;
+            initParticles();
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- التحكم في تدوير المشهد باستخدام الماوس أو اللمس ---
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+
+        // أحداث الماوس
+        document.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+                
+                scene.rotation.y += deltaX * 0.01;
+                scene.rotation.x += deltaY * 0.01;
+            }
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        });
+
+        document.addEventListener('mouseup', () => { isDragging = false; });
+        document.addEventListener('mouseleave', () => { isDragging = false; });
+
+        // أحداث اللمس للأجهزة المحمولة
+        document.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }, { passive: true });
+
+        document.addEventListener('touchmove', (e) => {
+            if (isDragging) {
+                const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                const deltaY = e.touches[0].clientY - previousMousePosition.y;
+                
+                scene.rotation.y += deltaX * 0.01;
+                scene.rotation.x += deltaY * 0.01;
+            }
+            previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }, { passive: true });
+
+        document.addEventListener('touchend', () => { isDragging = false; });
+
+        // التهيئة الابتدائية للمخطط والحرارة والجزيئات
+        updatePhaseDiagram('water');
+        setTemperature(100);
+        initParticles();
+        updateStateUI();
+
+        // حلقة الرسم والفيزياء
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // تدوير بطيء جداً للمشهد عندما لا يقوم المستخدم بالسحب لجعله يبدو حياً
+            if (!isDragging) {
+                scene.rotation.y += 0.001;
+            }
+
+            const positions = particlesGeometry.attributes.position.array;
+            const colors = particlesGeometry.attributes.color.array;
+
+            let totalKineticEnergy = 0;
+            
+            // السرعة المستهدفة بناءً على الديناميكا الحرارية
+            let targetSpeed = Math.sqrt(currentTemp / currentMass) * 0.5;
+
+            // حساب حجم السائل التقريبي (يتمدد قليلاً بالحرارة)
+            let liquidVolumeHeight = (particleCount / 800) * 20 + ((currentTemp - MELT_TEMP) * 0.05);
+            let liquidSurfaceY = -HALF_BOX + liquidVolumeHeight;
+
+            // تبسيط الحالات أثناء التحول الطوري لمحرك الفيزياء
+            let physState = (currentState === 'solid' || currentState === 'melting') ? 'solid' : 
+                            (currentState === 'liquid' || currentState === 'boiling') ? 'liquid' : 'gas';
+
+            for (let i = 0; i < particleCount; i++) {
+                let v = velocities[i];
+                let px = positions[i * 3];
+                let py = positions[i * 3 + 1];
+                let pz = positions[i * 3 + 2];
+
+                if (physState === 'solid') {
+                    // 1. الحالة الصلبة: قوة إرجاع (زنبرك) للشبكة البلورية
+                    let target = lattice[i];
+                    let dx = target.x - px;
+                    let dy = target.y - py;
+                    let dz = target.z - pz;
+                    
+                    let k = 0.08; // قوة الروابط
+                    v.x += dx * k;
+                    v.y += dy * k;
+                    v.z += dz * k;
+
+                    // اهتزاز حراري عشوائي
+                    let vibration = (currentTemp / MELT_TEMP) * 0.25;
+                    v.x += (Math.random() - 0.5) * vibration;
+                    v.y += (Math.random() - 0.5) * vibration;
+                    v.z += (Math.random() - 0.5) * vibration;
+
+                    // مقاومة عالية للحفاظ على الاستقرار
+                    v.multiplyScalar(0.85);
+
+                } else if (physState === 'liquid') {
+                    // 2. الحالة السائلة: جاذبية وحركة مقيدة وحركة براونية
+                    v.y -= 0.15; // قوة سحب لأسفل لتبقيها مجمعة
+                    
+                    let thermal = targetSpeed * 0.2;
+                    v.x += (Math.random() - 0.5) * thermal;
+                    v.y += (Math.random() - 0.5) * thermal;
+                    v.z += (Math.random() - 0.5) * thermal;
+
+                    v.multiplyScalar(0.96); // لزوجة السائل
+
+                    // قيود سطح السائل
+                    if (py > liquidSurfaceY) { 
+                        py = liquidSurfaceY; 
+                        if (v.y > 0) v.y *= -0.4; // ارتداد ضعيف من السطح
+                    }
+                } else {
+                    // 3. الحالة الغازية: حركة حرة وسريعة
+                    let currentS = v.length();
+                    if (currentS > 0) {
+                        let diff = targetSpeed - currentS;
+                        v.multiplyScalar(1 + (diff / currentS) * 0.05); // تسارع نحو السرعة المطلوبة
+                    } else {
+                        v.set(Math.random()-0.5, Math.random()-0.5, Math.random()-0.5).normalize().multiplyScalar(targetSpeed);
+                    }
+                }
+
+                // تطبيق السرعة على المواقع
+                px += v.x;
+                py += v.y;
+                pz += v.z;
+
+                // التصادم مع جدران الوعاء (مهم لحساب الضغط)
+                let hitWall = false;
+                
+                if (px > HALF_BOX) { px = HALF_BOX; v.x = -Math.abs(v.x); hitWall = true; }
+                else if (px < -HALF_BOX) { px = -HALF_BOX; v.x = Math.abs(v.x); hitWall = true; }
+                
+                if (py > HALF_BOX) { py = HALF_BOX; v.y = -Math.abs(v.y); hitWall = true; }
+                else if (py < -HALF_BOX) { py = -HALF_BOX; v.y = Math.abs(v.y); hitWall = true; }
+                
+                if (pz > HALF_BOX) { pz = HALF_BOX; v.z = -Math.abs(v.z); hitWall = true; }
+                else if (pz < -HALF_BOX) { pz = -HALF_BOX; v.z = Math.abs(v.z); hitWall = true; }
+
+                // الضغط يهمنا أساساً للغازات التي تصطدم بكل الجدران بقوة
+                if (hitWall && physState === 'gas') {
+                    accumulatedMomentum += 2 * currentMass * v.length();
+                }
+
+                // حفظ الإحداثيات الجديدة
+                positions[i * 3] = px;
+                positions[i * 3 + 1] = py;
+                positions[i * 3 + 2] = pz;
+
+                // إحصاء طاقة الحركة
+                totalKineticEnergy += 0.5 * currentMass * (v.x*v.x + v.y*v.y + v.z*v.z);
+            }
+
+            updateColors(positions, colors, velocities);
+            particlesGeometry.attributes.position.needsUpdate = true;
+            particlesGeometry.attributes.color.needsUpdate = true;
+
+            // تحديث واجهة الإحصائيات (الضغط والطاقة)
+            pressureTimeCounter++;
+            if (pressureTimeCounter >= 30) {
+                let avgKE = totalKineticEnergy / particleCount;
+                let area = 6 * (BOX_SIZE * BOX_SIZE);
+                let pressure = (accumulatedMomentum / 30) / area * 1000;
+                
+                // تصفير الضغط إذا لم تكن غازاً
+                if (physState !== 'gas') pressure = 0;
+
+                document.getElementById('ke-display').innerText = avgKE.toFixed(2);
+                document.getElementById('pressure-display').innerText = pressure.toFixed(2);
+
+                accumulatedMomentum = 0;
+                pressureTimeCounter = 0;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = animate;
+    </script>
+</body>
+</html>

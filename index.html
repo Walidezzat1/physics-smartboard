@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منصة الفيزياء التفاعلية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#e2e8f0;--mut:#94a3b8;--acc:#3b82f6;--acc2:#22c55e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:Cairo,Tahoma,sans-serif;min-height:100vh}
+header{padding:28px 20px 10px;text-align:center}
+header h1{margin:0;font-size:clamp(24px,4vw,40px);font-weight:900;background:linear-gradient(90deg,#60a5fa,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:6px 0 0;color:var(--mut)}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.top{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:26px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:22px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;transition:.15s;min-height:140px;cursor:pointer}
+.tile:hover,.tile:focus-visible{transform:translateY(-3px);border-color:var(--acc)}
+.tile .ic{font-size:40px}
+.tile b{font-size:20px}
+.tile span{color:var(--mut);font-size:14px}
+.tile.main{background:linear-gradient(135deg,#1d4ed8,#7c3aed);border:0}
+.tile.main span{color:#e0e7ff}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.bar h2{margin:0;font-size:22px;flex:1;min-width:200px}
+#q{flex:1;min-width:220px;max-width:420px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-family:inherit;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-family:inherit;font-size:14px;cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc)}
+.grp h3{margin:22px 0 10px;font-size:18px;color:#60a5fa}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.sim{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.sim b{font-size:15px;line-height:1.5;flex:1}
+.sim .acts{display:flex;gap:8px}
+.sim a{flex:1;text-align:center;padding:10px 6px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:600}
+.a1{background:var(--acc);color:#fff}
+.a2{background:var(--line);color:var(--txt)}
+.empty{color:var(--mut);padding:20px;text-align:center}
+footer{color:var(--mut);text-align:center;font-size:13px;padding:30px 16px}
+@media(max-width:500px){main{padding:12px}.tile{min-height:110px;padding:16px}}
+</style>
+</head>
+<body>
+<header>
+ <h1>منصة الفيزياء التفاعلية</h1>
+ <p>السبورة، المحاكاة، بنك الأسئلة والألعاب في مكان واحد</p>
+</header>
+<main>
+ <section class="top">
+  <a class="tile main" href="سبورة_تفاعلية.html"><div class="ic">🧑‍🏫</div><b>السبورة التفاعلية</b><span>ابدأ الشرح أو أكمل آخر درس، مع فتح المحاكاة والكتابة فوقها</span></a>
+  <a class="tile" href="بنك-الأسئلة.html"><div class="ic">❓</div><b>بنك الأسئلة</b><span>أسئلة تفاعلية للصفوف العاشر والحادي عشر والثاني عشر</span></a>
+  <a class="tile" href="11games.html"><div class="ic">🎮</div><b>لعبة الخداع الذكي (فيزياء)</b><span>نشاط تنافسي للطلاب</span></a>
+  <a class="tile" href="لعبة الخداع الذكي.html"><div class="ic">🕹️</div><b>الخداع الذكي (متعدد اللاعبين)</b><span>مسابقة جماعية داخل الفصل</span></a>
+ </section>
+
+ <div class="bar"><h2>🧪 مكتبة المحاكاة <small id="cnt" style="color:var(--mut);font-size:14px"></small></h2><input id="q" type="search" placeholder="ابحث عن محاكاة..."></div>
+ <div class="chips" id="chips"></div>
+ <div id="lib"></div>
+</main>
+<footer>زر «على السبورة» يفتح المحاكاة داخل السبورة لتكتب فوقها أثناء الشرح. ضع كل الملفات في مجلد واحد.</footer>
+<script src="sims-list.js"></script>
+<script>
+const G=window.SIM_GROUPS||[];let grp=-1;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>s.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+document.getElementById('cnt').textContent='('+G.reduce((n,g)=>n+g.items.length,0)+')';
+function chips(){const c=document.getElementById('chips');c.innerHTML=[`<button class="chip ${grp<0?'on':''}" data-i="-1">الكل</button>`,...G.map((g,i)=>`<button class="chip ${grp==i?'on':''}" data-i="${i}">${g.icon} ${g.name}</button>`)].join('');c.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{grp=+b.dataset.i;chips();draw()})}
+function draw(){const q=norm(document.getElementById('q').value.trim());let h='';
+ G.forEach((g,i)=>{if(grp>=0&&grp!=i)return;const it=g.items.filter(s=>norm(s.title).includes(q));if(!it.length)return;
+  h+=`<div class="grp"><h3>${g.icon} ${g.name}</h3><div class="grid">`+it.map(s=>`<div class="sim"><b>${esc(s.title)}</b><div class="acts"><a class="a1" href="سبورة_تفاعلية.html?sim=${encodeURIComponent(s.file)}">✏️ على السبورة</a><a class="a2" href="${encodeURI(s.file)}" target="_blank">↗ منفردة</a></div></div>`).join('')+'</div></div>'});
+ document.getElementById('lib').innerHTML=h||(G.length?'<p class="empty">لا توجد نتائج</p>':'<p class="empty">لم يتم العثور على ملف sims-list.js بجانب هذه الصفحة.</p>')}
+document.getElementById('q').oninput=draw;chips();draw();
+</script>
+</body>
+</html>

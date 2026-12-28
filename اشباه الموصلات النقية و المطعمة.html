@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>محاكاة أشباه الموصلات - إعداد الموجه الفني للفيزياء أ/ وليد عزت</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #0f172a;
+            color: white;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .container {
+            width: 98%;
+            max-width: 1100px;
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 25px;
+            border: 1px solid #334155;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #334155;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+
+        .name-badge {
+            background: #2563eb;
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-weight: 900;
+            font-size: 16px;
+        }
+
+        .main-layout {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .canvas-area {
+            flex: 2;
+            position: relative;
+            background: #020617;
+            border-radius: 15px;
+            border: 2px solid #334155;
+            min-width: 350px;
+            overflow: hidden;
+        }
+
+        canvas { width: 100%; height: auto; display: block; }
+
+        .controls {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 280px;
+        }
+
+        .card {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid #334155;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 8px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            font-weight: bold;
+            background: #334155;
+            color: white;
+            transition: 0.2s;
+        }
+
+        .btn.active { background: #2563eb; outline: 2px solid #60a5fa; }
+        .btn-volt { background: #10b981; font-size: 16px; margin-top: 5px; }
+        .btn-volt.on { background: #ef4444; }
+
+        .pole {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 900;
+            border-radius: 8px;
+            z-index: 5;
+        }
+        .pole-pos { right: 10px; background: rgba(239, 68, 68, 0.85); border: 2px solid #f87171; }
+        .pole-neg { left: 10px; background: rgba(37, 99, 235, 0.85); border: 2px solid #60a5fa; }
+
+        .field-vector {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(253, 224, 71, 0.1);
+            padding: 5px 20px;
+            border-radius: 10px;
+            border: 1px solid #fde047;
+            z-index: 20;
+        }
+
+        .meter-label { font-size: 11px; margin-bottom: 3px; display: block; font-weight: bold; }
+        .meter-bg { width: 100%; height: 8px; background: #334155; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+        .meter-fill { height: 100%; transition: 0.5s; }
+
+        input[type=range] { width: 100%; cursor: pointer; }
+
+        .footer-banner {
+            margin-top: 15px;
+            padding: 10px;
+            font-size: 22px;
+            font-weight: 900;
+            color: #94a3b8;
+            text-align: center;
+            border-top: 1px solid #334155;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h2 style="margin:0; font-size: 20px;">محاكاة فيزياء أشباه الموصلات</h2>
+            <p style="margin:0; font-size:11px; color:#94a3b8">تأثير الجهد الكهربائي على حركة حاملات الشحنة</p>
+        </div>
+        <div class="name-badge">إعداد الموجه الفني للفيزياء أ/ وليد عزت</div>
+    </div>
+
+    <div class="main-layout">
+        <div class="canvas-area">
+            <div id="field-area" class="field-vector" style="display:none;">
+                <span style="font-weight:900; color:#fde047; font-size: 12px;">اتجاه المجال الكهربائي ($\vec{E}$) من (+) إلى (-)</span>
+                <div style="width:150px; height:3px; background:#fde047; position:relative; margin-top:5px;">
+                    <div style="position:absolute; left:-2px; top:-5px; border:7px solid transparent; border-right-color:#fde047;"></div>
+                </div>
+            </div>
+
+            <div id="p-pos" class="pole pole-pos" style="display:none;">+</div>
+            <div id="p-neg" class="pole pole-neg" style="display:none;">-</div>
+            
+            <canvas id="sim" width="700" height="450"></canvas>
+            
+            <div style="display:flex; justify-content:center; gap:12px; padding:8px; font-size:10px; background: rgba(0,0,0,0.3);">
+                <span><i style="background:#60a5fa; width:8px; height:8px; display:inline-block; border-radius:50%"></i> إلكترون حر (نحو +)</span>
+                <span><i style="background:#fbbf24; width:8px; height:8px; display:inline-block; border-radius:50%"></i> إلكترون رابطة (نحو +)</span>
+                <span><i style="border:2px solid #ef4444; width:8px; height:8px; display:inline-block; border-radius:50%"></i> فجوة (تزحف مع المجال نحو -)</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="card">
+                <h4 style="margin:0 0 10px 0; font-size:14px; color:#60a5fa">1. حالة المادة</h4>
+                <button class="btn active" id="b-int" onclick="setType('intrinsic')">نقية (Intrinsic)</button>
+                <button class="btn" id="b-n" onclick="setType('n')">نوع سالب (N-Type)</button>
+                <button class="btn" id="b-p" onclick="setType('p')">نوع موجب (P-Type)</button>
+            </div>
+
+            <div class="card">
+                <h4 style="margin:0 0 10px 0; font-size:14px; color:#fbbf24">2. نسبة الشوائب</h4>
+                <input type="range" id="dopingRange" min="0" max="100" value="30" oninput="updateDoping(this.value)">
+                <div style="display:flex; justify-content:space-between; font-size:10px; margin-top:5px;">
+                    <span>تطعيم ضعيف</span>
+                    <span id="dopingVal" style="font-weight:bold; color:#fbbf24">30%</span>
+                    <span>تطعيم قوي</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4 style="margin:0 0 10px 0; font-size:14px; color:#10b981">3. الخصائص النوعية</h4>
+                <span class="meter-label">الموصلية (Conductivity)</span>
+                <div class="meter-bg"><div id="cond-fill" class="meter-fill" style="background:#10b981; width:5%"></div></div>
+                <span class="meter-label">المقاومة (Resistivity)</span>
+                <div class="meter-bg"><div id="res-fill" class="meter-fill" style="background:#ef4444; width:95%"></div></div>
+                <button class="btn btn-volt" id="vbtn" onclick="toggleVolt()">توصيل مصدر الجهد</button>
+            </div>
+            
+            <div class="card" style="font-size: 11px; background: rgba(37, 99, 235, 0.05); border-right: 4px solid #2563eb;">
+                <b style="color:#ef4444">حركة الثقوب الموازية للمجال:</b><br>
+                المجال يتجه لليسار. لذا تنجذب الثقوب (الموجبة) لليسار. ويتم ذلك من خلال قفز الإلكترونات من اليسار إلى اليمين (عكس اتجاه المجال).
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="footer-banner">إعداد الموجه الفني للفيزياء أ/ وليد عزت</div>
+
+<script>
+    const canvas = document.getElementById('sim');
+    const ctx = canvas.getContext('2d');
+    
+    let type = 'intrinsic';
+    let volt = false;
+    let dopingLevel = 30;
+    let atoms = [];
+    let electrons = [];
+    let jumps = [];
+
+    function setType(t) {
+        type = t;
+        document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('b-' + (t === 'intrinsic' ? 'int' : t)).classList.add('active');
+        init();
+        updateMeters();
+    }
+
+    function updateDoping(val) {
+        dopingLevel = parseInt(val);
+        document.getElementById('dopingVal').innerText = val + "%";
+        init();
+        updateMeters();
+    }
+
+    function updateMeters() {
+        let cond = (type === 'intrinsic') ? 10 : 25 + (dopingLevel * 0.7);
+        let res = 100 - cond;
+        document.getElementById('cond-fill').style.width = cond + "%";
+        document.getElementById('res-fill').style.width = res + "%";
+    }
+
+    function toggleVolt() {
+        volt = !volt;
+        document.getElementById('vbtn').innerText = volt ? "فصل المصدر" : "توصيل مصدر الجهد";
+        document.getElementById('vbtn').classList.toggle('on');
+        document.getElementById('p-pos').style.display = volt ? 'flex' : 'none';
+        document.getElementById('p-neg').style.display = volt ? 'flex' : 'none';
+        document.getElementById('field-area').style.display = volt ? 'flex' : 'none';
+    }
+
+    function init() {
+        atoms = []; electrons = []; jumps = [];
+        let rows = 5; let cols = 6;
+        let spacingX = canvas.width / cols;
+        let spacingY = canvas.height / rows;
+        let dopantProb = dopingLevel / 100;
+
+        for(let i=0; i<cols; i++) {
+            for(let j=0; j<rows; j++) {
+                let aType = 'Si';
+                let hole = false;
+                if (type !== 'intrinsic' && Math.random() < dopantProb) {
+                    if (type === 'n') aType = 'P+'; else { aType = 'B-'; hole = true; }
+                } else if (Math.random() < 0.05) hole = true;
+
+                atoms.push({ x: i*spacingX+spacingX/2, y: j*spacingY+spacingY/2, type: aType, hole, lock: false });
+            }
+        }
+        let eCount = (type === 'n') ? 8 + (dopingLevel/3) : 5;
+        for(let k=0; k < eCount; k++) {
+            electrons.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, vx: Math.random()-0.5, vy: Math.random()-0.5 });
+        }
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+        atoms.forEach(a => {
+            atoms.forEach(b => {
+                if(Math.abs(a.x-b.x) < 130 && Math.abs(a.y-b.y) < 110) {
+                    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                }
+            });
+        });
+
+        // إلكترونات حرة نحو الموجب (يمين)
+        electrons.forEach(e => {
+            e.x += e.vx + (volt ? 2.6 : 0);
+            if(e.x > canvas.width) e.x = 0; if(e.x < 0) e.x = canvas.width;
+            e.y += e.vy;
+            if(e.y > canvas.height) e.y = 0; if(e.y < 0) e.y = canvas.height;
+            ctx.fillStyle = '#60a5fa'; ctx.beginPath(); ctx.arc(e.x, e.y, 4, 0, 7); ctx.fill();
+        });
+
+        // تيار فجوات نحو السالب (يسار)
+        if(Math.random() < (volt ? 0.25 : 0.05)) {
+            let hAtom = atoms.find(a => a.hole && !a.lock);
+            if(hAtom) {
+                // التصحيح: البحث عن جيران يقعون على المحور الأفقي بشكل أساسي لضمان الحركة الموازية للمجال
+                let neighbors = atoms.filter(a => 
+                    !a.hole && 
+                    !a.lock && 
+                    Math.abs(a.x - hAtom.x) < 130 && 
+                    Math.abs(a.y - hAtom.y) < 30 // قيد المسافة الرأسية لضمان الحركة الأفقية فقط
+                );
+
+                if(neighbors.length > 0) {
+                    // لكي تزحف الفجوة لليسار، يجب أن يقفز إلكترون من اليسار لليمين
+                    let donor = volt ? (neighbors.find(n => n.x < hAtom.x) || neighbors[0]) : neighbors[Math.floor(Math.random()*neighbors.length)];
+                    if (donor) {
+                        hAtom.lock = true; donor.lock = true;
+                        jumps.push({ x: donor.x, y: donor.y, tx: hAtom.x, ty: hAtom.y, d: donor, t: hAtom, p: 0 });
+                    }
+                }
+            }
+        }
+
+        jumps = jumps.filter(j => {
+            j.p += 0.1;
+            j.x += (j.tx - j.x) * 0.2; j.y += (j.ty - j.y) * 0.2;
+            if(j.p >= 1) { j.d.hole = true; j.d.lock = false; j.t.hole = false; j.t.lock = false; return false; }
+            ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(j.x, j.y, 5, 0, 7); ctx.fill();
+            return true;
+        });
+
+        atoms.forEach(a => {
+            ctx.fillStyle = a.type === 'Si' ? '#334155' : (a.type === 'P+' ? '#16a34a' : '#7e22ce');
+            ctx.beginPath(); ctx.arc(a.x, a.y, 18, 0, 7); ctx.fill();
+            ctx.fillStyle = 'white'; ctx.font = 'bold 10px Cairo'; ctx.textAlign = 'center';
+            ctx.fillText(a.type, a.x, a.y+5);
+            if(a.hole) {
+                ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, 7); ctx.stroke();
+            }
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    init(); updateMeters(); animate();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة المكثف المستوي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0f172a; color: white; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        #sim-canvas { cursor: pointer; }
+        .control-btn { transition: all 0.3s ease; }
+        .control-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; }
+        .switch-btn-active { box-shadow: inset 0 3px 5px rgba(0,0,0,0.5); transform: translateY(1px); }
+    </style>
+</head>
+<body class="p-2 md:p-4 flex flex-col items-center h-[100dvh] overflow-hidden">
+
+    <div class="w-full text-center mb-2 md:mb-4 flex-shrink-0">
+        <h1 class="text-xl md:text-3xl font-bold mb-1 text-blue-400">محاكاة المكثف المستوي (Parallel Plate Capacitor)</h1>
+        <p class="text-xs md:text-sm text-gray-400">راقب حركة الإلكترونات (النقاط الصفراء) والجهد الكهربائي</p>
+        <p class="mt-1 text-sm md:text-lg text-yellow-400 font-bold">إعداد موجه الفيزياء أ/ وليد عزت</p>
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-4 w-full max-w-6xl flex-1 min-h-0 pb-2">
+        <!-- لوحة التحكم -->
+        <div class="w-full lg:w-1/4 bg-gray-800 p-4 rounded-2xl border border-gray-700 flex flex-col overflow-y-auto flex-shrink-0 lg:flex-shrink">
+            <h3 class="text-lg font-bold mb-3 border-b border-gray-700 pb-2 flex-shrink-0">التحكم في الدائرة</h3>
+            
+            <div class="space-y-3 flex-shrink-0">
+                <button id="toggleS1Btn" class="control-btn w-full bg-blue-600 hover:bg-blue-500 py-2 md:py-3 rounded-xl font-bold flex justify-between items-center px-3 border-2 border-transparent">
+                    <span>مفتاح (S1)</span>
+                    <span id="s1State" class="bg-black/30 px-2 py-1 rounded text-sm">مفتوح</span>
+                </button>
+                
+                <button id="toggleS2Btn" class="control-btn w-full bg-orange-600 hover:bg-orange-500 py-2 md:py-3 rounded-xl font-bold flex justify-between items-center px-3 border-2 border-transparent">
+                    <span>مفتاح (S2)</span>
+                    <span id="s2State" class="bg-black/30 px-2 py-1 rounded text-sm">مفتوح</span>
+                </button>
+                
+                <button id="resetBtn" class="control-btn w-full bg-gray-600 hover:bg-gray-500 py-2 md:py-3 rounded-xl font-bold mt-2">
+                    تفريغ وإعادة ضبط
+                </button>
+            </div>
+
+            <div class="mt-4 md:mt-6 space-y-3 text-sm md:text-base flex-shrink-0">
+                <div class="flex justify-between items-center">
+                    <span>الحالة:</span>
+                    <span id="statusText" class="status-badge bg-gray-700 text-gray-300">مفتوحة</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span>نسبة الشحن:</span>
+                    <span id="chargePercent" class="font-mono text-blue-400">0%</span>
+                </div>
+            </div>
+
+            <div class="mt-auto pt-4 flex-shrink-0">
+                <div class="p-3 bg-gray-900 rounded-lg text-xs text-gray-400 leading-relaxed">
+                    <strong>ملاحظة:</strong><br>
+                    يمكنك الضغط على المفاتيح (S1, S2) مباشرة على الرسم.<br>
+                    الإلكترونات تتحرك من القطب (-) إلى اللوح.
+                </div>
+            </div>
+        </div>
+
+        <!-- ساحة المحاكاة -->
+        <div class="w-full lg:w-3/4 relative flex justify-center items-center min-h-0 bg-[#1e293b] rounded-2xl border border-gray-700 shadow-[0_10px_25px_rgba(0,0,0,0.5)] overflow-hidden">
+            <canvas id="sim-canvas" width="800" height="500" class="w-full h-full object-contain"></canvas>
+            
+            <!-- مؤشر الجهد (أوفوميتر افتراضي) -->
+            <div class="absolute top-3 left-3 bg-black/60 p-2 md:p-3 rounded-lg border border-yellow-500/30">
+                <div class="text-[9px] md:text-[10px] text-yellow-500 uppercase font-bold">Voltage (V)</div>
+                <div id="voltageDisplay" class="text-xl md:text-2xl font-mono text-yellow-400">0.00</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('sim-canvas');
+    const ctx = canvas.getContext('2d');
+    const toggleS1Btn = document.getElementById('toggleS1Btn');
+    const toggleS2Btn = document.getElementById('toggleS2Btn');
+    const resetBtn = document.getElementById('resetBtn');
+    const statusText = document.getElementById('statusText');
+    const chargePercent = document.getElementById('chargePercent');
+    const voltageDisplay = document.getElementById('voltageDisplay');
+    const s1StateTxt = document.getElementById('s1State');
+    const s2StateTxt = document.getElementById('s2State');
+
+    // الإعدادات الفيزيائية وحالة الدائرة
+    let state = 'IDLE'; // IDLE, CHARGING, DISCHARGING, FULL
+    let chargeAmount = 0; // 0 to 100
+    const maxCharge = 100;
+    let electrons = [];
+    
+    // حالة المفاتيح
+    let sw1Closed = false;
+    let sw2Closed = false;
+    
+    // مواقع العناصر في الرسم
+    const plates = {
+        top: { x: 300, y: 150, w: 200, h: 15 },
+        bottom: { x: 300, y: 350, w: 200, h: 15 }
+    };
+
+    const battery = { x: 100, y: 250, r: 30 };
+    const lamp = { x: 700, y: 250, r: 30 };
+
+    class Electron {
+        constructor(pathType) {
+            this.reset(pathType);
+        }
+
+        reset(pathType) {
+            this.pathType = pathType; // 'TO_PLATE', 'FROM_PLATE', 'DISCHARGE'
+            this.progress = 0;
+            this.speed = 0.005 + Math.random() * 0.01;
+            this.active = true;
+            this.size = 3;
+        }
+
+        update() {
+            if (!this.active) return;
+            this.progress += this.speed;
+            if (this.progress >= 1) {
+                this.active = false;
+                if (state === 'CHARGING') chargeAmount += 0.2;
+                if (state === 'DISCHARGING') chargeAmount -= 0.5;
+            }
+        }
+
+        draw() {
+            if (!this.active) return;
+            
+            let pos = this.getPosition();
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, this.size, 0, Math.PI * 2);
+            ctx.fillStyle = '#fde047';
+            ctx.fill();
+            // توهج خفيف
+            ctx.shadowBlur = 5;
+            ctx.shadowColor = '#fde047';
+        }
+
+        getPosition() {
+            // مسار مبسط للحركة في السلك
+            if (state === 'CHARGING') {
+                if (this.pathType === 'TO_PLATE') {
+                    // من القطب السالب للبطارية (أسفل) إلى اللوح السفلي
+                    return {
+                        x: 100 + (this.progress * 200),
+                        y: 350
+                    };
+                } else {
+                    // من اللوح العلوي إلى القطب الموجب للبطارية (يمر عبر S1)
+                    return {
+                        x: 300 - (this.progress * 200),
+                        y: 150
+                    };
+                }
+            } else if (state === 'DISCHARGING') {
+                // من اللوح السفلي (-) عبر المصباح إلى اللوح العلوي (+)
+                if (this.progress < 0.5) {
+                    // نحو المصباح
+                    let p = this.progress * 2;
+                    return { x: 500 + (p * 200), y: 350 };
+                } else {
+                    // من المصباح للوح العلوي (يمر عبر S2)
+                    let p = (this.progress - 0.5) * 2;
+                    return { x: 700 - (p * 200), y: 150 };
+                }
+            }
+            return {x: 0, y: 0};
+        }
+    }
+
+    function drawCircuit() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.shadowBlur = 0;
+
+        // رسم الأسلاك
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        // دائرة الشحن (يسار)
+        ctx.moveTo(100, 250); ctx.lineTo(100, 350); ctx.lineTo(300, 350); // الأسفل
+        ctx.moveTo(100, 250); ctx.lineTo(100, 150); ctx.lineTo(180, 150); // الأعلى إلى المفتاح
+        ctx.moveTo(240, 150); ctx.lineTo(300, 150); // من المفتاح للوح
+        
+        // دائرة التفريغ (يمين)
+        ctx.moveTo(500, 350); ctx.lineTo(700, 350); ctx.lineTo(700, 250); // الأسفل
+        ctx.moveTo(500, 150); ctx.lineTo(560, 150); // الأعلى إلى المفتاح
+        ctx.moveTo(620, 150); ctx.lineTo(700, 150); ctx.lineTo(700, 250); // من المفتاح للمصباح
+        ctx.stroke();
+
+        // رسم مفتاح الشحن S1
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath(); ctx.arc(180, 150, 4, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(240, 150, 4, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(180, 150);
+        if (sw1Closed) {
+            ctx.lineTo(240, 150); // مغلق
+        } else {
+            ctx.lineTo(230, 120); // مفتوح
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 14px Arial';
+        ctx.fillText('S1', 202, 110);
+
+        // رسم مفتاح التفريغ S2
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath(); ctx.arc(560, 150, 4, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(620, 150, 4, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(560, 150);
+        if (sw2Closed) {
+            ctx.lineTo(620, 150); // مغلق
+        } else {
+            ctx.lineTo(610, 120); // مفتوح
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('S2', 582, 110);
+
+        // رسم البطارية
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.rect(80, 230, 40, 40); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'white'; 
+        ctx.font = 'bold 16px Arial';
+        ctx.fillText('+', 95, 245); ctx.fillText('-', 95, 265);
+
+        // رسم المصباح
+        ctx.beginPath();
+        ctx.arc(700, 250, 25, 0, Math.PI * 2);
+        let lampColor = (state === 'DISCHARGING') ? `rgba(253, 224, 71, ${chargeAmount/100})` : '#334155';
+        ctx.fillStyle = lampColor;
+        ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.stroke();
+
+        // رسم الألواح
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(plates.top.x, plates.top.y, plates.top.w, plates.top.h);
+        ctx.fillRect(plates.bottom.x, plates.bottom.y, plates.bottom.w, plates.bottom.h);
+
+        // رسم الشحنات على الألواح
+        let numSigns = Math.floor(chargeAmount / 10);
+        ctx.font = 'bold 16px Arial';
+        for(let i=0; i<numSigns; i++) {
+            let x = plates.top.x + 10 + (i * 18);
+            ctx.fillStyle = '#ef4444'; ctx.fillText('+', x, 145); // لوح موجب
+            ctx.fillStyle = '#3b82f6'; ctx.fillText('-', x, 385); // لوح سالب
+        }
+
+        // رسم المجال الكهربائي (أسهم بين اللوحين)
+        if (chargeAmount > 5) {
+            ctx.strokeStyle = `rgba(148, 163, 184, ${chargeAmount/100})`;
+            ctx.lineWidth = 1;
+            for(let i=0; i<10; i++) {
+                let x = plates.top.x + 20 + (i * 18);
+                ctx.beginPath();
+                ctx.moveTo(x, 165); ctx.lineTo(x, 345);
+                // سهم صغير
+                ctx.lineTo(x-3, 340); ctx.moveTo(x, 345); ctx.lineTo(x+3, 340);
+                ctx.stroke();
+            }
+        }
+    }
+
+    function updateState() {
+        if (sw1Closed) {
+            if (chargeAmount < maxCharge) {
+                state = 'CHARGING';
+                statusText.innerText = 'جاري الشحن...';
+                statusText.className = 'status-badge bg-blue-900 text-blue-300';
+            } else {
+                state = 'FULL';
+                statusText.innerText = 'مشحون تماماً';
+                statusText.className = 'status-badge bg-green-900 text-green-300';
+            }
+        } else if (sw2Closed) {
+            if (chargeAmount > 0) {
+                state = 'DISCHARGING';
+                statusText.innerText = 'جاري التفريغ...';
+                statusText.className = 'status-badge bg-orange-900 text-orange-300';
+            } else {
+                state = 'IDLE';
+                statusText.innerText = 'مفرغ';
+                statusText.className = 'status-badge bg-gray-700 text-gray-300';
+            }
+        } else {
+            state = 'IDLE';
+            statusText.innerText = 'الدائرة مفتوحة';
+            statusText.className = 'status-badge bg-gray-700 text-gray-300';
+        }
+    }
+
+    function updateSwitchesUI() {
+        s1StateTxt.innerText = sw1Closed ? "مغلق" : "مفتوح";
+        s2StateTxt.innerText = sw2Closed ? "مغلق" : "مفتوح";
+        
+        toggleS1Btn.className = sw1Closed 
+            ? "control-btn w-full bg-blue-800 border-blue-400 py-3 rounded-xl font-bold flex justify-between items-center px-4 switch-btn-active border-2" 
+            : "control-btn w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold flex justify-between items-center px-4 border-2 border-transparent";
+            
+        toggleS2Btn.className = sw2Closed 
+            ? "control-btn w-full bg-orange-800 border-orange-400 py-3 rounded-xl font-bold flex justify-between items-center px-4 switch-btn-active border-2" 
+            : "control-btn w-full bg-orange-600 hover:bg-orange-500 py-3 rounded-xl font-bold flex justify-between items-center px-4 border-2 border-transparent";
+    }
+
+    function toggleS1() {
+        sw1Closed = !sw1Closed;
+        if (sw1Closed) sw2Closed = false; // لا يمكن إغلاق المفتاحين معاً
+        updateSwitchesUI();
+        updateState();
+    }
+
+    function toggleS2() {
+        sw2Closed = !sw2Closed;
+        if (sw2Closed) sw1Closed = false; // لا يمكن إغلاق المفتاحين معاً
+        updateSwitchesUI();
+        updateState();
+    }
+
+    function update() {
+        updateState(); // التحديث المستمر للحالة
+
+        if (state === 'CHARGING') {
+            if (Math.random() > 0.8) electrons.push(new Electron('TO_PLATE'));
+            if (Math.random() > 0.8) electrons.push(new Electron('FROM_PLATE'));
+        } else if (state === 'DISCHARGING') {
+            if (Math.random() > 0.5) electrons.push(new Electron('DISCHARGE'));
+        }
+
+        electrons.forEach(e => e.update());
+        electrons = electrons.filter(e => e.active);
+
+        // تحديث الواجهة
+        chargeAmount = Math.max(0, Math.min(chargeAmount, 100));
+        chargePercent.innerText = Math.floor(chargeAmount) + '%';
+        voltageDisplay.innerText = (chargeAmount * 0.12).toFixed(2);
+    }
+
+    function loop() {
+        drawCircuit();
+        update();
+        electrons.forEach(e => e.draw());
+        requestAnimationFrame(loop);
+    }
+
+    // ربط الأزرار بالوظائف
+    toggleS1Btn.onclick = toggleS1;
+    toggleS2Btn.onclick = toggleS2;
+
+    resetBtn.onclick = () => {
+        sw1Closed = false;
+        sw2Closed = false;
+        chargeAmount = 0;
+        electrons = [];
+        updateSwitchesUI();
+        updateState();
+    };
+
+    // التفاعل مع الماوس لفتح/غلق المفاتيح من الرسم مباشرة
+    canvas.addEventListener('mousedown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const x = (e.clientX - rect.left) * scaleX;
+        const y = (e.clientY - rect.top) * scaleY;
+
+        // التحقق من الضغط بالقرب من مفتاح S1 (مركز المفتاح تقريباً x:210, y:135)
+        if (Math.hypot(x - 210, y - 135) < 40) {
+            toggleS1();
+        }
+        // التحقق من الضغط بالقرب من مفتاح S2 (مركز المفتاح تقريباً x:590, y:135)
+        if (Math.hypot(x - 590, y - 135) < 40) {
+            toggleS2();
+        }
+    });
+
+    // بدء المحاكاة بعد تحميل الصفحة
+    window.onload = function() {
+        updateSwitchesUI();
+        updateState();
+        loop();
+    };
+
+</script>
+</body>
+</html>

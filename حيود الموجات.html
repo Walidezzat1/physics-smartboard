@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر الفيزياء: حيود وتداخل الموجات</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc; /* Slate 50 */
+        }
+        canvas {
+            image-rendering: pixelated;
+        }
+        input[type=range] {
+            accent-color: #06b6d4; /* Cyan 500 */
+        }
+        /* تصميم شريط التمرير المخصص */
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #06b6d4;
+            cursor: pointer;
+            margin-top: -6px; 
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 2px;
+        }
+        /* تخصيص شريط التمرير */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent; 
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col items-center justify-center p-2 sm:p-4">
+
+    <div class="max-w-6xl w-full h-full bg-slate-800 rounded-xl shadow-2xl overflow-hidden border border-slate-700 flex flex-col lg:flex-row">
+        
+        <!-- لوحة التحكم (الجانب الأيمن) -->
+        <div class="w-full lg:w-1/3 bg-slate-900 p-4 sm:p-5 flex flex-col gap-3 lg:gap-4 border-l border-slate-700 overflow-y-auto max-h-[45vh] lg:max-h-none shrink-0 custom-scrollbar">
+            
+            <div>
+                <h1 class="text-xl lg:text-2xl font-bold text-cyan-400 mb-1">محاكاة حيود الموجات</h1>
+                <p class="text-xs lg:text-sm text-slate-400 leading-relaxed mb-2 hidden sm:block">
+                    تحكم في خصائص الموجة والشقوق لملاحظة ظاهرتي الحيود والتداخل.
+                </p>
+                <!-- اسم المعد -->
+                <div class="inline-block px-2 py-1 rounded-md bg-slate-800 border border-slate-700 shadow-sm">
+                    <p class="text-xs font-bold text-cyan-400">إعداد موجه الفيزياء أ/ وليد عزت</p>
+                </div>
+            </div>
+
+            <!-- عناصر التحكم -->
+            <div class="space-y-3 lg:space-y-4 flex-1">
+                
+                <!-- الطول الموجي -->
+                <div class="space-y-1">
+                    <div class="flex justify-between">
+                        <label class="text-xs lg:text-sm font-semibold text-slate-300">الطول الموجي (λ)</label>
+                        <span id="lambdaVal" class="text-cyan-400 font-mono text-xs lg:text-sm">20 px</span>
+                    </div>
+                    <input type="range" id="lambdaSlider" min="10" max="60" value="20" class="w-full">
+                </div>
+
+                <!-- موقع الحاجز الرأسي (Y) -->
+                <div class="space-y-1">
+                    <div class="flex justify-between">
+                        <label class="text-xs lg:text-sm font-semibold text-slate-300">موقع الحاجز الرأسي</label>
+                        <span id="barrierVal" class="text-cyan-400 font-mono text-xs lg:text-sm">125 px</span>
+                    </div>
+                    <input type="range" id="barrierSlider" min="40" max="200" value="125" class="w-full">
+                </div>
+
+                <!-- نوع الحاجز/الشقوق -->
+                <div class="space-y-1">
+                    <label class="text-xs lg:text-sm font-semibold text-slate-300">نوع الحاجز / الشقوق</label>
+                    <div class="flex flex-wrap gap-2 lg:gap-3 text-xs lg:text-sm">
+                        <label class="flex items-center gap-1 cursor-pointer">
+                            <input type="radio" name="slitCount" value="0" class="text-cyan-500 focus:ring-cyan-500">
+                            <span>حافة</span>
+                        </label>
+                        <label class="flex items-center gap-1 cursor-pointer">
+                            <input type="radio" name="slitCount" value="1" class="text-cyan-500 focus:ring-cyan-500" checked>
+                            <span>أحادي</span>
+                        </label>
+                        <label class="flex items-center gap-1 cursor-pointer">
+                            <input type="radio" name="slitCount" value="2" class="text-cyan-500 focus:ring-cyan-500">
+                            <span>مزدوج</span>
+                        </label>
+                        <label class="flex items-center gap-1 cursor-pointer">
+                            <input type="radio" name="slitCount" value="3" class="text-cyan-500 focus:ring-cyan-500">
+                            <span>عائق</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- سمك/موقع الحافة الصلبة -->
+                <div id="edgeContainer" class="space-y-1 transition-opacity duration-300 hidden opacity-50 pointer-events-none">
+                    <div class="flex justify-between">
+                        <label class="text-xs lg:text-sm font-semibold text-slate-300">سمك الحافة الصلبة</label>
+                        <span id="edgeVal" class="text-cyan-400 font-mono text-xs lg:text-sm">125 px</span>
+                    </div>
+                    <input type="range" id="edgeSlider" min="10" max="240" value="125" class="w-full">
+                </div>
+
+                <!-- عرض الشق -->
+                <div id="widthContainer" class="space-y-1 transition-opacity duration-300">
+                    <div class="flex justify-between">
+                        <label class="text-xs lg:text-sm font-semibold text-slate-300">عرض الفتحة / العائق</label>
+                        <span id="widthVal" class="text-cyan-400 font-mono text-xs lg:text-sm">30 px</span>
+                    </div>
+                    <input type="range" id="widthSlider" min="5" max="80" value="30" class="w-full">
+                </div>
+
+                <!-- المسافة بين الشقين -->
+                <div id="separationContainer" class="space-y-1 opacity-50 pointer-events-none transition-opacity duration-300">
+                    <div class="flex justify-between">
+                        <label class="text-xs lg:text-sm font-semibold text-slate-300">المسافة بين الشقين (d)</label>
+                        <span id="sepVal" class="text-cyan-400 font-mono text-xs lg:text-sm">80 px</span>
+                    </div>
+                    <input type="range" id="sepSlider" min="30" max="150" value="80" class="w-full">
+                </div>
+
+            </div>
+
+            <!-- أزرار التشغيل -->
+            <div class="pt-3 border-t border-slate-700 flex gap-3">
+                <button id="playBtn" class="flex-1 bg-cyan-600 hover:bg-cyan-500 text-white py-1.5 lg:py-2 rounded-lg text-sm font-semibold transition-colors shadow-lg shadow-cyan-500/30">
+                    إيقاف مؤقت
+                </button>
+                <button id="resetBtn" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 lg:py-2 rounded-lg text-sm font-semibold transition-colors">
+                    إعادة ضبط
+                </button>
+            </div>
+        </div>
+
+        <!-- منطقة العرض (الجانب الأيسر) -->
+        <div class="flex-1 p-3 lg:p-6 flex flex-col items-center justify-center bg-slate-800 relative min-h-0 overflow-hidden">
+            
+            <div class="w-full h-full flex flex-col gap-3 lg:gap-4 items-center justify-center max-w-2xl">
+                <!-- عرض الموجات ثنائي الأبعاد -->
+                <div class="relative w-full aspect-square max-h-[50vh] lg:max-h-[60vh] max-w-[50vh] lg:max-w-[60vh] mx-auto bg-black rounded-xl overflow-hidden shadow-inner border border-slate-600 shrink min-h-0 flex items-center justify-center">
+                    <canvas id="waveCanvas" class="w-full h-full"></canvas>
+                    <div class="absolute top-2 left-2 bg-black/60 px-2 py-1 rounded text-[10px] text-slate-300 backdrop-blur-sm z-10">
+                        منظور علوي (موجات 2D)
+                    </div>
+                </div>
+
+                <!-- رسم بياني لشدة الموجة -->
+                <div class="relative w-full max-w-[50vh] lg:max-w-[60vh] mx-auto h-20 lg:h-28 shrink-0 bg-slate-900 rounded-xl overflow-hidden shadow-inner border border-slate-700">
+                    <canvas id="graphCanvas" class="w-full h-full"></canvas>
+                    <div class="absolute top-2 left-2 bg-black/60 px-2 py-1 rounded text-[10px] text-slate-300 backdrop-blur-sm z-10">
+                        توزيع الشدة الضوئية
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // إعدادات المتغيرات الفيزيائية وحالة المحاكاة
+        const state = {
+            lambda: 20,          // الطول الموجي
+            slitWidth: 30,       // عرض الشق (a)
+            slitCount: 1,        // عدد الشقوق (0: حافة صلبة, 1: أحادي, 2: مزدوج, 3: عائق)
+            edgeThickness: 125,  // سمك/موقع الحافة الصلبة
+            slitSeparation: 80,  // المسافة بين الشقين (d)
+            barrierY: 125,       // موقع الحاجز على المحور Y
+            res: 250,            // دقة المحاكاة (أبعاد الكانفاس الداخلية)
+            t: 0,                // الزمن
+            playing: true        // حالة التشغيل
+        };
+
+        // مصادر الموجات النقطية (مبدأ هويجنز)
+        let pointSources = [];
+
+        // عناصر DOM
+        const waveCanvas = document.getElementById('waveCanvas');
+        const graphCanvas = document.getElementById('graphCanvas');
+        const ctx = waveCanvas.getContext('2d', { willReadFrequently: true });
+        const gCtx = graphCanvas.getContext('2d');
+
+        // تعيين أبعاد الكانفاس الحقيقية
+        waveCanvas.width = state.res;
+        waveCanvas.height = state.res;
+        
+        // إعداد كانفاس الرسم البياني
+        function resizeGraphCanvas() {
+            const rect = graphCanvas.parentElement.getBoundingClientRect();
+            graphCanvas.width = rect.width;
+            graphCanvas.height = rect.height;
+        }
+        window.addEventListener('resize', resizeGraphCanvas);
+        resizeGraphCanvas();
+
+        // تحديث نقاط مصدر الموجات في الشقوق بناءً على مبدأ هويجنز
+        function updateSources() {
+            pointSources = [];
+            const center = state.res / 2;
+
+            if (state.slitCount === 0) {
+                // حافة صلبة: تبدأ من بعد سمك الحافة المحددة وحتى النهاية
+                const step = 3;
+                for(let x = state.edgeThickness; x <= state.res; x += step) {
+                    pointSources.push({x: x, y: state.barrierY});
+                }
+            } else if (state.slitCount === 1) {
+                // شق أحادي
+                const pointsPerSlit = Math.max(3, Math.floor(state.slitWidth / 3)); 
+                const startX = center - state.slitWidth / 2;
+                const step = state.slitWidth / (pointsPerSlit > 1 ? pointsPerSlit - 1 : 1);
+                for(let i=0; i<pointsPerSlit; i++) {
+                    pointSources.push({x: startX + i * step, y: state.barrierY});
+                }
+            } else if (state.slitCount === 3) {
+                // عائق في المنتصف
+                const step = 3;
+                const leftEnd = center - state.slitWidth / 2;
+                const rightStart = center + state.slitWidth / 2;
+                // مصادر في الجزء الأيسر المفتوح
+                for(let x = 0; x <= leftEnd; x += step) {
+                    pointSources.push({x: x, y: state.barrierY});
+                }
+                // مصادر في الجزء الأيمن المفتوح
+                for(let x = rightStart; x <= state.res; x += step) {
+                    pointSources.push({x: x, y: state.barrierY});
+                }
+            } else {
+                // شق مزدوج
+                const pointsPerSlit = Math.max(3, Math.floor(state.slitWidth / 3)); 
+                const leftCenter = center - state.slitSeparation / 2;
+                const rightCenter = center + state.slitSeparation / 2;
+                const step = state.slitWidth / (pointsPerSlit > 1 ? pointsPerSlit - 1 : 1);
+                
+                // شق أيسر
+                let startX1 = leftCenter - state.slitWidth / 2;
+                for(let i=0; i<pointsPerSlit; i++) {
+                    pointSources.push({x: startX1 + i * step, y: state.barrierY});
+                }
+                // شق أيمن
+                let startX2 = rightCenter - state.slitWidth / 2;
+                for(let i=0; i<pointsPerSlit; i++) {
+                    pointSources.push({x: startX2 + i * step, y: state.barrierY});
+                }
+            }
+        }
+
+        // رسم شدة الإضاءة النظري (معادلات فرانهوفر)
+        function drawIntensityGraph() {
+            const width = graphCanvas.width;
+            const height = graphCanvas.height;
+            gCtx.clearRect(0, 0, width, height);
+
+            // في حالة الحافة الصلبة (حيود فرينل) أو العائق، نرسم شكلاً توضيحياً بسيطاً
+            if (state.slitCount === 0 || state.slitCount === 3) {
+                gCtx.fillStyle = "rgba(6, 182, 212, 0.05)";
+                gCtx.fillRect(0, 0, width, height);
+                gCtx.fillStyle = "#06b6d4";
+                gCtx.font = "bold 13px Cairo";
+                gCtx.textAlign = "center";
+                gCtx.textBaseline = "middle";
+                const text = state.slitCount === 0 ? "نمط الحيود للحافة الصلبة (تأثير فرينل)" : "نمط الحيود لعائق في المنتصف (بقعة أراغو/بواسون)";
+                gCtx.fillText(text, width/2, height/2);
+                return;
+            }
+
+            gCtx.beginPath();
+            gCtx.strokeStyle = "#06b6d4"; // لون خط الرسم
+            gCtx.lineWidth = 2;
+
+            const L = state.res - state.barrierY; // المسافة من الحاجز للشاشة
+            const center = width / 2;
+
+            for (let x = 0; x < width; x++) {
+                // تحويل إحداثيات الشاشة إلى إحداثيات المحاكاة
+                const simX = x * (state.res / width);
+                // حساب الزاوية ثيتا
+                const theta = Math.atan2(simX - (state.res / 2), L);
+
+                // معامل الحيود لشق مفرد (Alpha)
+                const alpha = (Math.PI * state.slitWidth * Math.sin(theta)) / state.lambda;
+                // Sinc function
+                const sinc = alpha === 0 ? 1 : Math.sin(alpha) / alpha;
+                let intensity = sinc * sinc; // I = I0 * sinc^2(alpha)
+
+                // إذا كان شق مزدوج، نضرب في معامل التداخل (Beta)
+                if (state.slitCount === 2) {
+                    const beta = (Math.PI * state.slitSeparation * Math.sin(theta)) / state.lambda;
+                    const interference = Math.cos(beta);
+                    intensity = intensity * interference * interference; // I = I0 * cos^2(beta) * sinc^2(alpha)
+                }
+
+                // رسم النقطة (عكس محور Y لأن الصفر في الأعلى)
+                const y = height - (intensity * (height - 10)) - 5; 
+
+                if (x === 0) gCtx.moveTo(x, y);
+                else gCtx.lineTo(x, y);
+            }
+            gCtx.stroke();
+
+            // تظليل المنطقة تحت المنحنى
+            gCtx.lineTo(width, height);
+            gCtx.lineTo(0, height);
+            gCtx.fillStyle = "rgba(6, 182, 212, 0.2)";
+            gCtx.fill();
+        }
+
+        // الحلقة التكرارية للرسم
+        function renderLoop() {
+            if (state.playing) {
+                state.t += 0.4; // سرعة الموجة
+            }
+
+            // العدد الموجي k
+            const k = 2 * Math.PI / state.lambda;
+            
+            // إنشاء بيانات الصورة لمعالجة البكسلات مباشرة (أسرع من رسم الأشكال)
+            const imgData = ctx.createImageData(state.res, state.res);
+            const data = imgData.data;
+
+            for (let y = 0; y < state.res; y++) {
+                for (let x = 0; x < state.res; x++) {
+                    const idx = (y * state.res + x) * 4;
+                        let amplitude = 0;
+
+                        // 1. قبل الحاجز: موجات مستوية (Plane waves)
+                        if (y < state.barrierY - 2) {
+                            amplitude = Math.sin(k * y - state.t);
+                        } 
+                        // 2. منطقة الحاجز
+                        else if (Math.abs(y - state.barrierY) <= 2) {
+                            let isSlit = false;
+                            
+                            if(state.slitCount === 0) {
+                                if(x >= state.edgeThickness) isSlit = true; // الحافة الصلبة (المتبقي مفتوح)
+                            } else if(state.slitCount === 1) {
+                                if(Math.abs(x - state.res/2) < state.slitWidth/2) isSlit = true;
+                            } else if(state.slitCount === 3) {
+                                if(Math.abs(x - state.res/2) >= state.slitWidth/2) isSlit = true; // العائق في المنتصف
+                            } else {
+                                if(Math.abs(x - (state.res/2 - state.slitSeparation/2)) < state.slitWidth/2) isSlit = true;
+                                if(Math.abs(x - (state.res/2 + state.slitSeparation/2)) < state.slitWidth/2) isSlit = true;
+                            }
+
+                            if(!isSlit) {
+                                // لون الحاجز (أصفر خافت للإشارة إلى مادة صلبة)
+                                data[idx] = 100; data[idx+1] = 110; data[idx+2] = 120; data[idx+3] = 255;
+                                continue;
+                            } else {
+                                // داخل الشق الموجة تمر كما هي
+                                amplitude = Math.sin(k * y - state.t);
+                            }
+                        } 
+                        // 3. بعد الحاجز: تراكب الموجات الكروية من الشقوق
+                        else {
+                            if (pointSources.length > 0) {
+                                for(let i=0; i<pointSources.length; i++) {
+                                    const dx = x - pointSources[i].x;
+                                    const dy = y - pointSources[i].y;
+                                    const r = Math.sqrt(dx*dx + dy*dy);
+                                    // نجمع السعات. التخفيف بسبب المسافة متروك لتبسيط الرؤية التعليمية
+                                    amplitude += Math.sin(k * r - state.t) / Math.sqrt((r/10) + 1); 
+                                }
+                                // تطبيع السعة بناءً على عدد المصادر لتجنب التشبع اللوني
+                                let normFactor = (state.slitCount === 0 || state.slitCount === 3) ? pointSources.length * 0.2 : pointSources.length * 0.4;
+                                amplitude /= normFactor; 
+                            } else {
+                                amplitude = 0; // الحاجز يغطي كل شيء
+                            }
+                        }
+
+                        // تلوين البكسل بناءً على السعة (-1 قاع، +1 قمة)
+                        // استخدام تدرج لوني أزرق/سماوي
+                        const normalizedIntensity = (amplitude + 1) / 2; // من 0 إلى 1
+                    
+                    data[idx] = Math.floor(normalizedIntensity * 10);      // R
+                    data[idx+1] = Math.floor(normalizedIntensity * 180);   // G
+                    data[idx+2] = Math.floor(normalizedIntensity * 255);   // B
+                    data[idx+3] = 255;                                     // Alpha
+                }
+            }
+
+            ctx.putImageData(imgData, 0, 0);
+            
+            // رسم الرسم البياني في الأسفل
+            drawIntensityGraph();
+
+            requestAnimationFrame(renderLoop);
+        }
+
+        // ربط أحداث التحكم (UI Listeners)
+        const lambdaSlider = document.getElementById('lambdaSlider');
+        const lambdaVal = document.getElementById('lambdaVal');
+        lambdaSlider.addEventListener('input', (e) => {
+            state.lambda = parseFloat(e.target.value);
+            lambdaVal.textContent = state.lambda + ' px';
+        });
+
+        const barrierSlider = document.getElementById('barrierSlider');
+        const barrierVal = document.getElementById('barrierVal');
+        barrierSlider.addEventListener('input', (e) => {
+            state.barrierY = parseFloat(e.target.value);
+            barrierVal.textContent = state.barrierY + ' px';
+            updateSources();
+        });
+
+        const widthSlider = document.getElementById('widthSlider');
+        const widthVal = document.getElementById('widthVal');
+        const widthContainer = document.getElementById('widthContainer');
+        widthSlider.addEventListener('input', (e) => {
+            state.slitWidth = parseFloat(e.target.value);
+            widthVal.textContent = state.slitWidth + ' px';
+            updateSources();
+        });
+
+        const edgeSlider = document.getElementById('edgeSlider');
+        const edgeVal = document.getElementById('edgeVal');
+        const edgeContainer = document.getElementById('edgeContainer');
+        edgeSlider.addEventListener('input', (e) => {
+            state.edgeThickness = parseFloat(e.target.value);
+            edgeVal.textContent = state.edgeThickness + ' px';
+            updateSources();
+        });
+
+        const sepSlider = document.getElementById('sepSlider');
+        const sepVal = document.getElementById('sepVal');
+        const sepContainer = document.getElementById('separationContainer');
+        sepSlider.addEventListener('input', (e) => {
+            state.slitSeparation = parseFloat(e.target.value);
+            sepVal.textContent = state.slitSeparation + ' px';
+            updateSources();
+        });
+
+        const slitRadios = document.querySelectorAll('input[name="slitCount"]');
+        slitRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                state.slitCount = parseInt(e.target.value);
+                
+                // التحكم في إظهار أو إخفاء أشرطة التمرير بناءً على الاختيار
+                if(state.slitCount === 0) { // حافة صلبة
+                    sepContainer.classList.add('opacity-50', 'pointer-events-none');
+                    widthContainer.classList.add('opacity-50', 'pointer-events-none');
+                    edgeContainer.classList.remove('hidden', 'opacity-50', 'pointer-events-none');
+                } else if(state.slitCount === 1 || state.slitCount === 3) { // شق أحادي أو عائق
+                    sepContainer.classList.add('opacity-50', 'pointer-events-none');
+                    widthContainer.classList.remove('opacity-50', 'pointer-events-none');
+                    edgeContainer.classList.add('hidden', 'opacity-50', 'pointer-events-none');
+                } else { // شق مزدوج
+                    sepContainer.classList.remove('opacity-50', 'pointer-events-none');
+                    widthContainer.classList.remove('opacity-50', 'pointer-events-none');
+                    edgeContainer.classList.add('hidden', 'opacity-50', 'pointer-events-none');
+                }
+                
+                updateSources();
+            });
+        });
+
+        const playBtn = document.getElementById('playBtn');
+        playBtn.addEventListener('click', () => {
+            state.playing = !state.playing;
+            if(state.playing) {
+                playBtn.textContent = 'إيقاف مؤقت';
+                playBtn.classList.replace('bg-green-600', 'bg-cyan-600');
+                playBtn.classList.replace('hover:bg-green-500', 'hover:bg-cyan-500');
+                playBtn.classList.replace('shadow-green-500/30', 'shadow-cyan-500/30');
+            } else {
+                playBtn.textContent = 'استمرار التشغيل';
+                playBtn.classList.replace('bg-cyan-600', 'bg-green-600');
+                playBtn.classList.replace('hover:bg-cyan-500', 'hover:bg-green-500');
+                playBtn.classList.replace('shadow-cyan-500/30', 'shadow-green-500/30');
+            }
+        });
+
+        const resetBtn = document.getElementById('resetBtn');
+        resetBtn.addEventListener('click', () => {
+            state.t = 0;
+            state.lambda = 20; lambdaSlider.value = 20; lambdaVal.textContent = '20 px';
+            state.barrierY = 125; barrierSlider.value = 125; barrierVal.textContent = '125 px';
+            state.slitWidth = 30; widthSlider.value = 30; widthVal.textContent = '30 px';
+            state.slitSeparation = 80; sepSlider.value = 80; sepVal.textContent = '80 px';
+            state.edgeThickness = 125; edgeSlider.value = 125; edgeVal.textContent = '125 px';
+            state.slitCount = 1; 
+
+            document.querySelector('input[name="slitCount"][value="1"]').checked = true;
+            sepContainer.classList.add('opacity-50', 'pointer-events-none');
+            widthContainer.classList.remove('opacity-50', 'pointer-events-none');
+            edgeContainer.classList.add('hidden', 'opacity-50', 'pointer-events-none');
+            
+            updateSources();
+        });
+
+        // التشغيل المبدئي
+        // إخفاء حاوية الحافة الصلبة في البداية لأن الافتراضي هو شق أحادي
+        document.getElementById('edgeContainer').classList.add('hidden');
+        updateSources();
+        renderLoop();
+
+    </script>
+</body>
+</html>

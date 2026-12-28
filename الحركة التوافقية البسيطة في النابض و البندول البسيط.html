@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر الحركة التوافقية البسيطة</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- KaTeX for displaying Math formulas beautifully -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #0f172a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        }
+
+        /* Top Navigation Tabs */
+        #tabs-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            gap: 10px;
+            padding: 8px;
+        }
+
+        .tab-btn {
+            padding: 10px 30px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(255, 255, 255, 0.1);
+            color: #cbd5e1;
+            border: 1px solid transparent;
+        }
+        .tab-btn:hover { background: rgba(255, 255, 255, 0.2); }
+        .tab-btn.active {
+            background: #3b82f6;
+            color: white;
+            border: 1px solid #60a5fa;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+
+        /* Controls Panel */
+        #controls-panel {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            z-index: 10;
+            padding: 15px;
+            width: 290px;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+
+        /* Stats & Math Panel */
+        #stats-panel {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            z-index: 10;
+            padding: 15px;
+            width: 460px;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+
+        .slider-container { margin-bottom: 10px; }
+        .slider-container label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 5px; color: #e2e8f0; }
+        input[type=range] { width: 100%; cursor: pointer; accent-color: #3b82f6; }
+        
+        .section-title {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #60a5fa;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 4px;
+            margin-bottom: 10px;
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-box {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 0;
+            border-right: 4px solid #3b82f6;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .stat-box .title { font-size: 0.75rem; color: #94a3b8; margin-bottom: 2px; white-space: nowrap;}
+        .stat-box .value { font-size: 1.1rem; font-weight: bold; color: #f8fafc; font-family: monospace; text-align: left; direction: ltr;}
+        .stat-box .formula { font-size: 0.85rem; color: #fbbf24; text-align: left; direction: ltr;}
+
+        button.action-btn {
+            width: 100%;
+            padding: 8px;
+            background-color: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 5px;
+        }
+        button.action-btn:hover { background-color: #dc2626; }
+        button.action-btn.playing { background-color: #3b82f6; }
+        button.action-btn.playing:hover { background-color: #2563eb; }
+
+        /* تصغير هوامش المعادلات الرياضية لتوفير المساحة */
+        .katex-display { margin: 0.2em 0 !important; }
+        
+        /* Hidden by default */
+        .hidden { display: none !important; }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Footer Credit */
+        #footer-credit {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 20;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1.1rem;
+            font-weight: bold;
+            pointer-events: none;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.8);
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Three.js Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- تسميات المتجهات (مخفية افتراضياً وتتحرك مع المتجهات) -->
+    <div id="label-weight" class="absolute text-amber-400 font-bold text-base drop-shadow-[0_2px_4px_rgba(0,0,0,1)] hidden z-10 pointer-events-none" style="top:0; left:0;">الوزن</div>
+    <div id="label-restore" class="absolute text-red-400 font-bold text-base drop-shadow-[0_2px_4px_rgba(0,0,0,1)] hidden z-10 pointer-events-none" style="top:0; left:0;">قوة الإرجاع</div>
+
+    <!-- Footer Credit Watermark -->
+    <div id="footer-credit">إعداد موجه الفيزياء أ/ وليد عزت</div>
+
+    <!-- Navigation Tabs -->
+    <div id="tabs-container" class="glass-panel">
+        <button class="tab-btn active" id="tab-pendulum" onclick="setMode('pendulum')">🪀 البندول البسيط</button>
+        <button class="tab-btn" id="tab-spring" onclick="setMode('spring')">〰️ النابض المرن</button>
+    </div>
+
+    <!-- Controls Panel -->
+    <div id="controls-panel" class="glass-panel">
+        <div id="controls-pendulum">
+            <div class="section-title">🪀 متغيرات البندول</div>
+            <div class="slider-container">
+                <label><span>سعة الاهتزازة (الزاوية $\theta$)</span> <span id="val-p-angle">0°</span></label>
+                <input type="range" id="p-angle" min="0" max="60" step="1" value="0">
+            </div>
+            <div class="slider-container">
+                <label><span>طول الخيط ($L$)</span> <span id="val-p-L">5.0 m</span></label>
+                <input type="range" id="p-L" min="2" max="10" step="0.1" value="5">
+            </div>
+            <div class="slider-container">
+                <label><span>تسارع الجاذبية ($g$)</span> <span id="val-p-g">9.8 m/s²</span></label>
+                <input type="range" id="p-g" min="1" max="25" step="0.1" value="9.8">
+            </div>
+            <!-- مؤشر كتلة البندول الجديد -->
+            <div class="slider-container">
+                <label><span>كتلة البندول ($m$)</span> <span id="val-p-m">1.0 kg</span></label>
+                <input type="range" id="p-m" min="0.1" max="10" step="0.1" value="1.0">
+            </div>
+            
+            <!-- إضافة مفتاح متجهات القوة -->
+            <div class="mt-4 bg-slate-800/50 p-3 rounded-lg border border-slate-600 flex items-center justify-between">
+                <label for="show-vectors" class="text-sm font-bold text-sky-400 cursor-pointer">إظهار متجهات القوة (الوزن والإرجاع)</label>
+                <input type="checkbox" id="show-vectors" class="w-5 h-5 cursor-pointer accent-sky-500">
+            </div>
+        </div>
+
+        <div id="controls-spring" class="hidden">
+            <div class="section-title">〰️ متغيرات النابض</div>
+            <div class="slider-container">
+                <label><span>سعة الاهتزازة ($A$)</span> <span id="val-s-A">2.0 m</span></label>
+                <input type="range" id="s-A" min="0.5" max="5" step="0.1" value="2">
+            </div>
+            <div class="slider-container">
+                <label><span>كتلة الجسم ($m$)</span> <span id="val-s-m">2.0 kg</span></label>
+                <input type="range" id="s-m" min="0.5" max="10" step="0.1" value="2">
+            </div>
+            <div class="slider-container">
+                <label><span>ثابت النابض ($k$)</span> <span id="val-s-k">15 N/m</span></label>
+                <input type="range" id="s-k" min="5" max="50" step="1" value="15">
+            </div>
+        </div>
+
+        <div class="mt-6 border-t border-slate-600 pt-4">
+            <button id="toggle-btn" class="action-btn">إيقاف المحاكاة ⏸️</button>
+        </div>
+    </div>
+
+    <!-- Stats and Math Panel -->
+    <div id="stats-panel" class="glass-panel">
+        <div class="section-title">📊 القراءات والعلاقات الرياضية</div>
+        
+        <!-- صف القراءات الثلاثية (بجوار بعضها) -->
+        <div class="flex gap-2 mb-3">
+            <div class="stat-box flex-1">
+                <div class="title">السرعة الزاوية</div>
+                <div class="value"><span id="stat-omega">0.00</span></div>
+                <div class="formula" id="formula-omega">$$\omega = \sqrt{\frac{g}{L}}$$</div>
+            </div>
+
+            <div class="stat-box flex-1" style="border-right-color: #10b981;">
+                <div class="title">الزمن الدوري</div>
+                <div class="value"><span id="stat-T">0.00</span> s</div>
+                <div class="formula" id="formula-T">$$T = 2\pi \sqrt{\frac{L}{g}}$$</div>
+            </div>
+
+            <div class="stat-box flex-1" style="border-right-color: #f59e0b;">
+                <div class="title">التردد</div>
+                <div class="value"><span id="stat-f">0.00</span> Hz</div>
+                <div class="formula" id="formula-f">$$f = \frac{1}{T}$$</div>
+            </div>
+        </div>
+
+        <!-- صف الأدوات (ساعة الإيقاف والحاسبة بجوار بعضهما) -->
+        <div class="flex gap-2 mb-3">
+            <!-- أداة ساعة الإيقاف -->
+            <div class="stat-box flex-1" style="border-right-color: #ec4899;">
+                <div class="title flex justify-between items-center mb-1">
+                    <span>⏱️ ساعة الإيقاف (t)</span>
+                </div>
+                <div id="sw-display" class="font-mono text-lg text-white font-bold text-center mb-1">0.00 s</div>
+                <div class="flex gap-1 mt-auto">
+                    <button id="sw-toggle" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 p-1 rounded text-white text-xs font-bold transition-colors">تشغيل ▶️</button>
+                    <button id="sw-reset" class="w-1/2 bg-slate-600 hover:bg-slate-700 p-1 rounded text-white text-xs font-bold transition-colors">تصفير 🔄</button>
+                </div>
+            </div>
+
+            <!-- حاسبة التجربة العملية -->
+            <div class="stat-box flex-1" style="border-right-color: #8b5cf6;">
+                <div class="title">تلقائي: $T = \frac{t}{n}$</div>
+                <div class="flex gap-1 mt-1 text-xs">
+                    <input type="number" id="calc-t" placeholder="(t)" class="w-1/2 p-1 bg-slate-200 text-black rounded outline-none text-center font-mono font-bold" readonly>
+                    <input type="number" id="calc-n" placeholder="(n)" class="w-1/2 p-1 bg-slate-200 text-black rounded outline-none text-center font-mono font-bold" readonly>
+                </div>
+                <div class="mt-1 text-center text-sm font-bold text-emerald-400 hidden" id="calc-result"></div>
+                <button id="auto-reset-btn" class="w-full mt-auto bg-slate-600 hover:bg-slate-700 p-1 rounded text-white text-xs font-bold transition-colors">تصفير العداد 🔄</button>
+            </div>
+        </div>
+
+        <!-- صندوق الفروق الفيزيائية (الاهتزازية vs التوافقية) -->
+        <div class="stat-box" style="border-right-color: #38bdf8; background: rgba(14, 165, 233, 0.15);">
+            <div class="title font-bold text-sky-400 text-sm border-b border-sky-500/30 pb-1 mb-1">💡 حركة اهتزازية أم توافقية بسيطة؟</div>
+            <div class="text-[0.7rem] text-slate-300 leading-tight space-y-1.5">
+                <p><b>الاهتزازية:</b> أي حركة تتكرر حول موضع الاتزان.</p>
+                <p><b>التوافقية (SHM):</b> قوة الإرجاع تتناسب مع الإزاحة وتعاكسها <span dir="ltr" class="inline-block">($F \propto -x$)</span>.</p>
+                <div class="flex gap-1">
+                    <p class="flex-1 text-amber-200 bg-amber-900/20 p-1 rounded border border-amber-700/50">
+                        <b>لماذا لا يتوقف؟</b> عند الاتزان <span dir="ltr">($F=0$)</span> تكون السرعة عظمى، و<b>القصور الذاتي</b> يدفعه للاستمرار.
+                    </p>
+                    <p class="flex-1 text-emerald-200 bg-emerald-900/30 p-1 rounded border border-emerald-700/50">
+                        <b>متى يكون البندول SHM؟</b> عند زوايا <span dir="ltr">($\le 10^\circ$)</span> حيث <span dir="ltr">$\sin(\theta) \approx \theta$</span>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js and Controls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // ==========================================
+        // 1. إعداد المشهد الأساسي
+        // ==========================================
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f172a);
+        scene.fog = new THREE.Fog(0x0f172a, 20, 100);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 25);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.target.set(0, -2, 0);
+
+        // الإضاءة
+        scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(10, 20, 10);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        // الشبكة الأرضية والدعامة المشتركة
+        const gridHelper = new THREE.GridHelper(50, 50, 0x334155, 0x1e293b);
+        gridHelper.position.y = -12;
+        scene.add(gridHelper);
+
+        const supportMaterial = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.2 });
+        const supportGeo = new THREE.BoxGeometry(10, 0.5, 2);
+        const support = new THREE.Mesh(supportGeo, supportMaterial);
+        support.position.y = 5;
+        support.castShadow = true;
+        scene.add(support);
+
+        // ==========================================
+        // 2. بناء مجسمات البندول (في المنتصف)
+        // ==========================================
+        const pendulumGroup = new THREE.Group();
+        scene.add(pendulumGroup);
+
+        const stringMaterial = new THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 2 });
+        const stringGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 5, 0), new THREE.Vector3(0, 0, 0)]);
+        const pendulumString = new THREE.Line(stringGeo, stringMaterial);
+        pendulumGroup.add(pendulumString);
+
+        const bobGeo = new THREE.SphereGeometry(0.8, 32, 32);
+        // جعل الكرة شفافة (transparent) مع تقليل العتامة (opacity) لإظهار المتجهات من الداخل
+        const bobMaterial = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.3, roughness: 0.2, transparent: true, opacity: 0.5 });
+        const pendulumBob = new THREE.Mesh(bobGeo, bobMaterial);
+        pendulumBob.castShadow = true;
+        pendulumGroup.add(pendulumBob);
+
+        // --- إضافة متجهات القوة (الأسهم) ---
+        // 1. متجه الوزن (أصفر ذهبي فاقع)
+        const weightArrow = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0,0,0), 1, 0xffcc00, 0.6, 0.4);
+        // 2. متجه قوة الإرجاع (أحمر ساطع)
+        const restoreArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0,0,0), 1, 0xff3333, 0.6, 0.4);
+        
+        weightArrow.visible = false;
+        restoreArrow.visible = false;
+        
+        pendulumGroup.add(weightArrow);
+        pendulumGroup.add(restoreArrow);
+
+        // ==========================================
+        // 3. بناء مجسمات النابض (في المنتصف، مخفي افتراضياً)
+        // ==========================================
+        const springGroup = new THREE.Group();
+        springGroup.visible = false; // مخفي في البداية
+        scene.add(springGroup);
+
+        const massGeo = new THREE.BoxGeometry(1.5, 1.5, 1.5);
+        const massMaterial = new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.3, roughness: 0.4 });
+        const springMass = new THREE.Mesh(massGeo, massMaterial);
+        springMass.castShadow = true;
+        springGroup.add(springMass);
+
+        const springLineMaterial = new THREE.LineBasicMaterial({ color: 0x94a3b8 });
+        const springLineGeo = new THREE.BufferGeometry();
+        const springLine = new THREE.Line(springLineGeo, springLineMaterial);
+        springGroup.add(springLine);
+
+        function updateSpringGeometry(endY) {
+            const points = [];
+            const segments = 200;
+            const coils = 15;
+            const radius = 0.5;
+            const startY = 5;
+            const length = startY - endY;
+
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                const y = startY - (t * length);
+                const x = Math.cos(t * coils * Math.PI * 2) * radius;
+                const z = Math.sin(t * coils * Math.PI * 2) * radius;
+                points.push(new THREE.Vector3(x, y, z));
+            }
+            springLineGeo.setFromPoints(points);
+        }
+
+        // ==========================================
+        // 4. حالة الفيزياء (State)
+        // ==========================================
+        let isPlaying = true;
+        let time = 0;
+        const dt = 0.016;
+        let currentMode = 'pendulum'; // 'pendulum' or 'spring'
+
+        // متغيرات البندول
+        let p_L = 5.0;
+        let p_g = 9.8;
+        let p_theta_max = 0 * (Math.PI / 180); // سعة الاهتزازة للبندول
+        let p_m = 1.0; // كتلة البندول
+
+        // متغيرات النابض
+        let s_m = 2.0;
+        let s_k = 15.0;
+        let s_A = 2.0; // سعة الاهتزازة للنابض
+        let s_restY = -1.0; // نقطة الاتزان
+
+        // متغيرات ساعة الإيقاف والعداد التلقائي
+        let swTime = 0;
+        let swRunning = false;
+        let cycleCount = 0; 
+        let startCycleForCounting = -1; // متغير أساسي لبدء العد التلقائي من الصفر بشكل دقيق
+
+        // ==========================================
+        // 5. تحديث واجهة المستخدم والحسابات
+        // ==========================================
+        function calculateStats() {
+            let omega, T, f;
+            if (currentMode === 'pendulum') {
+                const T0 = 2 * Math.PI * Math.sqrt(p_L / p_g);
+                const angleDeg = p_theta_max * (180 / Math.PI); // تحويل الزاوية إلى درجات للتحقق
+                
+                // تطبيق شرط الزوايا الصغيرة (أقل من أو تساوي 10 درجات)
+                if (angleDeg <= 10.01) {
+                    T = T0; // الزمن الدوري ثابت ولا يتأثر بالسعة
+                } else {
+                    // تصحيح السعات الكبيرة
+                    T = T0 * (1 + Math.pow(p_theta_max, 2) / 16);
+                }
+                
+                // لاحظ أن الكتلة p_m لا تستخدم أبداً في حسابات البندول!
+                f = 1 / T;
+                omega = (2 * Math.PI) / T;
+            } else {
+                omega = Math.sqrt(s_k / s_m);
+                T = (2 * Math.PI) / omega;
+                f = 1 / T;
+            }
+            
+            // استخدمنا 3 خانات عشرية لنتمكن من ملاحظة التغير الطفيف في الزوايا الأكبر من 10
+            document.getElementById('stat-omega').innerText = omega.toFixed(3);
+            document.getElementById('stat-T').innerText = T.toFixed(3);
+            document.getElementById('stat-f').innerText = f.toFixed(3);
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            time = 0; // إعادة ضبط الزمن عند التبديل
+            
+            // تبديل الأزرار العلوية
+            document.getElementById('tab-pendulum').classList.toggle('active', mode === 'pendulum');
+            document.getElementById('tab-spring').classList.toggle('active', mode === 'spring');
+
+            // إظهار/إخفاء لوحات التحكم
+            document.getElementById('controls-pendulum').classList.toggle('hidden', mode !== 'pendulum');
+            document.getElementById('controls-spring').classList.toggle('hidden', mode !== 'spring');
+
+            // إظهار/إخفاء المجسمات 3D
+            pendulumGroup.visible = (mode === 'pendulum');
+            springGroup.visible = (mode === 'spring');
+
+            // تحديث المعادلات الرياضية (KaTeX)
+            if (mode === 'pendulum') {
+                document.getElementById('formula-omega').innerHTML = '$$\\omega = \\frac{2\\pi}{T}$$';
+                document.getElementById('formula-T').innerHTML = '$$T \\approx 2\\pi \\sqrt{\\frac{L}{g}} \\left(1 + \\frac{\\theta^2}{16}\\right)$$';
+            } else {
+                document.getElementById('formula-omega').innerHTML = '$$\\omega = \\sqrt{\\frac{k}{m}}$$';
+                document.getElementById('formula-T').innerHTML = '$$T = 2\\pi \\sqrt{\\frac{m}{k}}$$';
+            }
+            
+            // إعادة تصيير المعادلات باستخدام KaTeX
+            renderMathInElement(document.getElementById('stats-panel'));
+            calculateStats();
+        }
+
+        // دالة تصفير العداد التلقائي
+        function resetAutoCounter() {
+            cycleCount = 0;
+            startCycleForCounting = -1;
+            // كتابة القيمة صفر فوراً لتأكيد التصفير للطالب
+            document.getElementById('calc-n').value = '0';
+            document.getElementById('calc-t').value = '0.00';
+            document.getElementById('calc-result').classList.add('hidden');
+        }
+
+        // ربط زر التصفير الجديد بالدالة
+        document.getElementById('auto-reset-btn').addEventListener('click', () => {
+            time = 0; // إعادة الزمن للصفر ليعود الجسم لنقطة البداية ويبدأ العد فوراً
+            resetAutoCounter();
+        });
+
+        // دالة مراقبة واحتساب الاهتزازات التلقائية بشكل دقيق وتراكمي
+        function checkCycle(omega, t) {
+            const currentPhase = omega * t;
+            const absoluteCycles = Math.floor(currentPhase / (2 * Math.PI));
+            
+            if (startCycleForCounting === -1) {
+                // إذا كان الزمن صفراً، نبدأ من الدورة الحالية، وإلا ننتظر اكتمال الدورة الحالية للبدء من الصفر
+                if (currentPhase === 0) {
+                    startCycleForCounting = 0;
+                } else {
+                    startCycleForCounting = absoluteCycles + 1;
+                }
+            }
+            
+            // التأكد من أننا تجاوزنا نقطة بداية العد
+            if (absoluteCycles > startCycleForCounting) {
+                const countedCycles = absoluteCycles - startCycleForCounting;
+                
+                if (countedCycles > cycleCount) {
+                    cycleCount = countedCycles;
+                    
+                    // حساب الزمن الفعلي المنقضي منذ بدء العد لتفادي أخطاء التقريب
+                    const baseTime = (startCycleForCounting * 2 * Math.PI) / omega;
+                    const currentBoundaryTime = (absoluteCycles * 2 * Math.PI) / omega;
+                    const elapsedTime = currentBoundaryTime - baseTime;
+                    
+                    document.getElementById('calc-n').value = cycleCount;
+                    document.getElementById('calc-t').value = elapsedTime.toFixed(2);
+                    
+                    const T_prac = elapsedTime / cycleCount;
+                    const resultDiv = document.getElementById('calc-result');
+                    resultDiv.innerText = `T = ${T_prac.toFixed(3)} s`;
+                    resultDiv.classList.replace('text-rose-400', 'text-emerald-400');
+                    resultDiv.classList.remove('hidden');
+                }
+            }
+        }
+
+        // ==========================================
+        // أدوات التجربة العملية (ساعة الإيقاف)
+        // ==========================================
+        const swDisplay = document.getElementById('sw-display');
+        const swToggleBtn = document.getElementById('sw-toggle');
+        
+        swToggleBtn.addEventListener('click', () => {
+            swRunning = !swRunning;
+            if (swRunning) {
+                swToggleBtn.innerText = "إيقاف ⏸️";
+                swToggleBtn.classList.replace('bg-emerald-600', 'bg-rose-600');
+                swToggleBtn.classList.replace('hover:bg-emerald-700', 'hover:bg-rose-700');
+            } else {
+                swToggleBtn.innerText = "تشغيل ▶️";
+                swToggleBtn.classList.replace('bg-rose-600', 'bg-emerald-600');
+                swToggleBtn.classList.replace('hover:bg-rose-700', 'hover:bg-emerald-700');
+            }
+        });
+
+        document.getElementById('sw-reset').addEventListener('click', () => {
+            swRunning = false;
+            swTime = 0;
+            swDisplay.innerText = "0.00 s";
+            swToggleBtn.innerText = "تشغيل ▶️";
+            swToggleBtn.classList.replace('bg-rose-600', 'bg-emerald-600');
+            swToggleBtn.classList.replace('hover:bg-rose-700', 'hover:bg-emerald-700');
+        });
+
+        // إعداد مستمعات الأحداث (Event Listeners)
+        const updateVal = (id, val, unit) => document.getElementById(id).innerText = `${val} ${unit}`;
+
+        // أحداث البندول
+        document.getElementById('p-angle').addEventListener('input', (e) => {
+            p_theta_max = parseFloat(e.target.value) * (Math.PI / 180);
+            updateVal('val-p-angle', e.target.value, '°');
+            calculateStats(); // تحديث الحسابات فوراً عند تغيير الزاوية
+            time = 0; resetAutoCounter();
+        });
+        document.getElementById('p-L').addEventListener('input', (e) => {
+            p_L = parseFloat(e.target.value);
+            updateVal('val-p-L', p_L.toFixed(1), 'm');
+            calculateStats(); time = 0; resetAutoCounter();
+        });
+        document.getElementById('p-g').addEventListener('input', (e) => {
+            p_g = parseFloat(e.target.value);
+            updateVal('val-p-g', p_g.toFixed(1), 'm/s²');
+            calculateStats(); time = 0; resetAutoCounter();
+        });
+        
+        // حدث كتلة البندول الجديد
+        document.getElementById('p-m').addEventListener('input', (e) => {
+            p_m = parseFloat(e.target.value);
+            updateVal('val-p-m', p_m.toFixed(1), 'kg');
+            
+            // تغيير حجم الكتلة بصرياً بناءً على الجذر التكعيبي للكتلة (بافتراض الكثافة ثابتة)
+            const visualScale = Math.pow(p_m, 1/3);
+            pendulumBob.scale.set(visualScale, visualScale, visualScale);
+            
+            calculateStats(); // ستقوم هذه الدالة بتأكيد أن الزمن الدوري لم يتغير
+        });
+
+        // أحداث النابض
+        document.getElementById('s-A').addEventListener('input', (e) => {
+            s_A = parseFloat(e.target.value);
+            updateVal('val-s-A', s_A.toFixed(1), 'm');
+            time = 0; resetAutoCounter();
+        });
+        document.getElementById('s-m').addEventListener('input', (e) => {
+            s_m = parseFloat(e.target.value);
+            updateVal('val-s-m', s_m.toFixed(1), 'kg');
+            calculateStats(); time = 0; resetAutoCounter();
+        });
+        document.getElementById('s-k').addEventListener('input', (e) => {
+            s_k = parseFloat(e.target.value);
+            updateVal('val-s-k', s_k, 'N/m');
+            calculateStats(); time = 0; resetAutoCounter();
+        });
+
+        // زر الإيقاف والتشغيل
+        const toggleBtn = document.getElementById('toggle-btn');
+        toggleBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                toggleBtn.innerText = "إيقاف المحاكاة ⏸️";
+                toggleBtn.classList.remove('playing');
+            } else {
+                toggleBtn.innerText = "تشغيل المحاكاة ▶️";
+                toggleBtn.classList.add('playing');
+            }
+        });
+
+        // ==========================================
+        // 6. حلقة التحديث والرسم
+        // ==========================================
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isPlaying) {
+                time += dt;
+
+                // تحديث ساعة الإيقاف
+                if (swRunning) {
+                    swTime += dt;
+                    swDisplay.innerText = swTime.toFixed(2) + " s";
+                }
+            }
+
+            // تم نقل فيزياء البندول والنابض لتتحدث دائماً (حتى لو كانت متوقفة) لكي تتجاوب المتجهات والتغييرات فوراً
+            if (currentMode === 'pendulum') {
+                // فيزياء البندول مع شرط الزوايا الصغيرة والكبيرة
+                const T0 = 2 * Math.PI * Math.sqrt(p_L / p_g);
+                const angleDeg = p_theta_max * (180 / Math.PI);
+                
+                let T_exact = T0;
+                if (angleDeg > 10.01) {
+                    T_exact = T0 * (1 + Math.pow(p_theta_max, 2) / 16);
+                }
+                
+                const omega = (2 * Math.PI) / T_exact;
+                // حساب الزاوية الحالية يعمل سواء المحاكاة تعمل أو متوقفة
+                const currentTheta = p_theta_max * Math.cos(omega * time);
+                
+                // حساب نصف قطر الكرة الفعلي بعد التكبير
+                const visualScale = Math.pow(p_m, 1/3);
+                const r = 0.8 * visualScale; 
+                
+                // تثبيت طول الخيط المرئي ليكون مساوياً لـ p_L بالضبط
+                const stringEndX = p_L * Math.sin(currentTheta);
+                const stringEndY = 5 - p_L * Math.cos(currentTheta);
+                
+                // إزاحة مركز الكرة لأسفل بمقدار نصف القطر حتى تتدلى من نهاية الخيط
+                const bobDistance = p_L + r;
+                const bobX = bobDistance * Math.sin(currentTheta);
+                const bobY = 5 - bobDistance * Math.cos(currentTheta);
+                
+                pendulumBob.position.set(bobX, bobY, 0);
+                
+                const stringPositions = pendulumString.geometry.attributes.position.array;
+                stringPositions[3] = stringEndX;
+                stringPositions[4] = stringEndY;
+                pendulumString.geometry.attributes.position.needsUpdate = true;
+
+                // --- تحديث متجهات القوة والأسماء ---
+                const showVectors = document.getElementById('show-vectors').checked;
+                const lblWeight = document.getElementById('label-weight');
+                const lblRestore = document.getElementById('label-restore');
+
+                if (showVectors) {
+                    // دالة مساعدة لتحويل الإحداثيات 3D إلى شاشة 2D لتحديد موضع النصوص بدقة
+                    const projectToScreen = (pos, dir, length) => {
+                        const target = pos.clone().add(dir.clone().multiplyScalar(length + 0.8)); // وضع النص بعد رأس السهم بقليل
+                        target.project(camera);
+                        return {
+                            x: (target.x * 0.5 + 0.5) * window.innerWidth,
+                            y: -(target.y * 0.5 - 0.5) * window.innerHeight
+                        };
+                    };
+
+                    // مقياس الرسم للأسهم لكي تتناسب مع الكتلة والجاذبية
+                    const scaleFactor = 0.35; 
+                    
+                    // متجه الوزن (دائماً للأسفل)
+                    const wLength = p_m * p_g * scaleFactor;
+                    // جعل بداية السهم من مركز الكرة تماماً
+                    weightArrow.position.set(bobX, bobY, 0);
+                    weightArrow.setLength(wLength, Math.min(0.8, wLength*0.3), Math.min(0.5, wLength*0.2));
+                    weightArrow.visible = true;
+
+                    // تحديث مكان نص الوزن
+                    const wScreen = projectToScreen(weightArrow.position, new THREE.Vector3(0, -1, 0), wLength);
+                    lblWeight.style.transform = `translate(-50%, -50%) translate(${wScreen.x}px, ${wScreen.y}px)`;
+                    lblWeight.classList.remove('hidden');
+
+                    // متجه قوة الإرجاع (المماسي) F = -mg sin(theta)
+                    const rLength = p_m * p_g * Math.abs(Math.sin(currentTheta)) * scaleFactor;
+                    
+                    if (rLength > 0.05) { 
+                        // حساب الاتجاه المماسي ليشير دائماً نحو موضع الاتزان
+                        const rx = -Math.sin(currentTheta) * Math.cos(currentTheta);
+                        const ry = -Math.pow(Math.sin(currentTheta), 2);
+                        const rDir = new THREE.Vector3(rx, ry, 0).normalize();
+                        
+                        // جعل بداية السهم من مركز الكرة تماماً
+                        restoreArrow.position.set(bobX, bobY, 0);
+                        restoreArrow.setDirection(rDir);
+                        restoreArrow.setLength(rLength, Math.min(0.8, rLength*0.3), Math.min(0.5, rLength*0.2));
+                        restoreArrow.visible = true;
+
+                        // تحديث مكان نص قوة الإرجاع
+                        const rScreen = projectToScreen(restoreArrow.position, rDir, rLength);
+                        lblRestore.style.transform = `translate(-50%, -50%) translate(${rScreen.x}px, ${rScreen.y}px)`;
+                        lblRestore.classList.remove('hidden');
+                    } else {
+                        restoreArrow.visible = false; // إخفاء السهم عند موضع الاتزان
+                        lblRestore.classList.add('hidden');
+                    }
+                } else {
+                    weightArrow.visible = false;
+                    restoreArrow.visible = false;
+                    lblWeight.classList.add('hidden');
+                    lblRestore.classList.add('hidden');
+                }
+
+                // تفعيل العداد التلقائي إذا كان البندول يتحرك
+                if (isPlaying && p_theta_max > 0) checkCycle(omega, time);
+
+            } else if (currentMode === 'spring') {
+                // إخفاء تسميات المتجهات عند الانتقال لمختبر النابض
+                document.getElementById('label-weight')?.classList.add('hidden');
+                document.getElementById('label-restore')?.classList.add('hidden');
+
+                // فيزياء النابض
+                const omega = Math.sqrt(s_k / s_m);
+                const displacement = s_A * Math.cos(omega * time);
+                
+                const massY = s_restY + displacement;
+                springMass.position.set(0, massY, 0);
+                
+                updateSpringGeometry(massY + 0.75); // 0.75 لربط الزنبرك بسطح الكتلة
+
+                // تفعيل العداد التلقائي إذا كان النابض يتحرك
+                if (isPlaying && s_A > 0) checkCycle(omega, time);
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // التهيئة الابتدائية
+        document.addEventListener("DOMContentLoaded", () => {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ]
+            });
+            calculateStats();
+            // تصفير العداد مبدئياً
+            document.getElementById('calc-n').value = '0';
+            document.getElementById('calc-t').value = '0.00';
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>

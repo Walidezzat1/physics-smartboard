@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة بنك أسئلة الفيزياء - المرحلة الثانوية</title>
+    <!-- استدعاء Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- استدعاء أيقونات Phosphor -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- خطوط جوجل -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f8fafc;
+        }
+        .hover-lift {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- الرأس (Header) -->
+    <header class="bg-gradient-to-l from-blue-900 via-blue-800 to-indigo-800 text-white shadow-xl relative overflow-hidden transition-all duration-500" id="main-header">
+        <!-- أشكال تزيينية في الخلفية -->
+        <div class="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full -mr-20 -mt-20"></div>
+        <div class="absolute bottom-0 left-0 w-40 h-40 bg-white opacity-5 rounded-full -ml-10 -mb-10"></div>
+        
+        <div class="container mx-auto px-6 py-12 text-center relative z-10">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-white/10 rounded-2xl backdrop-blur-sm mb-6 shadow-inner border border-white/20">
+                <i class="ph-duotone ph-atom text-5xl text-blue-200"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-black mb-4 drop-shadow-md">المنصة التفاعلية للفيزياء</h1>
+            <p id="page-subtitle" class="text-blue-100 text-xl md:text-2xl mb-6 font-medium transition-all duration-300">اختر مسارك الدراسي للبدء</p>
+            <div class="inline-flex items-center gap-2 bg-white/20 px-5 py-2 rounded-full backdrop-blur-md text-sm md:text-base font-bold border border-white/30 shadow-sm">
+                <i class="ph-fill ph-chalkboard-teacher text-xl"></i>
+                إعداد الموجه الفني للفيزياء أ/ وليد عزت
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-grow container mx-auto px-4 md:px-6 py-12 -mt-8 relative z-20">
+        
+        <!-- زر العودة (مخفي افتراضياً) -->
+        <div id="back-container" class="hidden max-w-5xl mx-auto mb-6">
+            <button onclick="showSelection()" class="inline-flex items-center gap-2 bg-white px-5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 font-bold shadow-sm border border-slate-200 hover:border-blue-300 transition-all hover-lift">
+                <i class="ph-bold ph-arrow-right text-lg"></i>
+                <span>العودة لاختيار الصف</span>
+            </button>
+        </div>
+
+        <!-- 1. شاشة اختيار الصف -->
+        <div id="grade-selection-view" class="animate-fade-in">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold text-slate-800">مرحباً بك في بنك الأسئلة الذكي</h2>
+                <p class="text-slate-500 mt-3 text-lg">الرجاء تحديد الصف الدراسي الخاص بك لعرض التطبيقات والاختبارات المتاحة</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- زر العاشر -->
+                <button onclick="selectGrade('10')" class="group relative bg-white rounded-3xl p-10 border-2 border-slate-100 hover:border-amber-400 hover-lift overflow-hidden text-center block w-full shadow-sm hover:shadow-lg transition-all duration-300">
+                    <div class="absolute inset-0 bg-amber-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    <div class="relative z-10 flex flex-col items-center">
+                        <div class="w-24 h-24 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-amber-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="ph-duotone ph-books text-6xl"></i>
+                        </div>
+                        <h3 class="text-3xl font-black text-slate-800 mb-3">الصف العاشر</h3>
+                        <p class="text-slate-500 font-medium text-lg">القسم العلمي - الفصل الدراسي الثاني</p>
+                        <div class="mt-6 inline-flex items-center text-amber-600 font-bold group-hover:tracking-wide transition-all duration-300">
+                            <span>عرض التطبيقات</span>
+                            <i class="ph-bold ph-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- زر الحادي عشر -->
+                <button onclick="selectGrade('11')" class="group relative bg-white rounded-3xl p-10 border-2 border-slate-100 hover:border-emerald-400 hover-lift overflow-hidden text-center block w-full shadow-sm hover:shadow-lg transition-all duration-300">
+                    <div class="absolute inset-0 bg-emerald-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    <div class="relative z-10 flex flex-col items-center">
+                        <div class="w-24 h-24 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="ph-duotone ph-student text-6xl"></i>
+                        </div>
+                        <h3 class="text-3xl font-black text-slate-800 mb-3">الصف الحادي عشر</h3>
+                        <p class="text-slate-500 font-medium text-lg">القسم العلمي - الفصل الدراسي الثاني</p>
+                        <div class="mt-6 inline-flex items-center text-emerald-600 font-bold group-hover:tracking-wide transition-all duration-300">
+                            <span>عرض التطبيقات</span>
+                            <i class="ph-bold ph-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- زر الثاني عشر -->
+                <button onclick="selectGrade('12')" class="group relative bg-white rounded-3xl p-10 border-2 border-slate-100 hover:border-blue-500 hover-lift overflow-hidden text-center block w-full shadow-sm hover:shadow-lg transition-all duration-300">
+                    <div class="absolute inset-0 bg-blue-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                    <div class="relative z-10 flex flex-col items-center">
+                        <div class="w-24 h-24 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300 shadow-inner">
+                            <i class="ph-duotone ph-graduation-cap text-6xl"></i>
+                        </div>
+                        <h3 class="text-3xl font-black text-slate-800 mb-3">الصف الثاني عشر</h3>
+                        <p class="text-slate-500 font-medium text-lg">القسم العلمي - الفصل الدراسي الثاني</p>
+                        <div class="mt-6 inline-flex items-center text-blue-600 font-bold group-hover:tracking-wide transition-all duration-300">
+                            <span>عرض التطبيقات</span>
+                            <i class="ph-bold ph-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- تطبيقات الصف العاشر -->
+        <div id="grade-10-view" class="hidden">
+            <div class="text-center mb-10">
+                <h2 class="text-2xl font-bold text-slate-700">تطبيقات الصف العاشر</h2>
+                <p class="text-slate-500 mt-2 text-lg">اختر مسار التدريب للبدء</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-8 max-w-xl mx-auto">
+                <a href="تحدي-الفيزياء-العاشر.html" class="block bg-white rounded-3xl p-8 border border-slate-100 hover-lift group">
+                    <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
+                        <i class="ph-duotone ph-exam text-4xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-slate-800">تحدي الفيزياء - الصف العاشر</h3>
+                    <p class="text-slate-500 mb-8 leading-relaxed h-16">
+                        بنك أسئلة الصف العاشر كاملًا: أسئلة اختيار من متعدد وأسئلة مقالية مع التصحيح.
+                    </p>
+                    <div class="flex items-center text-blue-600 font-bold group-hover:tracking-wide transition-all duration-300">
+                        <span>الدخول للاختبار</span>
+                        <i class="ph-bold ph-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- 2. تطبيقات الصف الحادي عشر -->
+        <div id="grade-11-view" class="hidden">
+            <div class="text-center mb-10">
+                <h2 class="text-2xl font-bold text-slate-700">تطبيقات الصف الحادي عشر العلمي</h2>
+                <p class="text-slate-500 mt-2 text-lg">اختر مسار التدريب للبدء</p>
+            </div>
+            <div class="grid grid-cols-1 gap-8 max-w-xl mx-auto">
+                <a href="بنك-فيزياء-الحادي-عشر.html" class="block bg-white rounded-3xl p-8 border border-slate-100 hover-lift group">
+                    <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
+                        <i class="ph-duotone ph-exam text-4xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-slate-800">تحدي الفيزياء - الصف الحادي عشر</h3>
+                    <p class="text-slate-500 mb-8 leading-relaxed h-16">
+                        بنك أسئلة الصف الحادي عشر كاملًا: أسئلة اختيار من متعدد وأسئلة مقالية مع التصحيح.
+                    </p>
+                    <div class="flex items-center text-blue-600 font-bold group-hover:tracking-wide transition-all duration-300">
+                        <span>الدخول للاختبار</span>
+                        <i class="ph-bold ph-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- 3. تطبيقات الصف الثاني عشر -->
+        <div id="grade-12-view" class="hidden">
+            <div class="text-center mb-10">
+                <h2 class="text-2xl font-bold text-slate-700">تطبيقات الصف الثاني عشر العلمي</h2>
+                <p class="text-slate-500 mt-2 text-lg">اختر مسار التدريب للبدء</p>
+            </div>
+            <!-- شبكة البطاقات (الثاني عشر) -->
+            <div class="grid grid-cols-1 gap-8 max-w-xl mx-auto">
+                <a href="تحدي-الفيزياء-الثاني-عشر.html" class="block bg-white rounded-3xl p-8 border border-slate-100 hover-lift group">
+                    <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
+                        <i class="ph-duotone ph-exam text-4xl"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-slate-800">تحدي الفيزياء - الصف الثاني عشر</h3>
+                    <p class="text-slate-500 mb-8 leading-relaxed h-16">
+                        بنك أسئلة الصف الثاني عشر كاملًا: أسئلة اختيار من متعدد وأسئلة مقالية مع التصحيح.
+                    </p>
+                    <div class="flex items-center text-blue-600 font-bold group-hover:tracking-wide transition-all duration-300">
+                        <span>الدخول للاختبار</span>
+                        <i class="ph-bold ph-arrow-left mr-2 group-hover:-translate-x-1 transition-transform"></i>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- التذييل (Footer) -->
+    <footer class="bg-white border-t border-slate-200 mt-auto relative z-20">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <p class="text-slate-500 font-medium">
+                بوابة التوجيه الفني للفيزياء &copy; تم دمج النماذج التفاعلية لتجربة مستخدم أفضل.
+            </p>
+        </div>
+    </footer>
+
+    <!-- سكربت التحكم بالواجهة -->
+    <script>
+        const selectionView = document.getElementById('grade-selection-view');
+        const grade10View = document.getElementById('grade-10-view');
+        const grade11View = document.getElementById('grade-11-view');
+        const grade12View = document.getElementById('grade-12-view');
+        const backContainer = document.getElementById('back-container');
+        const pageSubtitle = document.getElementById('page-subtitle');
+        const header = document.getElementById('main-header');
+
+        // دالة لاختيار الصف وعرض المحتوى المناسب
+        function selectGrade(grade) {
+            // إخفاء شاشة الاختيار الأساسية
+            selectionView.classList.add('hidden');
+            selectionView.classList.remove('animate-fade-in');
+
+            // إظهار زر العودة
+            backContainer.classList.remove('hidden');
+            backContainer.classList.add('animate-fade-in');
+
+            if (grade === '10') {
+                pageSubtitle.innerText = 'الصف العاشر - الفصل الدراسي الثاني';
+                header.className = 'bg-gradient-to-l from-amber-800 via-amber-700 to-orange-700 text-white shadow-xl relative overflow-hidden transition-all duration-500';
+                grade10View.classList.remove('hidden');
+                grade10View.classList.add('animate-fade-in');
+            } else if (grade === '11') {
+                pageSubtitle.innerText = 'الصف الحادي عشر العلمي - الفصل الدراسي الثاني';
+                header.className = 'bg-gradient-to-l from-emerald-900 via-emerald-800 to-teal-800 text-white shadow-xl relative overflow-hidden transition-all duration-500';
+                grade11View.classList.remove('hidden');
+                grade11View.classList.add('animate-fade-in');
+            } else if (grade === '12') {
+                pageSubtitle.innerText = 'الصف الثاني عشر العلمي - الفصل الدراسي الثاني';
+                header.className = 'bg-gradient-to-l from-blue-900 via-blue-800 to-indigo-800 text-white shadow-xl relative overflow-hidden transition-all duration-500';
+                grade12View.classList.remove('hidden');
+                grade12View.classList.add('animate-fade-in');
+            }
+        }
+
+        // دالة للعودة إلى الشاشة الرئيسية
+        function showSelection() {
+            // إخفاء بطاقات الصفوف
+            grade10View.classList.add('hidden');
+            grade10View.classList.remove('animate-fade-in');
+            grade11View.classList.add('hidden');
+            grade11View.classList.remove('animate-fade-in');
+            grade12View.classList.add('hidden');
+            grade12View.classList.remove('animate-fade-in');
+            
+            // إخفاء زر العودة
+            backContainer.classList.add('hidden');
+            backContainer.classList.remove('animate-fade-in');
+
+            // استعادة الشاشة الرئيسية والعناوين الأصلية
+            pageSubtitle.innerText = 'اختر مسارك الدراسي للبدء';
+            header.className = 'bg-gradient-to-l from-slate-900 via-slate-800 to-slate-900 text-white shadow-xl relative overflow-hidden transition-all duration-500';
+            
+            selectionView.classList.remove('hidden');
+            selectionView.classList.add('animate-fade-in');
+        }
+
+        // تعيين لون الرأس الافتراضي
+        header.className = 'bg-gradient-to-l from-slate-900 via-slate-800 to-slate-900 text-white shadow-xl relative overflow-hidden transition-all duration-500';
+    </script>
+</body>
+</html>

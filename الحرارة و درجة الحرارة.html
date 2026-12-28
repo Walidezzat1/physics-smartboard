@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة: الحرارة vs درجة الحرارة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
+        body { font-family: 'Tajawal', sans-serif; background-color: #0f172a; color: white; overflow: hidden; }
+        canvas { border-radius: 1rem; background: #1e293b; touch-action: none; display: block; }
+        .control-panel { background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(8px); }
+        .thermometer-container { width: 20px; height: 150px; background: #334155; border-radius: 10px; position: relative; overflow: hidden; }
+        .thermometer-fill { position: absolute; bottom: 0; width: 100%; transition: height 0.3s ease; }
+    </style>
+</head>
+<body class="p-2 md:p-4 h-screen flex flex-col">
+
+    <header class="max-w-7xl mx-auto w-full mb-2 text-center relative shrink-0">
+        <h1 class="text-2xl md:text-3xl font-bold text-blue-400 mb-1">مختبر الفيزياء الافتراضي</h1>
+        <p class="text-sm md:text-base text-slate-400">فهم الفرق بين درجة الحرارة (متوسط الطاقة) والحرارة (الطاقة الكلية)</p>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full flex-grow grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-0">
+        
+        <!-- Simulation Canvas Area -->
+        <div class="lg:col-span-2 flex flex-col gap-3 min-h-0">
+            <div id="canvasContainer" class="relative flex-grow min-h-[150px] rounded-2xl overflow-hidden">
+                <canvas id="simCanvas" class="w-full h-full shadow-2xl border border-slate-700"></canvas>
+                <div class="absolute top-3 left-3 flex gap-3">
+                    <div class="bg-black/60 p-1.5 px-3 rounded border border-blue-500/50 backdrop-blur-md">
+                        <span class="text-[10px] block text-blue-300">درجة الحرارة (T)</span>
+                        <span id="tempDisplay" class="font-mono text-base md:text-lg text-white">300 K</span>
+                    </div>
+                    <div class="bg-black/60 p-1.5 px-3 rounded border border-orange-500/50 backdrop-blur-md">
+                        <span class="text-[10px] block text-orange-300">الطاقة الكلية (Q)</span>
+                        <span id="heatDisplay" class="font-mono text-base md:text-lg text-white">0 J</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Theory Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 shrink-0">
+                <div class="p-3 bg-blue-900/20 border border-blue-500/30 rounded-xl">
+                    <h3 class="font-bold text-sm text-blue-400 mb-1">درجة الحرارة (Temperature)</h3>
+                    <p class="text-xs leading-relaxed text-slate-200">هي مقياس لـ <strong>متوسط</strong> طاقة حركة الجزيئات. لا تعتمد على كمية المادة، بل على سرعة اهتزاز الجزيئات فقط.</p>
+                </div>
+                <div class="p-3 bg-orange-900/20 border border-orange-500/30 rounded-xl">
+                    <h3 class="font-bold text-sm text-orange-400 mb-1">الحرارة (Heat)</h3>
+                    <p class="text-xs leading-relaxed text-slate-200">هي <strong>مجموع</strong> الطاقة الداخلية في الجسم. تعتمد على سرعة الجزيئات (الحرارة النوعية) وعلى عدد الجزيئات (الكتلة) معاً.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Control Sidebar -->
+        <div class="control-panel p-4 rounded-2xl border border-slate-700 shadow-xl flex flex-col gap-4 overflow-y-auto">
+            <div>
+                <label class="block mb-3 font-bold text-base border-b border-slate-700 pb-2">إعدادات المحاكاة</label>
+                
+                <div class="space-y-4">
+                    <!-- Temp Slider -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-xs text-slate-300">تسخين / تبريد (T)</span>
+                            <span id="sliderValue" class="text-xs font-mono text-blue-400">منخفض</span>
+                        </div>
+                        <input type="range" id="tempSlider" min="0" max="100" value="25" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                    </div>
+
+                    <!-- Particle Count -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-xs text-slate-300">الكتلة / عدد الجزيئات (m)</span>
+                            <span id="countValue" class="text-xs font-mono text-orange-400">50</span>
+                        </div>
+                        <input type="range" id="countSlider" min="10" max="250" value="50" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-orange-500">
+                    </div>
+
+                    <!-- Presets -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnColdSmall" class="bg-slate-800 hover:bg-blue-900 p-1.5 rounded text-[11px] transition border border-slate-700">كوب شاي بارد</button>
+                        <button id="btnHotSmall" class="bg-slate-800 hover:bg-orange-900 p-1.5 rounded text-[11px] transition border border-slate-700">كوب شاي ساخن</button>
+                        <button id="btnColdLarge" class="bg-slate-800 hover:bg-blue-900 p-1.5 rounded text-[11px] transition border border-slate-700">حمام سباحة بارد</button>
+                        <button id="btnHotLarge" class="bg-slate-800 hover:bg-orange-900 p-1.5 rounded text-[11px] transition border border-slate-700">حمام سباحة دافئ</button>
+                    </div>
+
+                    <div class="pt-2">
+                         <button id="resetBtn" class="w-full py-2 bg-red-600/80 hover:bg-red-700 rounded-lg text-sm font-bold transition shadow-lg">إعادة ضبط المختبر</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visualization Info -->
+            <div class="bg-black/30 p-3 rounded-lg border border-slate-800 mt-auto">
+                <h4 class="text-[11px] uppercase tracking-wider text-blue-400 mb-2 font-bold">توجيهات أ/ وليد عزت:</h4>
+                <ul class="text-[11px] space-y-1.5 text-slate-400 list-disc pr-4">
+                    <li>قارن بين "كوب الشاي الساخن" و"المسبح الدافئ" من حيث الطاقة الكلية.</li>
+                    <li>لاحظ أن درجة الحرارة ثابتة للجزيئات الحمراء بغض النظر عن عددها.</li>
+                    <li>العلاقة بين الطاقة الكلية ودرجة الحرارة طردية عند ثبوت الكتلة.</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-2 text-center text-slate-500 text-xs shrink-0">
+        إعداد الموجه الفني للفيزياء أ/ وليد عزت &copy; 2026
+    </footer>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const tempSlider = document.getElementById('tempSlider');
+        const countSlider = document.getElementById('countSlider');
+        const tempDisplay = document.getElementById('tempDisplay');
+        const heatDisplay = document.getElementById('heatDisplay');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let particles = [];
+        let width, height;
+
+        function resize() {
+            const container = document.getElementById('canvasContainer');
+            width = container.clientWidth;
+            height = container.clientHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+
+        class Particle {
+            constructor(speed) {
+                this.reset(speed);
+            }
+
+            reset(speedMultiplier) {
+                this.r = 6;
+                this.x = Math.random() * (width - this.r * 2) + this.r;
+                this.y = Math.random() * (height - this.r * 2) + this.r;
+                
+                const angle = Math.random() * Math.PI * 2;
+                const mag = (Math.random() * 0.4 + 0.6) * speedMultiplier;
+                this.vx = Math.cos(angle) * mag;
+                this.vy = Math.sin(angle) * mag;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Bounce off walls and keep inside canvas if resized
+                if (this.x - this.r < 0) { this.x = this.r; this.vx *= -1; }
+                if (this.x + this.r > width) { this.x = width - this.r; this.vx *= -1; }
+                if (this.y - this.r < 0) { this.y = this.r; this.vy *= -1; }
+                if (this.y + this.r > height) { this.y = height - this.r; this.vy *= -1; }
+            }
+
+            draw() {
+                const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                const hue = Math.max(0, 240 - speed * 40); 
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${hue}, 80%, 60%, 0.8)`;
+                ctx.fill();
+                ctx.shadowBlur = speed * 1.5;
+                ctx.shadowColor = `hsla(${hue}, 80%, 60%, 0.5)`;
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const count = parseInt(countSlider.value);
+            const tempC = parseInt(tempSlider.value);
+            // تحويل درجة الحرارة المئوية إلى سرعة بصرية مناسبة للمحاكاة
+            const speed = (tempC / 100) * 2.5 + 0.5; 
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(speed));
+            }
+        }
+
+        function updateSimulation() {
+            ctx.clearRect(0, 0, width, height);
+            
+            let totalKineticEnergy = 0;
+
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+                const v = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+                totalKineticEnergy += (0.5 * v * v);
+            });
+
+            // حساب وعرض درجات الحرارة الحقيقية
+            const tempC = parseInt(tempSlider.value);
+            const tempK = tempC + 273;
+            tempDisplay.innerText = `${tempK} K (${tempC} °C)`;
+            
+            const totalHeat = Math.round(totalKineticEnergy * 50);
+            heatDisplay.innerText = `${totalHeat} J`;
+
+            requestAnimationFrame(updateSimulation);
+        }
+
+        tempSlider.oninput = () => {
+            const tempC = parseInt(tempSlider.value);
+            const speed = (tempC / 100) * 2.5 + 0.5;
+            particles.forEach(p => {
+                const angle = Math.atan2(p.vy, p.vx);
+                p.vx = Math.cos(angle) * speed;
+                p.vy = Math.sin(angle) * speed;
+            });
+            document.getElementById('sliderValue').innerText = 
+                tempSlider.value > 60 ? "مرتفع" : tempSlider.value > 30 ? "متوسط" : "منخفض";
+        };
+
+        countSlider.oninput = () => {
+            document.getElementById('countValue').innerText = countSlider.value;
+            initParticles();
+        };
+
+        resetBtn.onclick = () => {
+            tempSlider.value = 25;
+            countSlider.value = 50;
+            document.getElementById('countValue').innerText = "50";
+            document.getElementById('sliderValue').innerText = "منخفض";
+            initParticles();
+        };
+
+        document.getElementById('btnColdSmall').onclick = () => {
+            tempSlider.value = 5;
+            countSlider.value = 20;
+            document.getElementById('countValue').innerText = "20";
+            document.getElementById('sliderValue').innerText = "منخفض";
+            initParticles();
+        };
+        document.getElementById('btnHotSmall').onclick = () => {
+            tempSlider.value = 75;
+            countSlider.value = 20;
+            document.getElementById('countValue').innerText = "20";
+            document.getElementById('sliderValue').innerText = "مرتفع";
+            initParticles();
+        };
+        document.getElementById('btnColdLarge').onclick = () => {
+            tempSlider.value = 10;
+            countSlider.value = 200;
+            document.getElementById('countValue').innerText = "200";
+            document.getElementById('sliderValue').innerText = "منخفض";
+            initParticles();
+        };
+        document.getElementById('btnHotLarge').onclick = () => {
+            tempSlider.value = 35;
+            countSlider.value = 200;
+            document.getElementById('countValue').innerText = "200";
+            document.getElementById('sliderValue').innerText = "متوسط";
+            initParticles();
+        };
+
+        window.onload = () => {
+            resize();
+            initParticles();
+            // Start the animation on window load.
+            updateSimulation(); 
+        };
+        window.onresize = resize;
+
+    </script>
+</body>
+</html>

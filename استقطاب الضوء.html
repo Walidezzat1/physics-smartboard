@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة استقطاب الضوء | إعداد أ/ وليد عزت</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #0f172a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        canvas { display: block; }
+        /* التمرير المخصص للوحة التحكم */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .slider-custom {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            outline: none;
+            border-radius: 3px;
+        }
+        .slider-custom::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .slider-custom::-webkit-slider-thumb:hover { background: #7dd3fc; transform: scale(1.2); }
+    </style>
+    <!-- استدعاء مكتبة Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body class="text-slate-200">
+
+    <div class="flex flex-col md:flex-row h-screen w-full">
+        
+        <!-- لوحة التحكم (الجانب الأيمن) -->
+        <div class="w-full md:w-80 lg:w-96 bg-slate-900 border-l border-slate-700 flex flex-col h-full z-10 shadow-2xl overflow-y-auto max-h-[50vh] md:max-h-full">
+            
+            <div class="p-3 border-b border-slate-700 bg-slate-800 shrink-0">
+                <h1 class="text-xl font-bold text-sky-400 mb-1">محاكاة استقطاب الضوء</h1>
+                <p class="text-[11px] text-slate-400">تفاعلية ثلاثية الأبعاد للموجات الكهرومغناطيسية.</p>
+            </div>
+
+            <div class="p-3 flex-grow space-y-3">
+                
+                <!-- التحكم في المركبات الأساسية -->
+                <div class="space-y-2">
+                    <h2 class="text-base font-semibold text-white border-b border-slate-700 pb-1">خصائص الموجة الأصلية</h2>
+                    
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <label class="text-xs font-medium text-red-400">سعة المركبة الأفقية (Ex)</label>
+                            <span id="ax-val" class="text-xs font-mono text-slate-300">1.0</span>
+                        </div>
+                        <input type="range" id="ax-slider" class="slider-custom" min="0" max="2" step="0.1" value="1">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <label class="text-xs font-medium text-green-400">سعة المركبة الرأسية (Ey)</label>
+                            <span id="ay-val" class="text-xs font-mono text-slate-300">1.0</span>
+                        </div>
+                        <input type="range" id="ay-slider" class="slider-custom" min="0" max="2" step="0.1" value="1">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between mb-0.5">
+                            <label class="text-xs font-medium text-sky-300">فرق الطور (Δφ) بالدرجات</label>
+                            <span id="delta-val" class="text-xs font-mono text-slate-300">90°</span>
+                        </div>
+                        <input type="range" id="delta-slider" class="slider-custom" min="-180" max="180" step="5" value="90">
+                    </div>
+                </div>
+
+                <!-- تجربة التورمالين -->
+                <div class="space-y-2 border-t border-slate-700 pt-2">
+                    <h2 class="text-base font-semibold text-emerald-400 pb-1">تجربة التورمالين</h2>
+                    
+                    <label class="flex items-center space-x-2 space-x-reverse cursor-pointer mb-1 bg-slate-800 p-1.5 rounded border border-slate-700">
+                        <input type="checkbox" id="use-crystals" class="form-checkbox h-4 w-4 text-emerald-500 rounded border-slate-600 bg-slate-900 focus:ring-emerald-500" checked>
+                        <span class="text-[11px] font-bold text-white">تفعيل المستقطب والمحلل</span>
+                    </label>
+
+                    <div id="crystals-controls" class="space-y-2 transition-opacity duration-300 bg-slate-800/50 p-2 rounded">
+                        <div>
+                            <div class="flex justify-between mb-0.5">
+                                <label class="text-xs font-medium text-slate-300">البلورة 1 (المستقطب) θ₁</label>
+                                <span id="theta1-val" class="text-xs font-mono text-emerald-300">90°</span>
+                            </div>
+                            <input type="range" id="theta1-slider" class="slider-custom" min="0" max="360" step="5" value="90">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between mb-0.5">
+                                <label class="text-xs font-medium text-slate-300">البلورة 2 (المحلل) θ₂</label>
+                                <span id="theta2-val" class="text-xs font-mono text-emerald-300">0°</span>
+                            </div>
+                            <input type="range" id="theta2-slider" class="slider-custom" min="0" max="360" step="5" value="0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الحالات الجاهزة -->
+                <div class="space-y-2 border-t border-slate-700 pt-2">
+                    <h2 class="text-base font-semibold text-white pb-1">حالات الاستقطاب</h2>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="setPreset(1, 0, 0)" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px] transition-colors">خطي (أفقي)</button>
+                        <button onclick="setPreset(0, 1, 0)" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px] transition-colors">خطي (رأسي)</button>
+                        <button onclick="setPreset(1, 1, 0)" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded text-[10px] transition-colors">خطي (مائل)</button>
+                        <button onclick="setPreset(1, 1, 90)" class="px-2 py-1 bg-sky-900 hover:bg-sky-800 border border-sky-700 rounded text-[10px] transition-colors">دائري (يميني)</button>
+                    </div>
+                </div>
+
+                <!-- خيارات العرض -->
+                <div class="space-y-1.5 border-t border-slate-700 pt-2">
+                    <h2 class="text-base font-semibold text-white pb-1">خيارات العرض</h2>
+                    
+                    <label class="flex items-center space-x-2 space-x-reverse cursor-pointer">
+                        <input type="checkbox" id="show-vectors" class="form-checkbox h-3.5 w-3.5 text-cyan-500 rounded border-slate-600 bg-slate-700" checked>
+                        <span class="text-[11px] text-cyan-400 font-semibold">إظهار المجال الكهربائي (E)</span>
+                    </label>
+                    
+                    <label class="flex items-center space-x-2 space-x-reverse cursor-pointer">
+                        <input type="checkbox" id="show-magnetic" class="form-checkbox h-3.5 w-3.5 text-fuchsia-500 rounded border-slate-600 bg-slate-700" checked>
+                        <span class="text-[11px] text-fuchsia-400 font-semibold">إظهار المجال المغناطيسي (B)</span>
+                    </label>
+
+                    <label class="flex items-center space-x-2 space-x-reverse cursor-pointer">
+                        <input type="checkbox" id="show-components" class="form-checkbox h-3.5 w-3.5 text-sky-500 rounded border-slate-600 bg-slate-700" checked>
+                        <span class="text-[11px]">إظهار مركبات (X, Y) للكهربائي</span>
+                    </label>
+                    
+                    <label class="flex items-center space-x-2 space-x-reverse cursor-pointer">
+                        <input type="checkbox" id="show-trace" class="form-checkbox h-3.5 w-3.5 text-sky-500 rounded border-slate-600 bg-slate-700" checked>
+                        <span class="text-[11px]">إظهار شاشة مسار الاستقطاب</span>
+                    </label>
+
+                    <label class="flex items-center space-x-2 space-x-reverse cursor-pointer mt-1 bg-slate-800 p-1.5 rounded border border-slate-700">
+                        <input type="checkbox" id="auto-rotate" class="form-checkbox h-3.5 w-3.5 text-amber-500 rounded border-slate-600 bg-slate-900 focus:ring-amber-500" checked>
+                        <span class="text-[11px] font-bold text-amber-400">تدوير تلقائي للكاميرا (3D)</span>
+                    </label>
+                </div>
+
+            </div>
+
+            <!-- الإهداء / التوقيع -->
+            <div class="p-2 mt-auto bg-slate-950 border-t border-slate-800 text-center shrink-0">
+                <p class="text-slate-400 text-[10px]">تم إعداد وتصميم هذه المحاكاة بواسطة</p>
+                <p class="text-sm font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-500 mt-0.5">
+                    الموجه الفني للفيزياء أ/ وليد عزت
+                </p>
+            </div>
+
+        </div>
+
+        <!-- منطقة العرض ثلاثية الأبعاد -->
+        <div id="canvas-container" class="flex-grow relative bg-black cursor-move">
+            <div class="absolute top-4 left-4 z-10 bg-slate-900/80 p-3 rounded-lg border border-slate-700 text-sm backdrop-blur">
+                <p>💡 <b>إرشادات:</b></p>
+                <ul class="list-disc list-inside text-slate-300 mt-1 text-xs space-y-1">
+                    <li>استخدم الماوس للتدوير (سحب).</li>
+                    <li>استخدم عجلة الماوس للتقريب/الإبعاد.</li>
+                    <li>الأحمر: X، الأخضر: Y، الأزرق: انتشار (Z).</li>
+                </ul>
+            </div>
+            
+            <!-- نوع الاستقطاب الحالي -->
+            <div class="absolute top-4 right-4 z-10 bg-slate-900/80 p-3 rounded-lg border border-slate-700 backdrop-blur text-center min-w-[150px]">
+                <p class="text-xs text-slate-400 mb-1">نوع الاستقطاب (المصدر)</p>
+                <p id="polarization-type" class="text-lg font-bold text-sky-400">دائري</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // المتغيرات الفيزيائية
+        let params = {
+            Ax: 1.0,
+            Ay: 1.0,
+            delta: 90 * (Math.PI / 180), // بالراديان
+            speed: 1.5,
+            k: 2 * Math.PI / 10, // رقم الموجة
+            length: 40, // طول مسار الموجة
+            showComponents: true,
+            showVectors: true,
+            showMagnetic: true,
+            showTrace: true,
+            useCrystals: true,
+            theta1: 90 * (Math.PI / 180),
+            theta2: 0 * (Math.PI / 180),
+            autoRotate: true
+        };
+
+        let time = 0;
+
+        // إعداد Three.js
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#080c14');
+        scene.fog = new THREE.Fog('#080c14', 20, 80); // إضافة ضباب لتعزيز العمق 3D
+
+        // الكاميرا تركز على منتصف الموجة تقريباً
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(25, 20, 15);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true; // تفعيل الظلال لتعزيز البعد الثالث
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.target.set(0, 0, -20); // التركيز على منتصف مسار انتشار الموجة
+        controls.autoRotate = params.autoRotate; // تفعيل الدوران التلقائي
+        controls.autoRotateSpeed = 1.0;
+
+        // إضاءة
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(20, 30, 20);
+        directionalLight.castShadow = true; // إضاءة تسقط ظلالاً
+        directionalLight.shadow.mapSize.width = 2048;
+        directionalLight.shadow.mapSize.height = 2048;
+        directionalLight.shadow.camera.near = 0.5;
+        directionalLight.shadow.camera.far = 100;
+        directionalLight.shadow.camera.left = -30;
+        directionalLight.shadow.camera.right = 30;
+        directionalLight.shadow.camera.top = 30;
+        directionalLight.shadow.camera.bottom = -30;
+        scene.add(directionalLight);
+
+        // إضافة أرضية لتعزيز الإحساس بالعمق والظلال 3D
+        const floorGeo = new THREE.PlaneGeometry(200, 200);
+        const floorMat = new THREE.MeshStandardMaterial({ 
+            color: 0x0f172a, 
+            roughness: 0.8, 
+            metalness: 0.2 
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -8; // أسفل الموجة
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // محاور الإحداثيات الأساسية عند المصدر
+        const axesHelper = new THREE.AxesHelper(5);
+        scene.add(axesHelper);
+
+        // إضافة مستوى شفاف (شاشة) في نهاية الموجة لعرض مسار الاستقطاب النهائي
+        const planeGeo = new THREE.PlaneGeometry(8, 8);
+        const planeMat = new THREE.MeshBasicMaterial({ 
+            color: 0x1e293b, 
+            transparent: true, 
+            opacity: 0.6, 
+            side: THREE.DoubleSide 
+        });
+        const plane = new THREE.Mesh(planeGeo, planeMat);
+        plane.position.set(0, 0, -params.length); // الشاشة في نهاية المسار
+        scene.add(plane);
+
+        const gridHelper = new THREE.GridHelper(8, 8, 0x475569, 0x334155);
+        gridHelper.rotation.x = Math.PI / 2;
+        gridHelper.position.set(0, 0, -params.length);
+        scene.add(gridHelper);
+
+        // ==========================================
+        // إعداد بلورات التورمالين (Polarizers)
+        // ==========================================
+        const crystalGrp1 = new THREE.Group();
+        crystalGrp1.position.z = -13; // ثلث المسافة
+        crystalGrp1.rotation.z = params.theta1; // <-- تحديث الدوران البصري ليتطابق مع القيمة
+        
+        const crystalGrp2 = new THREE.Group();
+        crystalGrp2.position.z = -26; // ثلثي المسافة
+        crystalGrp2.rotation.z = params.theta2; // <-- تحديث الدوران البصري ليتطابق مع القيمة
+
+        // شكل سداسي يمثل البلورة
+        const crystalGeo = new THREE.CylinderGeometry(4.5, 4.5, 0.4, 6);
+        crystalGeo.rotateX(Math.PI / 2); // تدوير ليكون مسطحاً على محور Z
+
+        const crystalMat = new THREE.MeshPhysicalMaterial({
+            color: 0x059669, // لون أخضر أوضح (تورمالين)
+            transparent: true,
+            opacity: 0.75,
+            roughness: 0.1,
+            metalness: 0.2,
+            side: THREE.DoubleSide
+        });
+
+        const c1 = new THREE.Mesh(crystalGeo, crystalMat);
+        c1.castShadow = true; // البلورة تلقي بظلالها على الأرضية
+        const c2 = new THREE.Mesh(crystalGeo, crystalMat);
+        c2.castShadow = true;
+        
+        // إضافة حواف بارزة لتوضيح شكل البلورة السداسي
+        const edgesGeo = new THREE.EdgesGeometry(crystalGeo);
+        const edgesMat = new THREE.LineBasicMaterial({ color: 0x6ee7b7 });
+        c1.add(new THREE.LineSegments(edgesGeo, edgesMat));
+        c2.add(new THREE.LineSegments(edgesGeo, edgesMat));
+
+        crystalGrp1.add(c1);
+        crystalGrp2.add(c2);
+
+        // خطوط توضح محور النفاذية للبلورة (تم تحويلها لأسطوانات 3D لضمان سماكة ووضوح الخطوط)
+        const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const centerLineMat = new THREE.MeshBasicMaterial({ color: 0xffd700 }); // لون ذهبي للمحور المركزي
+        
+        // توزيع الخطوط بشكل متماثل (من -4.2 إلى 4.2) لضمان مرور خط بمركز البلورة (y=0)
+        for (let y = -4.2; y <= 4.21; y += 1.4) {
+            // حساب أقصى عرض (x) مسموح به داخل شكل سداسي الأضلاع نصف قطره 4.5
+            const R = 4.5;
+            const hexWidth = (Math.abs(y) <= R / 2) ? (R * Math.sqrt(3) / 2) : ((R - Math.abs(y)) * Math.sqrt(3));
+            const x = hexWidth * 0.92; // الضرب في 0.92 لإبقاء الخط داخل الحافة قليلاً
+            
+            // تمييز الخط المركزي ليكون أسمك وملون
+            const isCenter = Math.abs(y) < 0.1;
+            const lineThickness = isCenter ? 0.12 : 0.04;
+            const mat = isCenter ? centerLineMat : lineMat;
+
+            const lineGeo = new THREE.CylinderGeometry(lineThickness, lineThickness, x * 2, 8);
+            lineGeo.rotateZ(Math.PI / 2); // تدوير لتصبح أفقية
+            
+            // إضافة الخطوط للوجه الأمامي للبلورة
+            const line1 = new THREE.Mesh(lineGeo, mat);
+            line1.position.set(0, y, 0.22);
+            crystalGrp1.add(line1);
+
+            const line2 = new THREE.Mesh(lineGeo, mat);
+            line2.position.set(0, y, 0.22);
+            crystalGrp2.add(line2);
+
+            // إضافة الخطوط للوجه الخلفي لتبدو واقعية عند التدوير
+            const line1b = new THREE.Mesh(lineGeo, mat);
+            line1b.position.set(0, y, -0.22);
+            crystalGrp1.add(line1b);
+
+            const line2b = new THREE.Mesh(lineGeo, mat);
+            line2b.position.set(0, y, -0.22);
+            crystalGrp2.add(line2b);
+        }
+
+        scene.add(crystalGrp1);
+        scene.add(crystalGrp2);
+
+        // الإظهار الافتراضي للبلورات
+        crystalGrp1.visible = true;
+        crystalGrp2.visible = true;
+
+
+        // ==========================================
+        // --- إنشاء عناصر الموجة ---
+        // ==========================================
+        const pointsCount = 400; // زيادة عدد النقاط لدقة أفضل
+        const vectorStep = 8; // رسم متجه كل 8 نقاط لتوضيح شكل المجالين المتعامدين كأسهم منفصلة
+        const vectorCount = Math.floor(pointsCount / vectorStep);
+        
+        // 1. الموجة المحصلة (المجال الكهربائي E - Cyan)
+        const resGeo = new THREE.BufferGeometry();
+        const resPositions = new Float32Array(pointsCount * 3);
+        resGeo.setAttribute('position', new THREE.BufferAttribute(resPositions, 3));
+        const resMat = new THREE.LineBasicMaterial({ color: 0x00ffff, linewidth: 2 });
+        const resLine = new THREE.Line(resGeo, resMat);
+        scene.add(resLine);
+
+        // 2. المركبة السينية X (Red) للكهربائي
+        const xGeo = new THREE.BufferGeometry();
+        const xPositions = new Float32Array(pointsCount * 3);
+        xGeo.setAttribute('position', new THREE.BufferAttribute(xPositions, 3));
+        const xMat = new THREE.LineBasicMaterial({ color: 0xff3333, opacity: 0.6, transparent: true });
+        const xLine = new THREE.Line(xGeo, xMat);
+        scene.add(xLine);
+
+        // 3. المركبة الصادية Y (Green) للكهربائي
+        const yGeo = new THREE.BufferGeometry();
+        const yPositions = new Float32Array(pointsCount * 3);
+        yGeo.setAttribute('position', new THREE.BufferAttribute(yPositions, 3));
+        const yMat = new THREE.LineBasicMaterial({ color: 0x33ff33, opacity: 0.6, transparent: true });
+        const yLine = new THREE.Line(yGeo, yMat);
+        scene.add(yLine);
+
+        // 4. متجهات المجال الكهربائي (E Vectors)
+        const vecGeo = new THREE.BufferGeometry();
+        const vecPositions = new Float32Array(vectorCount * 2 * 3); 
+        vecGeo.setAttribute('position', new THREE.BufferAttribute(vecPositions, 3));
+        const vecMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, opacity: 0.8, transparent: true });
+        const vecLines = new THREE.LineSegments(vecGeo, vecMat);
+        scene.add(vecLines);
+
+        // --- إضافة المجال المغناطيسي (B Field) ---
+        // موجة المجال المغناطيسي (Magenta)
+        const bResGeo = new THREE.BufferGeometry();
+        const bResPositions = new Float32Array(pointsCount * 3);
+        bResGeo.setAttribute('position', new THREE.BufferAttribute(bResPositions, 3));
+        const bResMat = new THREE.LineBasicMaterial({ color: 0xff00ff, linewidth: 2 });
+        const bResLine = new THREE.Line(bResGeo, bResMat);
+        scene.add(bResLine);
+
+        // متجهات المجال المغناطيسي (B Vectors)
+        const bVecGeo = new THREE.BufferGeometry();
+        const bVecPositions = new Float32Array(vectorCount * 2 * 3); 
+        bVecGeo.setAttribute('position', new THREE.BufferAttribute(bVecPositions, 3));
+        const bVecMat = new THREE.LineBasicMaterial({ color: 0xff77ff, opacity: 0.7, transparent: true });
+        const bVecLines = new THREE.LineSegments(bVecGeo, bVecMat);
+        scene.add(bVecLines);
+
+        // 5. مسار الاستقطاب النهائي (Trace) على الشاشة للكهربائي
+        const tracePointsCount = 100;
+        const traceGeo = new THREE.BufferGeometry();
+        const tracePositions = new Float32Array(tracePointsCount * 3);
+        traceGeo.setAttribute('position', new THREE.BufferAttribute(tracePositions, 3));
+        const traceMat = new THREE.LineBasicMaterial({ color: 0xffd700, linewidth: 2 });
+        const traceLine = new THREE.LineLoop(traceGeo, traceMat);
+        scene.add(traceLine);
+
+        // ==========================================
+        // تحديث واجهة المستخدم والأحداث
+        // ==========================================
+        const uiAx = document.getElementById('ax-slider');
+        const uiAxVal = document.getElementById('ax-val');
+        const uiAy = document.getElementById('ay-slider');
+        const uiAyVal = document.getElementById('ay-val');
+        const uiDelta = document.getElementById('delta-slider');
+        const uiDeltaVal = document.getElementById('delta-val');
+        const typeLabel = document.getElementById('polarization-type');
+        
+        const uiUseCrystals = document.getElementById('use-crystals');
+        const crystalControls = document.getElementById('crystals-controls');
+        const uiTheta1 = document.getElementById('theta1-slider');
+        const uiTheta1Val = document.getElementById('theta1-val');
+        const uiTheta2 = document.getElementById('theta2-slider');
+        const uiTheta2Val = document.getElementById('theta2-val');
+
+        function updateUI() {
+            uiAxVal.innerText = params.Ax.toFixed(1);
+            uiAyVal.innerText = params.Ay.toFixed(1);
+            let deg = Math.round(params.delta * 180 / Math.PI);
+            uiDeltaVal.innerText = deg + '°';
+            
+            uiAx.value = params.Ax;
+            uiAy.value = params.Ay;
+            uiDelta.value = deg;
+
+            determinePolarizationType();
+        }
+
+        function determinePolarizationType() {
+            const ax = params.Ax;
+            const ay = params.Ay;
+            let deltaDeg = Math.round(params.delta * 180 / Math.PI) % 360;
+            if (deltaDeg < 0) deltaDeg += 360; 
+
+            let type = "إهليجي";
+            let color = "text-purple-400";
+
+            if (ax === 0 || ay === 0) {
+                type = ax === 0 ? "خطي (رأسي)" : "خطي (أفقي)";
+                color = "text-amber-400";
+            } else if (deltaDeg === 0 || deltaDeg === 180 || deltaDeg === 360) {
+                type = "خطي (مائل)";
+                color = "text-amber-400";
+            } else if (Math.abs(ax - ay) < 0.01 && (deltaDeg === 90 || deltaDeg === 270)) {
+                type = deltaDeg === 90 ? "دائري (يميني)" : "دائري (يساري)";
+                color = "text-sky-400";
+            }
+
+            typeLabel.innerText = type;
+            typeLabel.className = `text-lg font-bold ${color}`;
+        }
+
+        // أحداث الموجة
+        uiAx.addEventListener('input', (e) => { params.Ax = parseFloat(e.target.value); updateUI(); });
+        uiAy.addEventListener('input', (e) => { params.Ay = parseFloat(e.target.value); updateUI(); });
+        uiDelta.addEventListener('input', (e) => { params.delta = parseFloat(e.target.value) * Math.PI / 180; updateUI(); });
+
+        // أحداث البلورات
+        uiUseCrystals.addEventListener('change', (e) => {
+            params.useCrystals = e.target.checked;
+            crystalGrp1.visible = params.useCrystals;
+            crystalGrp2.visible = params.useCrystals;
+            if(params.useCrystals) {
+                crystalControls.classList.remove('opacity-50', 'pointer-events-none');
+            } else {
+                crystalControls.classList.add('opacity-50', 'pointer-events-none');
+            }
+        });
+
+        uiTheta1.addEventListener('input', (e) => {
+            params.theta1 = parseFloat(e.target.value) * Math.PI / 180;
+            uiTheta1Val.innerText = e.target.value + '°';
+            crystalGrp1.rotation.z = params.theta1;
+        });
+
+        uiTheta2.addEventListener('input', (e) => {
+            params.theta2 = parseFloat(e.target.value) * Math.PI / 180;
+            uiTheta2Val.innerText = e.target.value + '°';
+            crystalGrp2.rotation.z = params.theta2;
+        });
+
+        // أحداث العرض
+        document.getElementById('show-components').addEventListener('change', (e) => {
+            params.showComponents = e.target.checked;
+            xLine.visible = params.showComponents;
+            yLine.visible = params.showComponents;
+        });
+        document.getElementById('show-vectors').addEventListener('change', (e) => {
+            params.showVectors = e.target.checked;
+            resLine.visible = params.showVectors;
+            vecLines.visible = params.showVectors;
+        });
+        document.getElementById('show-magnetic').addEventListener('change', (e) => {
+            params.showMagnetic = e.target.checked;
+            bResLine.visible = params.showMagnetic;
+            bVecLines.visible = params.showMagnetic;
+        });
+        document.getElementById('show-trace').addEventListener('change', (e) => {
+            params.showTrace = e.target.checked;
+            traceLine.visible = params.showTrace;
+            plane.visible = params.showTrace;
+            gridHelper.visible = params.showTrace;
+        });
+
+        document.getElementById('auto-rotate').addEventListener('change', (e) => {
+            params.autoRotate = e.target.checked;
+            controls.autoRotate = params.autoRotate;
+        });
+
+        window.setPreset = function(ax, ay, deltaDeg) {
+            params.Ax = ax;
+            params.Ay = ay;
+            params.delta = deltaDeg * Math.PI / 180;
+            updateUI();
+        };
+
+        // ==========================================
+        // حساب وتحديث الموجة
+        // ==========================================
+        function updateWave() {
+            const zStart = 0;
+            const zEnd = -params.length;
+            const dz = (zEnd - zStart) / (pointsCount - 1);
+
+            for (let i = 0; i < pointsCount; i++) {
+                const z = zStart + i * dz;
+                
+                // حساب الموجة الأصلية
+                const phaseX = params.k * Math.abs(z) - time; 
+                const phaseY = params.k * Math.abs(z) - time + params.delta;
+
+                let ex = params.Ax * Math.cos(phaseX);
+                let ey = params.Ay * Math.cos(phaseY);
+
+                // تطبيق تأثير بلورات التورمالين (قانون مالوس وإسقاط المتجهات)
+                if (params.useCrystals) {
+                    // إذا تخطت الموجة البلورة الأولى
+                    if (z <= -13) {
+                        const eProj1 = ex * Math.cos(params.theta1) + ey * Math.sin(params.theta1);
+                        ex = eProj1 * Math.cos(params.theta1);
+                        ey = eProj1 * Math.sin(params.theta1);
+                    }
+                    // إذا تخطت الموجة البلورة الثانية
+                    if (z <= -26) {
+                        const eProj2 = ex * Math.cos(params.theta2) + ey * Math.sin(params.theta2);
+                        ex = eProj2 * Math.cos(params.theta2);
+                        ey = eProj2 * Math.sin(params.theta2);
+                    }
+                }
+
+                // حساب المجال المغناطيسي (B) متعامداً على المجال الكهربائي (E)
+                // بحيث يحقق اتجاه الانتشار (قاعدة اليد اليمنى ExB يوازي انتشار الموجة)
+                let bx = ey;
+                let by = -ex;
+
+                // تحديث الإحداثيات للمجال الكهربائي E
+                resPositions[i * 3] = ex;
+                resPositions[i * 3 + 1] = ey;
+                resPositions[i * 3 + 2] = z;
+
+                xPositions[i * 3] = ex;
+                xPositions[i * 3 + 1] = 0;
+                xPositions[i * 3 + 2] = z;
+
+                yPositions[i * 3] = 0;
+                yPositions[i * 3 + 1] = ey;
+                yPositions[i * 3 + 2] = z;
+
+                // تحديث الإحداثيات للمجال المغناطيسي B
+                bResPositions[i * 3] = bx;
+                bResPositions[i * 3 + 1] = by;
+                bResPositions[i * 3 + 2] = z;
+
+                // رسم المتجهات بمسافات متباعدة لتوضيح التعامد بشكل نظيف
+                if (i % vectorStep === 0) {
+                    const vIdx = Math.floor(i / vectorStep);
+                    if (vIdx < vectorCount) {
+                        vecPositions[vIdx * 6] = 0;
+                        vecPositions[vIdx * 6 + 1] = 0;
+                        vecPositions[vIdx * 6 + 2] = z;
+                        vecPositions[vIdx * 6 + 3] = ex;
+                        vecPositions[vIdx * 6 + 4] = ey;
+                        vecPositions[vIdx * 6 + 5] = z;
+
+                        bVecPositions[vIdx * 6] = 0;
+                        bVecPositions[vIdx * 6 + 1] = 0;
+                        bVecPositions[vIdx * 6 + 2] = z;
+                        bVecPositions[vIdx * 6 + 3] = bx;
+                        bVecPositions[vIdx * 6 + 4] = by;
+                        bVecPositions[vIdx * 6 + 5] = z;
+                    }
+                }
+            }
+
+            resGeo.attributes.position.needsUpdate = true;
+            xGeo.attributes.position.needsUpdate = true;
+            yGeo.attributes.position.needsUpdate = true;
+            vecGeo.attributes.position.needsUpdate = true;
+            
+            bResGeo.attributes.position.needsUpdate = true;
+            bVecGeo.attributes.position.needsUpdate = true;
+
+            // تحديث مسار الاستقطاب النهائي (Trace) على الشاشة عند نهاية المسار
+            if(params.showTrace) {
+                const dt = (2 * Math.PI) / (tracePointsCount - 1);
+                for(let i=0; i<tracePointsCount; i++) {
+                    const tempT = i * dt;
+                    let tx = params.Ax * Math.cos(-tempT); 
+                    let ty = params.Ay * Math.cos(-tempT + params.delta);
+                    
+                    if (params.useCrystals) {
+                        const eProj1 = tx * Math.cos(params.theta1) + ty * Math.sin(params.theta1);
+                        tx = eProj1 * Math.cos(params.theta1);
+                        ty = eProj1 * Math.sin(params.theta1);
+                        
+                        const eProj2 = tx * Math.cos(params.theta2) + ty * Math.sin(params.theta2);
+                        tx = eProj2 * Math.cos(params.theta2);
+                        ty = eProj2 * Math.sin(params.theta2);
+                    }
+
+                    tracePositions[i * 3] = tx;
+                    tracePositions[i * 3 + 1] = ty;
+                    tracePositions[i * 3 + 2] = -params.length; // عرض النتيجة النهائية
+                }
+                traceGeo.attributes.position.needsUpdate = true;
+            }
+        }
+
+        // حلقة التحريك
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.05 * params.speed;
+            updateWave();
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // الاستجابة لحجم الشاشة
+        window.addEventListener('resize', () => {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            renderer.setSize(width, height);
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+        });
+
+        // تهيئة وبدء
+        updateUI();
+        animate();
+
+    </script>
+</body>
+</html>

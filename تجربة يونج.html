@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة تداخل الضوء - فيزياء</title>
+    <!-- استخدام Tailwind CSS للتصميم الجمالي -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #0f172a; /* خلفية داكنة */
+            color: #e2e8f0;
+        }
+        /* تحسين شكل المنزلقات */
+        input[type=range], input[type=number] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 3px;
+        }
+        #lambda-slider::-webkit-slider-runnable-track {
+            background: linear-gradient(to right, 
+                #8a2be2, #0000ff, #00ffff, #00ff00, #ffff00, #ff7f00, #ff0000
+            );
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        input[type=number] {
+            background: #1e293b;
+            border: 1px solid #38bdf8;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 6px;
+            width: 60px;
+            text-align: center;
+        }
+        input[type=number]:focus {
+            outline: none;
+            box-shadow: 0 0 5px #38bdf8;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col p-2 md:p-4 bg-[#0f172a] text-slate-200">
+
+    <!-- الرأس -->
+    <header class="text-center shrink-0 mb-2 mt-1">
+        <h1 class="text-2xl md:text-3xl font-bold text-sky-400 mb-1">محاكاة تجربة شقّي يونج (تداخل الضوء)</h1>
+        <p class="text-xs md:text-sm text-slate-400">إعداد الموجه الفني للفيزياء أ/ وليد عزت</p>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 md:gap-4 max-w-screen-2xl mx-auto w-full pb-1">
+        
+        <!-- لوحة التحكم (اليمين) -->
+        <aside class="w-full lg:w-[30%] glass-panel rounded-xl p-3 md:p-4 flex flex-col gap-3 shadow-2xl overflow-y-auto shrink-0 lg:shrink">
+            <h2 class="text-lg md:text-xl font-bold text-white border-b border-slate-600 pb-1">لوحة التحكم</h2>
+
+            <!-- الطول الموجي -->
+            <div class="control-group">
+                <div class="flex justify-between mb-1">
+                    <label class="text-sm font-medium">الطول الموجي للضوء (&lambda;)</label>
+                    <span id="lambda-val" class="text-sky-300 font-bold text-sm">500 nm</span>
+                </div>
+                <input type="range" id="lambda-slider" min="380" max="750" value="500" step="1">
+            </div>
+
+            <!-- المسافة بين الشقين -->
+            <div class="control-group">
+                <div class="flex justify-between mb-1">
+                    <label class="text-sm font-medium">المسافة بين الشقين (a)</label>
+                    <span id="a-val" class="text-emerald-300 font-bold text-sm">5.0 &mu;m</span>
+                </div>
+                <input type="range" id="a-slider" min="1.0" max="5.0" value="5.0" step="0.1">
+            </div>
+
+            <!-- بعد الشاشة -->
+            <div class="control-group">
+                <div class="flex justify-between mb-1">
+                    <label class="text-sm font-medium">بُعد الشاشة والحائل (D)</label>
+                    <span id="D-val" class="text-amber-300 font-bold text-sm">1.0 m</span>
+                </div>
+                <input type="range" id="D-slider" min="0.5" max="3.0" value="1.0" step="0.1">
+            </div>
+
+            <!-- أزرار التحكم -->
+            <div class="flex gap-2 mt-1">
+                <button id="play-pause" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white py-1.5 rounded-lg text-sm font-bold transition-colors">
+                    إيقاف المحاكاة
+                </button>
+            </div>
+
+            <!-- لوحة المعلم (التحليل الذكي) -->
+            <div class="mt-auto bg-slate-800 rounded-lg p-3 border border-sky-500/30 relative overflow-hidden flex flex-col gap-2">
+                <div class="absolute top-0 right-0 w-1 h-full bg-sky-500"></div>
+                <h3 class="text-sky-400 font-bold text-sm flex items-center gap-1">
+                    <span>💡</span> قوانين وحسابات الأهداب:
+                </h3>
+                
+                <div class="text-[11px] bg-slate-900 p-2 rounded text-right font-mono text-emerald-400 flex flex-col gap-1.5">
+                    <div>
+                        <span class="text-slate-300 block mb-0.5 font-sans font-bold">بين هدبين متتاليين من نفس النوع (&Delta;y):</span>
+                        &Delta;y = (&lambda; &times; D) / a = <span id="math-result-1" class="text-white text-xs">0</span> mm
+                    </div>
+                    <div class="border-t border-slate-700 pt-1.5">
+                        <span class="text-slate-300 block mb-0.5 font-sans font-bold">بين هدب مضيء والمظلم الذي يليه:</span>
+                        &Delta;y/2 = (&lambda; &times; D) / 2a = <span id="math-result-2" class="text-white text-xs">0</span> mm
+                    </div>
+                </div>
+
+                <div class="text-[11px] bg-slate-900 p-2 rounded text-right border border-sky-500/50">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-sky-300 font-sans font-bold">اختر رتبة الهدب (n):</span>
+                        <input type="number" id="n-input" value="1" min="1" max="10" class="h-6 text-xs">
+                    </div>
+                    <div class="text-amber-300 font-mono mb-1">
+                        <span class="text-slate-300 font-sans">بُعد المضيء رقم n عن المركزي:</span><br>
+                        y<sub class="text-[9px]">n</sub> = n &times; (&lambda;D/a) = <span id="y-bright-result" class="text-white text-xs">0</span> mm
+                    </div>
+                    <div class="text-rose-400 font-mono border-t border-slate-700 pt-1 mt-1">
+                        <span class="text-slate-300 font-sans">بُعد المظلم رقم n عن المركزي:</span><br>
+                        y<sub class="text-[9px]">n</sub> = (n - 0.5) &times; (&lambda;D/a) = <span id="y-dark-result" class="text-white text-xs">0</span> mm
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- منطقة العرض (اليسار) -->
+        <section class="w-full lg:w-[70%] flex flex-col min-h-0">
+            
+            <!-- الرسم التخطيطي التفاعلي والموجات -->
+            <div class="glass-panel rounded-xl p-2 md:p-3 shadow-2xl relative flex-1 flex flex-col min-h-0">
+                <h3 class="text-xs md:text-sm font-bold text-slate-300 mb-2 shrink-0 flex justify-between">
+                    <span>الرسم التخطيطي الهندسي والموجات والمنظر الأمامي</span>
+                    <span class="text-sky-400">مرر الماوس لاختيار النقطة P</span>
+                </h3>
+                
+                <!-- حاوية الرسم التي تتمدد لتملأ الفراغ وتحافظ على الأبعاد -->
+                <div class="relative w-full flex-1 min-h-0 bg-black rounded-lg border border-slate-700 flex items-center justify-center overflow-hidden">
+                    <canvas id="waveCanvas" class="absolute max-w-full max-h-full" style="aspect-ratio: 9/5; image-rendering: pixelated;"></canvas>
+                    <canvas id="mainCanvas" class="absolute max-w-full max-h-full cursor-crosshair" style="aspect-ratio: 9/5;"></canvas>
+                </div>
+
+                <p class="text-[11px] text-slate-400 mt-2 shrink-0 text-center">الموجات المستوية تتحول لموجات كروية تتداخل بشكل بناء وهدام لترسم الأهداب على الحائل.</p>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        // --- المتغيرات الفيزيائية والحالة ---
+        const state = {
+            lambda: 500, // نانومتر
+            a: 5.0,      // مايكرومتر (أعلى قيمة)
+            D: 1.0,      // متر
+            n: 1,        
+            running: true,
+            time: 0,
+            rgb: [0, 255, 0],
+            delta_y_mm: 0,
+            mouseY: -1,
+            // متغيرات الرسم البصري لربط النافذتين
+            v_lambda: 0,
+            v_a: 0,
+            v_D: 0
+        };
+
+        const lambdaSlider = document.getElementById('lambda-slider');
+        const aSlider = document.getElementById('a-slider');
+        const DSlider = document.getElementById('D-slider');
+        const nInput = document.getElementById('n-input');
+        const playBtn = document.getElementById('play-pause');
+        
+        // إعداد كنفاس الموجات (الخلفية)
+        const waveCanvas = document.getElementById('waveCanvas');
+        const waveCtx = waveCanvas.getContext('2d');
+        const SCALE = 2.5; // مقياس التصغير لزيادة أداء الرسم الموجي
+        waveCanvas.width = 900 / SCALE; // 360
+        waveCanvas.height = 500 / SCALE; // 200
+        let waveImageData = waveCtx.createImageData(waveCanvas.width, waveCanvas.height);
+        let spatialPhase = new Float32Array(waveCanvas.width * waveCanvas.height);
+        let spatialEnvelope = new Float32Array(waveCanvas.width * waveCanvas.height);
+
+        // إعداد كنفاس الرسم الهندسي (المقدمة)
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 900;
+        canvas.height = 500;
+
+        function wavelengthToRGB(wavelength) {
+            let r, g, b, alpha;
+            if (wavelength >= 380 && wavelength < 440) {
+                r = -(wavelength - 440) / (440 - 380); g = 0.0; b = 1.0;
+            } else if (wavelength >= 440 && wavelength < 490) {
+                r = 0.0; g = (wavelength - 440) / (490 - 440); b = 1.0;
+            } else if (wavelength >= 490 && wavelength < 510) {
+                r = 0.0; g = 1.0; b = -(wavelength - 510) / (510 - 490);
+            } else if (wavelength >= 510 && wavelength < 580) {
+                r = (wavelength - 510) / (580 - 510); g = 1.0; b = 0.0;
+            } else if (wavelength >= 580 && wavelength < 645) {
+                r = 1.0; g = -(wavelength - 645) / (645 - 580); b = 0.0;
+            } else if (wavelength >= 645 && wavelength <= 750) {
+                r = 1.0; g = 0.0; b = 0.0;
+            } else { r = 0; g = 0; b = 0; }
+
+            if (wavelength >= 380 && wavelength < 420) alpha = 0.3 + 0.7 * (wavelength - 380) / (420 - 380);
+            else if (wavelength >= 420 && wavelength <= 700) alpha = 1.0;
+            else if (wavelength > 700 && wavelength <= 750) alpha = 0.3 + 0.7 * (750 - wavelength) / (750 - 700);
+            else alpha = 0.0;
+
+            return [Math.round(r * 255 * alpha), Math.round(g * 255 * alpha), Math.round(b * 255 * alpha)];
+        }
+
+        function updateCalculations() {
+            const lambda_m = state.lambda * 1e-9;
+            const a_m = state.a * 1e-6;
+            const D_m = state.D;
+            
+            const delta_y = (lambda_m * D_m) / a_m; 
+            state.delta_y_mm = delta_y * 1000;      
+            
+            document.getElementById('math-result-1').innerText = state.delta_y_mm.toFixed(2);
+            document.getElementById('math-result-2').innerText = (state.delta_y_mm / 2).toFixed(2);
+            
+            const y_bright = state.n * state.delta_y_mm;
+            const y_dark = (state.n - 0.5) * state.delta_y_mm;
+            document.getElementById('y-bright-result').innerText = y_bright.toFixed(2);
+            document.getElementById('y-dark-result').innerText = y_dark.toFixed(2);
+
+            // حساب الثوابت البصرية لتكون موحدة بين الرسم الهندسي والمنظر الأمامي والموجات
+            state.v_lambda = state.lambda / 15;
+            state.v_a = state.a * 25;
+            state.v_D = (state.D / 3.0) * 550;
+
+            // حساب مصفوفات الموجات (لكنفاس الخلفية)
+            const W_WIDTH = waveCanvas.width;
+            const W_HEIGHT = waveCanvas.height;
+            const v_lambda_w = state.v_lambda / SCALE;
+            const v_a_w = state.v_a / SCALE;
+            const s1y = W_HEIGHT / 2 - v_a_w / 2;
+            const s2y = W_HEIGHT / 2 + v_a_w / 2;
+            const barrierX = 150 / SCALE;
+            const k = (2 * Math.PI) / v_lambda_w;
+
+            let idx = 0;
+            for (let y = 0; y < W_HEIGHT; y++) {
+                for (let x = 0; x < W_WIDTH; x++) {
+                    if (x <= barrierX) {
+                        spatialEnvelope[idx] = 1.0;
+                        spatialPhase[idx] = k * (x - barrierX); 
+                    } else {
+                        const r1 = Math.sqrt((x - barrierX)**2 + (y - s1y)**2);
+                        const r2 = Math.sqrt((x - barrierX)**2 + (y - s2y)**2);
+                        spatialEnvelope[idx] = 2.0 * Math.cos(k * (r1 - r2) / 2.0);
+                        spatialPhase[idx] = k * (r1 + r2) / 2.0;
+                        const attenuation = Math.min(1.0, 25.0 / Math.max(1, (x - barrierX)));
+                        spatialEnvelope[idx] *= attenuation;
+                    }
+                    idx++;
+                }
+            }
+        }
+
+        // --- حلقة الرسم والمحاكاة ---
+        function animate() {
+            
+            const v_lambda = state.v_lambda;
+            const v_a = state.v_a;
+            const v_D = state.v_D;
+            
+            const BARRIER_X = 150;
+            const SCREEN_X = BARRIER_X + v_D;
+            const CENTER_Y = canvas.height / 2;
+            const rColor = state.rgb[0];
+            const gColor = state.rgb[1];
+            const bColor = state.rgb[2];
+
+            // 1. رسم الموجات (الخلفية المتداخلة)
+            const W_WIDTH = waveCanvas.width;
+            const W_HEIGHT = waveCanvas.height;
+            const data = waveImageData.data;
+            const omega = 0.5;
+            const wt = state.time * omega;
+            const screenX_w = SCREEN_X / SCALE;
+
+            let calcIdx = 0;
+            let dataIdx = 0;
+            
+            for (let y = 0; y < W_HEIGHT; y++) {
+                for (let x = 0; x < W_WIDTH; x++) {
+                    let intensity = 0;
+                    if (x <= screenX_w) {
+                        if (x <= 150 / SCALE) {
+                            const phase = spatialPhase[calcIdx] - wt;
+                            intensity = (Math.cos(phase) + 1) / 2;
+                        } else {
+                            const amp = spatialEnvelope[calcIdx] * Math.cos(spatialPhase[calcIdx] - wt);
+                            intensity = (amp + 2) / 4; 
+                            intensity = Math.pow(intensity, 1.5);
+                        }
+                    }
+                    data[dataIdx++] = rColor * intensity;
+                    data[dataIdx++] = gColor * intensity;
+                    data[dataIdx++] = bColor * intensity;
+                    data[dataIdx++] = 255; 
+                    calcIdx++;
+                }
+            }
+            waveCtx.putImageData(waveImageData, 0, 0);
+
+            // 2. مسح كنفاس الرسم الهندسي (ليكون شفافاً ونرى الموجات من تحته)
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // تعتيم المنطقة ما بعد الشاشة لإبراز الأهداب
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(SCREEN_X, 0, canvas.width - SCREEN_X, canvas.height);
+
+            // 3. رسم الحاجز
+            ctx.fillStyle = '#94a3b8'; // لون رمادي للحاجز
+            const slitWidth = 12;
+            const slitH = 8;
+            const s1_y = CENTER_Y - v_a / 2;
+            const s2_y = CENTER_Y + v_a / 2;
+
+            ctx.fillRect(BARRIER_X - slitWidth/2, 0, slitWidth, s1_y - slitH/2);
+            ctx.fillRect(BARRIER_X - slitWidth/2, s1_y + slitH/2, slitWidth, v_a - slitH);
+            ctx.fillRect(BARRIER_X - slitWidth/2, s2_y + slitH/2, slitWidth, canvas.height - (s2_y + slitH/2));
+
+            // تسمية المحور x
+            ctx.fillStyle = '#fff';
+            ctx.font = '16px Arial';
+            ctx.fillText('x', BARRIER_X + 25, 40);
+            ctx.beginPath();
+            ctx.moveTo(BARRIER_X + 45, 35);
+            ctx.lineTo(BARRIER_X + 40, 45);
+            ctx.lineTo(BARRIER_X + 50, 45);
+            ctx.fill();
+
+            // 4. رسم شريط الأهداب (المنظر الأمامي) ومنحنى الشدة
+            const FRINGE_X = SCREEN_X + 20; 
+            const FRINGE_W = 30;
+            const GRAPH_X = FRINGE_X + FRINGE_W + 15;
+            const GRAPH_W = 70;
+
+            // تسميات
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px Tajawal';
+            ctx.textAlign = 'center';
+            ctx.fillText('الأهداب', FRINGE_X + FRINGE_W/2, 25);
+            ctx.fillText('منحنى الشدة I', GRAPH_X + GRAPH_W/2, 25);
+
+            for (let y = 0; y < canvas.height; y++) {
+                const distY = y - CENTER_Y;
+                const theta_val = Math.atan2(distY, v_D);
+                const pathDiff = v_a * Math.sin(theta_val);
+                const phase = (2 * Math.PI * pathDiff) / v_lambda;
+                
+                let intensity = Math.pow(Math.cos(phase / 2), 2);
+                
+                const alpha = (Math.PI * slitH * Math.sin(theta_val)) / v_lambda;
+                const envelope = alpha === 0 ? 1 : Math.pow(Math.sin(alpha)/alpha, 2);
+                intensity *= envelope;
+                intensity = Math.pow(intensity, 1.2);
+
+                ctx.fillStyle = `rgba(${rColor*intensity}, ${gColor*intensity}, ${bColor*intensity}, 1)`;
+                ctx.fillRect(FRINGE_X, y, FRINGE_W, 1);
+            }
+
+            // رسم خط المحور لمنحنى الشدة
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.moveTo(GRAPH_X, 0);
+            ctx.lineTo(GRAPH_X, canvas.height);
+            ctx.stroke();
+
+            // كتابة رتبة الأهداب (n)
+            ctx.font = 'bold 12px Tajawal';
+            ctx.textAlign = 'left';
+            const max_n = Math.floor(v_a / v_lambda) + 1; 
+
+            for (let n = -max_n; n <= max_n; n++) {
+                // الأهداب المضيئة
+                const sin_theta_bright = n * (v_lambda / v_a);
+                if (Math.abs(sin_theta_bright) < 1) {
+                    const theta = Math.asin(sin_theta_bright);
+                    const distY = v_D * Math.tan(theta);
+                    const peakY = CENTER_Y + distY;
+
+                    if (peakY >= 10 && peakY <= canvas.height - 10) {
+                        const alpha = (Math.PI * slitH * Math.sin(theta)) / v_lambda;
+                        let envelope = alpha === 0 ? 1 : Math.pow(Math.sin(alpha)/alpha, 2);
+                        let intensity = 1 * envelope; 
+                        intensity = Math.pow(intensity, 1.2);
+                        
+                        const peakX = GRAPH_X + (intensity * GRAPH_W);
+                        ctx.fillStyle = '#facc15'; 
+                        let text = n === 0 ? 'مركزي (n=0)' : `مضيء (n=${Math.abs(n)})`;
+                        ctx.fillText(text, peakX + 5, peakY + 4);
+                    }
+                }
+
+                // الأهداب المظلمة
+                if (n > 0) {
+                    const sin_theta_dark = (n - 0.5) * (v_lambda / v_a);
+                    if (sin_theta_dark < 1) {
+                        const theta = Math.asin(sin_theta_dark);
+                        const distY = v_D * Math.tan(theta);
+                        
+                        const darkY_pos = CENTER_Y + distY;
+                        if (darkY_pos >= 10 && darkY_pos <= canvas.height - 10) {
+                            ctx.fillStyle = '#fca5a5'; 
+                            ctx.fillText(`مظلم (n=${n})`, GRAPH_X + 5, darkY_pos + 4);
+                        }
+
+                        const darkY_neg = CENTER_Y - distY;
+                        if (darkY_neg >= 10 && darkY_neg <= canvas.height - 10) {
+                            ctx.fillStyle = '#fca5a5'; 
+                            ctx.fillText(`مظلم (n=${n})`, GRAPH_X + 5, darkY_neg + 4);
+                        }
+                    }
+                }
+            }
+
+            // رسم شاشة العرض (الخط الرمادي)
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(SCREEN_X, 0, 6, canvas.height);
+
+            // 5. رسم الأشعة الهندسية وتفاعل الماوس
+            let pY = state.mouseY > 0 ? state.mouseY : CENTER_Y - (v_lambda * v_D) / v_a;
+            const pDistY = pY - CENTER_Y;
+            const pTheta = Math.atan2(pDistY, v_D);
+            
+            // خط المركز (منقط)
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(BARRIER_X, CENTER_Y);
+            ctx.lineTo(SCREEN_X, CENTER_Y);
+            ctx.stroke();
+
+            // ربط النقطة P بالمنظر الأمامي بخط متقطع
+            if (state.mouseY > 0) {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+                ctx.moveTo(SCREEN_X, pY);
+                ctx.lineTo(GRAPH_X + GRAPH_W + 40, pY);
+                ctx.stroke();
+            }
+
+            // الخطوط الهندسية للنقطة P
+            ctx.strokeStyle = '#cbd5e1'; // لون أبيض باهت
+            ctx.setLineDash([]);
+            ctx.lineWidth = 1.5;
+            
+            ctx.beginPath(); ctx.moveTo(BARRIER_X, s1_y); ctx.lineTo(SCREEN_X, pY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(BARRIER_X, s2_y); ctx.lineTo(SCREEN_X, pY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(BARRIER_X, CENTER_Y); ctx.lineTo(SCREEN_X, pY); ctx.stroke();
+
+            // تسمية النقطة P
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 18px Arial';
+            ctx.fillText('P', SCREEN_X - 25, pY - 10);
+
+            // رسم قوس الزاوية ثيتا (θ)
+            const arcRadius = 120;
+            ctx.beginPath();
+            ctx.arc(BARRIER_X, CENTER_Y, arcRadius, pTheta > 0 ? 0 : pTheta, pTheta > 0 ? pTheta : 0);
+            ctx.stroke();
+            ctx.font = '16px Arial';
+            ctx.fillText('θ', BARRIER_X + arcRadius + 10, CENTER_Y + (pTheta > 0 ? 20 : -10));
+
+            // صندوق معلومات تفاعلي عند الماوس
+            if (state.mouseY > 0) {
+                const visual_delta_y = (v_lambda * v_D) / v_a;
+                const physical_y_mm = (pDistY / visual_delta_y) * state.delta_y_mm;
+                const phase_n = Math.abs(physical_y_mm / state.delta_y_mm);
+                
+                const boxW = 160;
+                const boxH = 60;
+                let boxX = SCREEN_X - boxW - 20;
+                let boxY = pY - boxH/2;
+                
+                if (boxX < BARRIER_X + 20) {
+                    boxX = GRAPH_X + GRAPH_W + 40;
+                    if (boxX + boxW > canvas.width) {
+                        boxX = SCREEN_X - boxW/2;
+                        boxY = pY + 30; 
+                    }
+                }
+                
+                if(boxY < 10) boxY = 10;
+                if(boxY + boxH > canvas.height - 10) boxY = canvas.height - boxH - 10;
+                
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.roundRect(boxX, boxY, boxW, boxH, 5);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#fff';
+                ctx.font = '13px Tajawal';
+                ctx.textAlign = 'right';
+                ctx.fillText(`البعد (y) = ${Math.abs(physical_y_mm).toFixed(2)} mm`, boxX + boxW - 10, boxY + 22);
+                
+                let typeTxt = "منطقة تدرج";
+                let typeColor = '#e2e8f0';
+                
+                if(Math.abs(phase_n - Math.round(phase_n)) < 0.15) {
+                    typeTxt = `هدب مضيء (n=${Math.round(phase_n)})`;
+                    typeColor = '#facc15'; // لون أصفر
+                } else if(Math.abs(phase_n - (Math.floor(phase_n)+0.5)) < 0.15) {
+                    typeTxt = `هدب مظلم (n=${Math.ceil(phase_n)})`;
+                    typeColor = '#fca5a5'; // لون أحمر فاتح
+                }
+                
+                ctx.fillStyle = typeColor;
+                ctx.fillText(typeTxt, boxX + boxW - 10, boxY + 45);
+                ctx.textAlign = 'left'; 
+            }
+
+            if(state.running) state.time += 1;
+            requestAnimationFrame(animate);
+        }
+
+        // تفاعل الماوس
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleY = canvas.height / rect.height;
+            state.mouseY = (e.clientY - rect.top) * scaleY;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            state.mouseY = -1;
+        });
+
+        function updateAll() {
+            state.lambda = parseFloat(lambdaSlider.value);
+            state.a = parseFloat(aSlider.value);
+            state.D = parseFloat(DSlider.value);
+            state.n = parseInt(nInput.value) || 1;
+            
+            document.getElementById('lambda-val').innerText = state.lambda + " nm";
+            document.getElementById('a-val').innerText = state.a.toFixed(1) + " μm";
+            document.getElementById('D-val').innerText = state.D.toFixed(1) + " m";
+            
+            state.rgb = wavelengthToRGB(state.lambda);
+            updateCalculations();
+        }
+
+        lambdaSlider.addEventListener('input', updateAll);
+        aSlider.addEventListener('input', updateAll);
+        DSlider.addEventListener('input', updateAll);
+        nInput.addEventListener('input', updateAll);
+        
+        playBtn.addEventListener('click', () => {
+            state.running = !state.running;
+            playBtn.innerText = state.running ? "إيقاف المحاكاة" : "تشغيل المحاكاة";
+            if(state.running) {
+                playBtn.classList.replace('bg-emerald-600', 'bg-sky-600');
+                playBtn.classList.replace('hover:bg-emerald-500', 'hover:bg-sky-500');
+            } else {
+                playBtn.classList.replace('bg-sky-600', 'bg-emerald-600');
+                playBtn.classList.replace('hover:bg-sky-500', 'hover:bg-emerald-500');
+            }
+        });
+
+        updateAll();
+        animate();
+
+    </script>
+</body>
+</html>

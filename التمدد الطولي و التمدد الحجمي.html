@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة التمدد الحراري | منهج الفيزياء للكويت</title>
+    <!-- خطوط جوجل العربية -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- إطار عمل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+        }
+        
+        /* تنسيقات أشرطة التمرير */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        input[type=range]:focus { outline: none; }
+
+        /* رسومات القضيب (التمدد الطولي) */
+        .rod-container {
+            width: 100%;
+            height: 50px;
+            background-color: #e2e8f0;
+            border-radius: 8px;
+            position: relative;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+        }
+        .rod {
+            height: 40px;
+            background: linear-gradient(to bottom, #94a3b8, #64748b);
+            border-radius: 4px;
+            position: absolute;
+            right: 5px;
+            transition: width 0.2s ease-out;
+            border: 1px solid #475569;
+        }
+        .rod-expansion {
+            height: 40px;
+            background: linear-gradient(to bottom, #ef4444, #dc2626);
+            border-radius: 4px 0 0 4px;
+            position: absolute;
+            transition: width 0.2s ease-out, right 0.2s ease-out;
+            z-index: 10;
+        }
+
+        /* رسومات المكعب (التمدد الحجمي) 3D */
+        .scene {
+            width: 250px;
+            height: 250px;
+            perspective: 800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .cube {
+            width: 120px;
+            height: 120px;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(-20deg) rotateY(-45deg);
+            transition: transform 0.2s ease-out;
+        }
+        .cube__face {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border: 2px solid #1e293b;
+            opacity: 0.85;
+            transition: all 0.2s ease-out;
+        }
+        .cube__face--front  { transform: rotateY(  0deg) translateZ(60px); }
+        .cube__face--right  { transform: rotateY( 90deg) translateZ(60px); }
+        .cube__face--back   { transform: rotateY(180deg) translateZ(60px); }
+        .cube__face--left   { transform: rotateY(-90deg) translateZ(60px); }
+        .cube__face--top    { transform: rotateX( 90deg) translateZ(60px); }
+        .cube__face--bottom { transform: rotateX(-90deg) translateZ(60px); }
+        
+        .mat-color { background-color: #94a3b8; }
+        .exp-color { background-color: #ef4444; border-color: #7f1d1d; opacity: 0.4;}
+
+        .math-text {
+            font-family: 'Courier New', Courier, monospace;
+            direction: ltr;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        /* إخفاء الصفحات */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+<div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
+    
+    <!-- رأس الصفحة -->
+    <div class="bg-blue-800 text-white p-6 text-center border-b-4 border-yellow-500">
+        <h1 class="text-3xl font-bold mb-2">المختبر الافتراضي: التمدد الحراري للمواد الصلبة</h1>
+        <p class="text-blue-100 text-lg mb-2">مقرر الفيزياء - الصف الحادي عشر (دولة الكويت)</p>
+        <p class="text-yellow-300 text-md font-bold mt-2">إعداد الموجه الفني للفيزياء أ/ وليد عزت</p>
+    </div>
+
+    <!-- شريط التبويبات (Tabs Navigation) -->
+    <div class="flex border-b border-gray-200 bg-gray-50">
+        <button onclick="switchTab('linear')" id="btn-linear" class="flex-1 py-4 px-6 text-center text-lg font-bold border-b-4 border-blue-600 text-blue-700 bg-white transition-all hover:bg-blue-50">
+            تجربة التمدد الطولي (الخطي)
+        </button>
+        <button onclick="switchTab('volumetric')" id="btn-volumetric" class="flex-1 py-4 px-6 text-center text-lg font-bold border-b-4 border-transparent text-gray-500 transition-all hover:text-gray-700 hover:bg-gray-100">
+            تجربة التمدد الحجمي
+        </button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- صفحة 1: التمدد الطولي -->
+    <!-- ========================================== -->
+    <div id="tab-linear" class="tab-content active p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- لوحة التحكم (الطولي) -->
+            <div class="lg:col-span-1 bg-slate-50 p-6 rounded-xl border border-slate-200 shadow-sm">
+                <h2 class="text-xl font-bold mb-6 flex items-center text-blue-800 border-b pb-2">
+                    المتغيرات (التمدد الطولي)
+                </h2>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-gray-700 mb-2">نوع المادة (معامل التمدد الطولي &alpha;)</label>
+                    <select id="mat-linear" class="w-full border border-gray-300 rounded-lg p-3 bg-white focus:ring-2 focus:ring-blue-500 outline-none" onchange="updateLinearSim()">
+                        <option value="24" data-color="#cbd5e1">ألمنيوم (&alpha; = 24 &times; 10⁻⁶ / °C)</option>
+                        <option value="17" data-color="#fca5a5">نحاس (&alpha; = 17 &times; 10⁻⁶ / °C)</option>
+                        <option value="12" data-color="#94a3b8">حديد (&alpha; = 12 &times; 10⁻⁶ / °C)</option>
+                        <option value="9" data-color="#d8b4fe">زجاج (&alpha; = 9 &times; 10⁻⁶ / °C)</option>
+                    </select>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-gray-700 mb-2 flex justify-between">
+                        <span>التغير في درجة الحرارة (&Delta;T)</span>
+                        <span class="text-blue-600 math-text"><span id="dtVal-L">100</span> °C</span>
+                    </label>
+                    <input type="range" id="temp-linear" min="0" max="500" value="100" step="10" oninput="updateLinearSim()">
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-gray-700 mb-2 flex justify-between">
+                        <span>الطول الأصلي (L0)</span>
+                        <span class="text-blue-600 math-text"><span id="l0Val">1.0</span> m</span>
+                    </label>
+                    <input type="range" id="len0" min="0.5" max="2.0" value="1.0" step="0.1" oninput="updateLinearSim()">
+                </div>
+            </div>
+
+            <!-- القوانين والمحاكاة (الطولي) -->
+            <div class="lg:col-span-2 flex flex-col gap-6">
+                
+                <!-- لوحة القوانين -->
+                <div class="bg-blue-50 p-6 rounded-xl border border-blue-200">
+                    <h3 class="text-lg font-bold text-blue-900 mb-4 border-b border-blue-300 pb-2">القوانين الرياضية للتمدد الطولي</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <p class="text-gray-600 text-sm mb-2">مقدار التمدد الطولي:</p>
+                            <p class="text-xl text-center text-blue-700 math-text bg-blue-50 py-2 rounded border border-blue-100">&Delta;L = &alpha; &times; L0 &times; &Delta;T</p>
+                            <div class="mt-4 text-center">
+                                <span class="text-gray-500 text-sm">النتيجة: </span>
+                                <span class="text-red-600 math-text text-lg"><span id="resDeltaL">0.00000</span> m</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <p class="text-gray-600 text-sm mb-2">الطول الجديد (النهائي):</p>
+                            <p class="text-xl text-center text-green-700 math-text bg-green-50 py-2 rounded border border-green-100">L = L0 + &Delta;L</p>
+                            <div class="mt-4 text-center">
+                                <span class="text-gray-500 text-sm">النتيجة: </span>
+                                <span class="text-green-700 math-text text-lg"><span id="resL">1.00000</span> m</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- شاشة المحاكاة البصرية -->
+                <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm flex-grow">
+                    <h3 class="text-md font-bold text-slate-700 mb-6 text-center">المشاهدة المجهرية الافتراضية للتمدد الطولي</h3>
+                    <div class="rod-container">
+                        <div id="visualRod" class="rod"></div>
+                        <div id="visualExpRod" class="rod-expansion"></div>
+                    </div>
+                    <p class="text-center text-sm text-yellow-600 mt-4 bg-yellow-50 p-2 rounded">
+                        * تم تكبير مقدار التمدد (اللون الأحمر) بصرياً لتوضيح الفكرة للطالب. التمدد الحقيقي أجزاء من المليمتر.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- صفحة 2: التمدد الحجمي -->
+    <!-- ========================================== -->
+    <div id="tab-volumetric" class="tab-content p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- لوحة التحكم (الحجمي) -->
+            <div class="lg:col-span-1 bg-slate-50 p-6 rounded-xl border border-slate-200 shadow-sm">
+                <h2 class="text-xl font-bold mb-6 flex items-center text-indigo-800 border-b pb-2">
+                    المتغيرات (التمدد الحجمي)
+                </h2>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-gray-700 mb-2">نوع المادة</label>
+                    <select id="mat-vol" class="w-full border border-gray-300 rounded-lg p-3 bg-white focus:ring-2 focus:ring-indigo-500 outline-none" onchange="updateVolSim()">
+                        <option value="24" data-color="#cbd5e1">ألمنيوم (&alpha; = 24 &times; 10⁻⁶)</option>
+                        <option value="17" data-color="#fca5a5">نحاس (&alpha; = 17 &times; 10⁻⁶)</option>
+                        <option value="12" data-color="#94a3b8">حديد (&alpha; = 12 &times; 10⁻⁶)</option>
+                        <option value="9" data-color="#d8b4fe">زجاج (&alpha; = 9 &times; 10⁻⁶)</option>
+                    </select>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-gray-700 mb-2 flex justify-between">
+                        <span>التغير في درجة الحرارة (&Delta;T)</span>
+                        <span class="text-indigo-600 math-text"><span id="dtVal-V">100</span> °C</span>
+                    </label>
+                    <input type="range" id="temp-vol" min="0" max="500" value="100" step="10" oninput="updateVolSim()">
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-gray-700 mb-2 flex justify-between">
+                        <span>الحجم الأصلي (V0)</span>
+                        <span class="text-indigo-600 math-text"><span id="v0Val">1.0</span> m&sup3;</span>
+                    </label>
+                    <input type="range" id="vol0" min="0.5" max="2.0" value="1.0" step="0.1" oninput="updateVolSim()">
+                </div>
+            </div>
+
+            <!-- القوانين والمحاكاة (الحجمي) -->
+            <div class="lg:col-span-2 flex flex-col gap-6">
+
+                <!-- العلاقة بين المعاملين -->
+                <div class="bg-teal-50 p-6 rounded-xl border border-teal-200 shadow-sm">
+                    <h3 class="text-lg font-bold text-teal-900 mb-3 border-b border-teal-300 pb-2">العلاقة بين معاملي التمدد</h3>
+                    <p class="text-sm text-teal-800 mb-3 leading-relaxed">
+                        في المواد الصلبة المتجانسة (التي تتمدد في جميع الاتجاهات بشكل متساوٍ)، يكون معامل التمدد الحجمي (<span class="math-text">&beta;</span>) مساوياً تقريباً لثلاثة أضعاف معامل التمدد الطولي (<span class="math-text">&alpha;</span>).
+                    </p>
+                    <p class="text-2xl text-center text-teal-900 math-text bg-white py-3 rounded-lg border border-teal-100 font-bold shadow-sm">
+                        &beta; = 3 &times; &alpha;
+                    </p>
+                </div>
+                
+                <!-- لوحة القوانين -->
+                <div class="bg-indigo-50 p-6 rounded-xl border border-indigo-200">
+                    <div class="flex justify-between items-center mb-4 border-b border-indigo-300 pb-2">
+                        <h3 class="text-lg font-bold text-indigo-900">القوانين الرياضية للتمدد الحجمي</h3>
+                    </div>
+                    
+                    <p class="text-sm text-indigo-800 mb-4 bg-white p-2 inline-block rounded border border-indigo-100 shadow-sm">
+                        معامل التمدد الحجمي (&beta;) = <span id="resBeta" class="math-text font-bold">72</span> &times; 10⁻⁶ / °C
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <p class="text-gray-600 text-sm mb-2">مقدار التمدد الحجمي:</p>
+                            <p class="text-xl text-center text-indigo-700 math-text bg-indigo-50 py-2 rounded border border-indigo-100">&Delta;V = &beta; &times; V0 &times; &Delta;T</p>
+                            <div class="mt-4 text-center">
+                                <span class="text-gray-500 text-sm">النتيجة: </span>
+                                <span class="text-red-600 math-text text-lg"><span id="resDeltaV">0.00000</span> m&sup3;</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-lg shadow-sm">
+                            <p class="text-gray-600 text-sm mb-2">الحجم الجديد (النهائي):</p>
+                            <p class="text-xl text-center text-green-700 math-text bg-green-50 py-2 rounded border border-green-100">V = V0 + &Delta;V</p>
+                            <div class="mt-4 text-center">
+                                <span class="text-gray-500 text-sm">النتيجة: </span>
+                                <span class="text-green-700 math-text text-lg"><span id="resV">1.00000</span> m&sup3;</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- شاشة المحاكاة البصرية -->
+                <div class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm flex-grow">
+                    <h3 class="text-md font-bold text-slate-700 mb-6 text-center">المشاهدة المجهرية الافتراضية للتمدد الحجمي</h3>
+                    <div class="scene">
+                        <div id="visualCube" class="cube">
+                            <!-- الأوجه الأصلية -->
+                            <div class="cube__face cube__face--front mat-color"></div>
+                            <div class="cube__face cube__face--back mat-color"></div>
+                            <div class="cube__face cube__face--right mat-color"></div>
+                            <div class="cube__face cube__face--left mat-color"></div>
+                            <div class="cube__face cube__face--top mat-color"></div>
+                            <div class="cube__face cube__face--bottom mat-color"></div>
+                            
+                            <!-- أوجه التمدد الوهمية (تكون مرئية عند الزيادة) -->
+                            <div class="cube__face cube__face--front exp-color"></div>
+                            <div class="cube__face cube__face--back exp-color"></div>
+                            <div class="cube__face cube__face--right exp-color"></div>
+                            <div class="cube__face cube__face--left exp-color"></div>
+                            <div class="cube__face cube__face--top exp-color"></div>
+                            <div class="cube__face cube__face--bottom exp-color"></div>
+                        </div>
+                    </div>
+                     <p class="text-center text-sm text-yellow-600 mt-4 bg-yellow-50 p-2 rounded">
+                        * الظل الأحمر المتقطع يمثل التمدد الحجمي الافتراضي المكبر.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // التحكم في التبويبات (Pages)
+    function switchTab(tabId) {
+        // إخفاء كل المحتوى
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        
+        // إعادة تعيين أزرار التبويب
+        const btnLinear = document.getElementById('btn-linear');
+        const btnVolumetric = document.getElementById('btn-volumetric');
+        
+        btnLinear.className = "flex-1 py-4 px-6 text-center text-lg font-bold border-b-4 border-transparent text-gray-500 transition-all hover:text-gray-700 hover:bg-gray-100";
+        btnVolumetric.className = "flex-1 py-4 px-6 text-center text-lg font-bold border-b-4 border-transparent text-gray-500 transition-all hover:text-gray-700 hover:bg-gray-100";
+
+        // إظهار التبويب المطلوب وتفعيل زره
+        if (tabId === 'linear') {
+            document.getElementById('tab-linear').classList.add('active');
+            btnLinear.className = "flex-1 py-4 px-6 text-center text-lg font-bold border-b-4 border-blue-600 text-blue-700 bg-white transition-all hover:bg-blue-50";
+            updateLinearSim(); // تحديث المحاكاة
+        } else {
+            document.getElementById('tab-volumetric').classList.add('active');
+            btnVolumetric.className = "flex-1 py-4 px-6 text-center text-lg font-bold border-b-4 border-indigo-600 text-indigo-700 bg-white transition-all hover:bg-indigo-50";
+            updateVolSim(); // تحديث المحاكاة
+        }
+    }
+
+    // حسابات التمدد الطولي (الصفحة الأولى)
+    function updateLinearSim() {
+        const matSelect = document.getElementById('mat-linear');
+        if (!matSelect) return;
+        
+        const alphaBase = parseFloat(matSelect.value); 
+        const alpha = alphaBase * 1e-6; 
+        
+        const deltaT = parseFloat(document.getElementById('temp-linear').value);
+        const L0 = parseFloat(document.getElementById('len0').value);
+
+        // واجهة المستخدم
+        document.getElementById('dtVal-L').innerText = deltaT;
+        document.getElementById('l0Val').innerText = L0.toFixed(1);
+
+        // الفيزياء (L = L0 + alpha * L0 * deltaT)
+        const deltaL = alpha * L0 * deltaT;
+        const L = L0 + deltaL;
+
+        // تحديث النتائج
+        document.getElementById('resDeltaL').innerText = deltaL.toFixed(5);
+        document.getElementById('resL').innerText = L.toFixed(5);
+
+        // التحديث البصري
+        const rodBase = document.getElementById('visualRod');
+        const rodExp = document.getElementById('visualExpRod');
+        const matColor = matSelect.options[matSelect.selectedIndex].getAttribute('data-color');
+        
+        const baseWidthPercent = (L0 / 2.0) * 70; // الحجم الأساسي
+        const visualExaggerationL = 600; // تكبير لتوضيح الفكرة
+        const expWidthPercent = (deltaL * visualExaggerationL); 
+
+        rodBase.style.width = baseWidthPercent + '%';
+        rodBase.style.backgroundColor = matColor;
+        rodExp.style.right = `calc(5px + ${baseWidthPercent}%)`; 
+        rodExp.style.width = expWidthPercent + '%';
+    }
+
+    // حسابات التمدد الحجمي (الصفحة الثانية)
+    function updateVolSim() {
+        const matSelect = document.getElementById('mat-vol');
+        if (!matSelect) return;
+
+        const alphaBase = parseFloat(matSelect.value); 
+        const alpha = alphaBase * 1e-6; 
+        const betaBase = alphaBase * 3; // β = 3α
+        const beta = betaBase * 1e-6; 
+        
+        const deltaT = parseFloat(document.getElementById('temp-vol').value);
+        const V0 = parseFloat(document.getElementById('vol0').value);
+
+        // واجهة المستخدم
+        document.getElementById('dtVal-V').innerText = deltaT;
+        document.getElementById('v0Val').innerText = V0.toFixed(1);
+        document.getElementById('resBeta').innerText = betaBase;
+
+        // الفيزياء (V = V0 + beta * V0 * deltaT)
+        const deltaV = beta * V0 * deltaT;
+        const V = V0 + deltaV;
+
+        // تحديث النتائج
+        document.getElementById('resDeltaV').innerText = deltaV.toFixed(5);
+        document.getElementById('resV').innerText = V.toFixed(5);
+
+        // التحديث البصري (المكعب)
+        const cube = document.getElementById('visualCube');
+        const matColor = matSelect.options[matSelect.selectedIndex].getAttribute('data-color');
+        
+        const baseSide = Math.cbrt(V0); 
+        const scaleBase = baseSide * 1.0; 
+        const visualExaggerationV = 200; // تكبير حجم التمدد
+        const scaleFactor = scaleBase + (deltaV * visualExaggerationV);
+
+        cube.style.transform = `rotateX(-20deg) rotateY(-45deg) scale3d(${scaleFactor}, ${scaleFactor}, ${scaleFactor})`;
+
+        const faces = document.querySelectorAll('.mat-color');
+        faces.forEach(face => { face.style.backgroundColor = matColor; });
+    }
+
+    // التهيئة الأولى عند تحميل الصفحة باستخدام DOMContentLoaded لضمان تحميل العناصر
+    document.addEventListener("DOMContentLoaded", function() {
+        updateLinearSim();
+    });
+</script>
+</body>
+</html>

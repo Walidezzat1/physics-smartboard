@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إنفوجرافيك متحرك - قانون أوم</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+        
+        /* تأثيرات الحركة المخصصة */
+        @keyframes flowRight {
+            0% { transform: translateX(100%); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateX(-1000%); opacity: 0; }
+        }
+
+        @keyframes pulseSoft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes floatUpDown {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .animate-pulse-soft {
+            animation: pulseSoft 2s infinite ease-in-out;
+        }
+
+        .animate-float {
+            animation: floatUpDown 3s infinite ease-in-out;
+        }
+
+        /* حاوية الشحنات المتحركة */
+        .wire-container {
+            background: linear-gradient(90deg, #cbd5e1 0%, #e2e8f0 50%, #cbd5e1 100%);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .electron {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            background: radial-gradient(circle, #60a5fa 0%, #2563eb 100%);
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: 0 0 10px #60a5fa, 0 0 20px #60a5fa;
+            animation: flowRight linear infinite;
+        }
+
+        /* تأخير الشحنات لتبدو كتيار مستمر */
+        .e1 { left: 10%; animation-delay: 0s; }
+        .e2 { left: 30%; animation-delay: 0.5s; }
+        .e3 { left: 50%; animation-delay: 1.0s; }
+        .e4 { left: 70%; animation-delay: 1.5s; }
+        .e5 { left: 90%; animation-delay: 2.0s; }
+
+        /* تخصيص مؤشرات السحب */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid currentColor;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden text-slate-800 antialiased flex flex-col">
+
+    <!-- الحاوية الرئيسية بملء الشاشة -->
+    <div class="w-full h-full flex flex-col bg-slate-50 overflow-hidden">
+        
+        <!-- الترويسة المتحركة - مصغرة -->
+        <header class="shrink-0 bg-gradient-to-l from-indigo-600 via-purple-600 to-indigo-800 p-2 md:p-4 text-center text-white relative overflow-hidden">
+            <!-- دوائر خلفية متحركة -->
+            <div class="absolute top-0 right-10 w-20 h-20 bg-white opacity-10 rounded-full animate-pulse-soft blur-xl"></div>
+            <div class="absolute bottom-0 left-10 w-32 h-32 bg-purple-300 opacity-20 rounded-full animate-float blur-2xl"></div>
+            
+            <h1 class="text-2xl md:text-3xl font-extrabold mb-1 relative z-10 tracking-tight">الرحلة الحركية في قانون أوم</h1>
+            <p class="text-sm md:text-base text-indigo-100 font-medium relative z-10">اكتشف كيف تتفاعل عناصر الدائرة الكهربائية معاً</p>
+        </header>
+
+        <!-- المحتوى الرئيسي مقسم ليتناسب مع الشاشة -->
+        <div class="flex-1 overflow-y-auto lg:overflow-hidden p-2 md:p-4 flex flex-col lg:flex-row gap-4 bg-slate-100 max-w-[1400px] w-full mx-auto">
+            
+            <!-- العمود الأيمن: المفاهيم والمثلث -->
+            <div class="flex flex-col gap-4 w-full lg:w-5/12 h-full">
+                
+                <!-- الخطوة 1: الأبطال الثلاثة -->
+                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 flex flex-col shrink-0">
+                    <div class="flex items-center justify-center gap-2 mb-3">
+                        <span class="bg-indigo-100 text-indigo-700 w-6 h-6 rounded-full flex items-center justify-center font-bold text-sm">1</span>
+                        <h2 class="text-lg font-bold text-slate-700">أبطال الدائرة الكهربائية</h2>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 h-full">
+                        <!-- الجهد -->
+                        <div class="group bg-gradient-to-b from-amber-50 to-white rounded-xl p-2 border border-amber-100 text-center relative flex flex-col items-center justify-center">
+                            <div class="absolute top-0 right-0 w-full h-1 bg-amber-400 rounded-t-xl"></div>
+                            <div class="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center mb-2 group-hover:bg-amber-400 transition-colors duration-300">
+                                <span class="text-xl group-hover:animate-pulse-soft">⚡</span>
+                            </div>
+                            <h3 class="text-sm font-bold text-amber-600 mb-1">الجهد (V)</h3>
+                            <p class="text-[10px] text-slate-500 leading-tight">القوة الدافعة للإلكترونات</p>
+                        </div>
+
+                        <!-- المقاومة -->
+                        <div class="group bg-gradient-to-b from-rose-50 to-white rounded-xl p-2 border border-rose-100 text-center relative flex flex-col items-center justify-center">
+                            <div class="absolute top-0 right-0 w-full h-1 bg-rose-400 rounded-t-xl"></div>
+                            <div class="w-10 h-10 bg-rose-100 rounded-full flex items-center justify-center mb-2 group-hover:bg-rose-400 transition-colors duration-300">
+                                <span class="text-xl transform group-hover:rotate-12 transition-transform duration-300">🧱</span>
+                            </div>
+                            <h3 class="text-sm font-bold text-rose-600 mb-1">المقاومة (R)</h3>
+                            <p class="text-[10px] text-slate-500 leading-tight">الممانعة لحركة الشحنات</p>
+                        </div>
+
+                        <!-- التيار -->
+                        <div class="group bg-gradient-to-b from-blue-50 to-white rounded-xl p-2 border border-blue-100 text-center relative flex flex-col items-center justify-center">
+                            <div class="absolute top-0 right-0 w-full h-1 bg-blue-400 rounded-t-xl"></div>
+                            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mb-2 group-hover:bg-blue-400 transition-colors duration-300">
+                                <span class="text-xl group-hover:translate-x-[-5px] transition-transform duration-300">🌊</span>
+                            </div>
+                            <h3 class="text-sm font-bold text-blue-600 mb-1">التيار (I)</h3>
+                            <p class="text-[10px] text-slate-500 leading-tight">سيل الإلكترونات المتدفق</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- الخطوة 2: العلاقة والمثلث -->
+                <section class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex-1 flex flex-col justify-center">
+                    <div class="flex items-center justify-center gap-2 mb-4 shrink-0">
+                        <span class="bg-indigo-100 text-indigo-700 w-6 h-6 rounded-full flex items-center justify-center font-bold text-sm">2</span>
+                        <h2 class="text-lg font-bold text-slate-700">استنتج معادلتك</h2>
+                    </div>
+
+                    <div class="flex flex-row items-center justify-center gap-4 sm:gap-6 h-full">
+                        <!-- المثلث التفاعلي مصغر -->
+                        <div class="relative w-32 h-32 shrink-0 bg-white rounded-full shadow-md border-4 border-indigo-100 flex flex-col overflow-hidden">
+                            <div class="h-1/2 w-full border-b-2 border-indigo-100 bg-amber-50 flex items-center justify-center">
+                                <span class="text-3xl font-black text-amber-500">V</span>
+                            </div>
+                            <div class="h-1/2 w-full flex">
+                                <div class="w-1/2 h-full border-l-2 border-indigo-100 bg-blue-50 flex items-center justify-center">
+                                    <span class="text-3xl font-black text-blue-500">I</span>
+                                </div>
+                                <div class="w-1/2 h-full bg-rose-50 flex items-center justify-center">
+                                    <span class="text-3xl font-black text-rose-500">R</span>
+                                </div>
+                            </div>
+                            <div class="absolute top-1/2 left-0 w-full flex justify-between px-2 -translate-y-1/2 pointer-events-none">
+                                <span class="text-lg font-bold text-slate-400 bg-white rounded-full leading-none w-5 h-5 flex items-center justify-center shadow-sm">÷</span>
+                                <span class="text-lg font-bold text-slate-400 bg-white rounded-full leading-none w-5 h-5 flex items-center justify-center shadow-sm">÷</span>
+                            </div>
+                            <div class="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none">
+                                <span class="text-lg font-bold text-slate-400 bg-white rounded-full leading-none w-5 h-5 flex items-center justify-center shadow-sm px-1">×</span>
+                            </div>
+                        </div>
+
+                        <!-- الشرح مصغر -->
+                        <div class="flex flex-col gap-2 w-full max-w-[150px]">
+                            <div class="bg-slate-50 p-2 rounded-lg border-r-4 border-amber-400 text-center">
+                                <p class="text-[11px] text-slate-500 font-bold mb-1">فرق الجهد</p>
+                                <p class="text-sm font-bold text-slate-700 font-mono" dir="ltr">V = I × R</p>
+                            </div>
+                            <div class="bg-slate-50 p-2 rounded-lg border-r-4 border-blue-400 text-center">
+                                <p class="text-[11px] text-slate-500 font-bold mb-1">التدفق</p>
+                                <p class="text-sm font-bold text-slate-700 font-mono" dir="ltr">I = V ÷ R</p>
+                            </div>
+                            <div class="bg-slate-50 p-2 rounded-lg border-r-4 border-rose-400 text-center">
+                                <p class="text-[11px] text-slate-500 font-bold mb-1">المقاومة</p>
+                                <p class="text-sm font-bold text-slate-700 font-mono" dir="ltr">R = V ÷ I</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- العمود الأيسر: المختبر التفاعلي المتحرك -->
+            <div class="w-full lg:w-7/12 h-full flex flex-col">
+                <section class="bg-indigo-900 rounded-2xl p-4 md:p-6 text-white shadow-xl flex-1 flex flex-col relative overflow-hidden border-2 border-indigo-200">
+                    <div class="absolute top-0 right-0 w-full h-full opacity-10 pointer-events-none" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 16px 16px;"></div>
+                    
+                    <div class="relative z-10 flex items-center justify-center gap-3 mb-2 shrink-0">
+                        <span class="bg-white text-indigo-900 w-8 h-8 rounded-full flex items-center justify-center font-bold text-lg shadow-lg">3</span>
+                        <h2 class="text-xl md:text-2xl font-bold text-white">المختبر التفاعلي (جرب بنفسك)</h2>
+                    </div>
+                    
+                    <p class="text-center text-indigo-200 mb-6 text-sm shrink-0">حرك مقابض الجهد والمقاومة ولاحظ كيف تتغير سرعة الشحنات (التيار).</p>
+
+                    <!-- السلك والشحنات المتحركة مصغر -->
+                    <div class="relative w-full h-16 shrink-0 wire-container rounded-full mb-6 flex items-center px-8 border-4 border-slate-400">
+                        <div id="resistor-visual" class="absolute left-1/2 top-0 bottom-0 bg-rose-500/80 w-24 -translate-x-1/2 flex items-center justify-center transition-all duration-300 backdrop-blur-sm z-10" style="clip-path: polygon(10% 0, 90% 0, 100% 50%, 90% 100%, 10% 100%, 0% 50%);">
+                            <span class="text-white font-bold opacity-80 text-[10px] whitespace-nowrap hidden sm:inline">المقاومة</span>
+                        </div>
+                        <div id="electrons-flow" class="absolute top-0 left-0 w-full h-full overflow-hidden rounded-full">
+                            <div class="electron e1" style="top: 25%; width: 12px; height: 12px;"></div>
+                            <div class="electron e2" style="top: 50%; width: 12px; height: 12px;"></div>
+                            <div class="electron e3" style="top: 75%; width: 12px; height: 12px;"></div>
+                            <div class="electron e4" style="top: 35%; width: 12px; height: 12px;"></div>
+                            <div class="electron e5" style="top: 65%; width: 12px; height: 12px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- لوحة التحكم مضغوطة -->
+                    <div class="flex-1 flex flex-col justify-center bg-indigo-800/50 p-4 rounded-xl backdrop-blur-md gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full">
+                            <!-- متحكم الجهد -->
+                            <div class="flex flex-col gap-2">
+                                <div class="flex justify-between items-center">
+                                    <label class="font-bold text-amber-400 text-sm flex items-center gap-1">
+                                        <span>⚡</span> فرق الجهد الكهربائي (V)
+                                    </label>
+                                    <span class="bg-amber-500 text-indigo-900 font-bold px-2 py-0.5 rounded text-sm w-16 text-center"><span id="v-display">12</span> V</span>
+                                </div>
+                                <input type="range" id="v-slider" min="0" max="24" step="1" value="12" class="text-amber-400">
+                                <div class="flex justify-between text-indigo-300 text-[10px] font-bold">
+                                    <span>0 فولت</span>
+                                    <span>24 فولت</span>
+                                </div>
+                            </div>
+
+                            <!-- متحكم المقاومة -->
+                            <div class="flex flex-col gap-2">
+                                <div class="flex justify-between items-center">
+                                    <label class="font-bold text-rose-400 text-sm flex items-center gap-1">
+                                        <span>🧱</span> المقاومة الكهربائية (R)
+                                    </label>
+                                    <span class="bg-rose-500 text-white font-bold px-2 py-0.5 rounded text-sm w-16 text-center"><span id="r-display">4</span> Ω</span>
+                                </div>
+                                <input type="range" id="r-slider" min="1" max="12" step="1" value="4" class="text-rose-400">
+                                <div class="flex justify-between text-indigo-300 text-[10px] font-bold">
+                                    <span>1 أوم</span>
+                                    <span>12 أوم</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- النتيجة (التيار) -->
+                        <div class="mt-2 pt-4 border-t border-indigo-700/50 text-center flex flex-col items-center justify-center shrink-0">
+                            <div class="inline-flex items-center justify-center bg-white py-2 px-6 rounded-xl shadow-lg border-2 border-blue-400">
+                                <div class="text-2xl font-black text-blue-600 font-mono" dir="ltr">
+                                    I = <span id="i-display">3.00</span> A
+                                </div>
+                            </div>
+                            <p id="i-feedback" class="mt-2 text-blue-300 font-bold text-sm">تيار معتدل، الشحنات تتدفق بسلاسة.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- التذييل مصغر -->
+        <footer class="shrink-0 bg-slate-800 text-slate-300 py-3 px-4 text-center border-t-2 border-indigo-500">
+            <p class="text-xs mb-1">💡 <strong>خلاصة:</strong> لكي تزيد من التيار (I)، إما أن تزيد جهد البطارية (V)، أو تقلل المقاومة الكهربائية (R).</p>
+            <p class="text-indigo-400 font-bold text-[11px]">تم التصميم من موجه الفيزياء وليد عزت 👨‍🏫</p>
+        </footer>
+    </div>
+
+    <!-- برمجة التفاعل للمختبر -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const vSlider = document.getElementById('v-slider');
+            const rSlider = document.getElementById('r-slider');
+            const vDisplay = document.getElementById('v-display');
+            const rDisplay = document.getElementById('r-display');
+            const iDisplay = document.getElementById('i-display');
+            const iFeedback = document.getElementById('i-feedback');
+            const electrons = document.querySelectorAll('.electron');
+            const resistorVisual = document.getElementById('resistor-visual');
+
+            function updateCircuit() {
+                // قراءة القيم
+                const v = parseFloat(vSlider.value);
+                const r = parseFloat(rSlider.value);
+                
+                // حساب التيار بناءً على قانون أوم
+                const i = v / r;
+
+                // تحديث النصوص المعروضة
+                vDisplay.textContent = v;
+                rDisplay.textContent = r;
+                iDisplay.textContent = i.toFixed(2);
+
+                // تغيير مظهر المقاومة البصري (كلما زادت المقاومة زاد عرض الكتلة وحمرتها)
+                const widthPercent = (r / 12) * 100;
+                resistorVisual.style.width = Math.max(20, widthPercent) + '%';
+                resistorVisual.style.opacity = Math.max(0.4, r / 12);
+
+                // تحديث سرعة وحالة الإلكترونات
+                if (i === 0) {
+                    // إذا كان الجهد صفر، لا يوجد تيار
+                    electrons.forEach(el => {
+                        el.style.animationPlayState = 'paused';
+                        el.style.opacity = '0.3';
+                    });
+                    iFeedback.textContent = "توقف تام! لا يوجد فرق جهد (V=0).";
+                    iFeedback.className = "mt-4 text-slate-400 font-bold text-lg";
+                } else {
+                    // تحديث السرعة (كلما زاد التيار، قلت مدة الحركة لتصبح أسرع)
+                    // معادلة بسيطة لضبط السرعة البصرية (أقصى تيار هنا هو 24/1 = 24 أمبير)
+                    // نجعل أسرع حركة تأخذ 0.2 ثانية، وأبطأ حركة تأخذ 5 ثواني
+                    let baseDuration = 5; 
+                    let actualDuration = Math.max(0.2, baseDuration / i);
+
+                    electrons.forEach(el => {
+                        el.style.animationPlayState = 'running';
+                        el.style.opacity = '1';
+                        el.style.animationDuration = actualDuration + 's';
+                    });
+
+                    // تحديث رسالة التغذية الراجعة
+                    if (i > 10) {
+                        iFeedback.textContent = "🔥 تيار قوي جداً! الشحنات تندفع بسرعة هائلة.";
+                        iFeedback.className = "mt-4 text-rose-400 font-bold text-lg";
+                    } else if (i > 3) {
+                        iFeedback.textContent = "🌊 تيار معتدل وممتاز، تدفق طبيعي.";
+                        iFeedback.className = "mt-4 text-blue-300 font-bold text-lg";
+                    } else {
+                        iFeedback.textContent = "🐢 تيار ضعيف وبطيء. بالكاد تتحرك الشحنات.";
+                        iFeedback.className = "mt-4 text-amber-300 font-bold text-lg";
+                    }
+                }
+            }
+
+            // إضافة مستمعي الأحداث للشرائط لتحديث الدائرة عند كل حركة
+            vSlider.addEventListener('input', updateCircuit);
+            rSlider.addEventListener('input', updateCircuit);
+
+            // استدعاء أولي لضبط القيم عند تحميل الصفحة
+            updateCircuit();
+        });
+    </script>
+</body>
+</html>

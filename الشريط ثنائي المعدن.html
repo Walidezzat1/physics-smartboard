@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة الشريط ثنائي المعدن (التمدد الطولي)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; overflow-x: hidden; }
+        
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%;
+            background: currentColor; cursor: pointer; margin-top: -8px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.2); transition: background 0.3s;
+        }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; cursor: pointer; background: #cbd5e1; border-radius: 3px; }
+        
+        @keyframes pulse-orange { 0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(249, 115, 22, 0); } 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); } }
+        @keyframes pulse-blue { 0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(59, 130, 246, 0); } 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); } }
+        @keyframes contact-glow { 0% { filter: drop-shadow(0 0 2px #ef4444); } 50% { filter: drop-shadow(0 0 8px #ef4444); } 100% { filter: drop-shadow(0 0 2px #ef4444); } }
+        
+        .active-heater { background-color: #f97316 !important; animation: pulse-orange 1.5s infinite; }
+        .active-fridge { background-color: #3b82f6 !important; animation: pulse-blue 1.5s infinite; }
+        .contact-active { animation: contact-glow 1s infinite !important; stroke: #fff !important; stroke-width: 1px !important; }
+        
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .math-font { font-family: 'Times New Roman', Times, serif; font-style: italic; font-weight: bold; }
+    </style>
+</head>
+<body class="text-slate-800 p-2 md:p-4">
+
+    <div class="max-w-5xl mx-auto">
+        <header class="text-center mb-3">
+            <h1 class="text-2xl md:text-3xl font-bold text-slate-800">محاكاة الشريط ثنائي المعدن</h1>
+            <div class="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full font-bold text-xs inline-block border border-indigo-100 mt-1">
+                إعداد: أ/ وليد عزت
+            </div>
+        </header>
+
+        <!-- التبويبات المصغرة -->
+        <div class="flex justify-center mb-4 bg-white rounded-lg shadow-sm overflow-hidden border border-slate-200 text-sm">
+            <button onclick="switchTab('tab-physics')" id="btn-tab-physics" class="flex-1 py-2 px-4 font-bold bg-slate-800 text-white transition-colors focus:outline-none border-l border-slate-200">
+                📏 الأساس الفيزيائي
+            </button>
+            <button onclick="switchTab('tab-apps')" id="btn-tab-apps" class="flex-1 py-2 px-4 font-bold text-slate-600 bg-white hover:bg-slate-50 transition-colors focus:outline-none">
+                ⚙️ التطبيقات العملية
+            </button>
+        </div>
+
+        <!-- التبويب الأول: الأساس الفيزيائي -->
+        <div id="tab-physics" class="fade-in grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 bg-white rounded-xl p-4 shadow border-t-4 border-indigo-500">
+                <div class="relative w-full h-56 bg-slate-50 rounded-lg border border-slate-200 overflow-hidden flex items-center justify-center shadow-inner">
+                    <div class="absolute top-2 left-2 text-2xl font-bold text-slate-200" id="bgTempDisplayFixed">25°C</div>
+                    <svg viewBox="0 0 400 220" class="w-full h-full" id="svgFixed">
+                        <rect x="20" y="30" width="30" height="160" fill="#475569" rx="3" />
+                        <rect x="350" y="30" width="30" height="160" fill="#475569" rx="3" />
+                        <path id="ironFixed" d="M 50 110 Q 200 110 350 110" fill="none" stroke="#0ea5e9" stroke-width="12" stroke-linecap="butt"/>
+                        <path id="bronzeFixed" d="M 50 122 Q 200 122 350 122" fill="none" stroke="#eab308" stroke-width="12" stroke-linecap="butt"/>
+                        <text font-size="11" fill="#0284c7" font-family="Cairo" font-weight="bold" dy="-8"><textPath href="#ironFixed" startOffset="50%" text-anchor="middle">الحديد</textPath></text>
+                        <text font-size="11" fill="#ca8a04" font-family="Cairo" font-weight="bold" dy="22"><textPath href="#bronzeFixed" startOffset="50%" text-anchor="middle">البرونز</textPath></text>
+                    </svg>
+                </div>
+                <div class="mt-4 bg-slate-50 p-4 rounded-lg border border-slate-100">
+                    <input type="range" id="tempSliderFixed" min="-50" max="150" value="25" class="w-full text-indigo-500">
+                    <div class="flex justify-between text-slate-500 text-[10px] mt-1 font-bold">
+                        <span>-50°C</span><span>25°C</span><span>150°C</span>
+                    </div>
+                </div>
+            </div>
+            <div class="lg:col-span-5 flex flex-col justify-center gap-4">
+                <div class="bg-white p-4 rounded-xl shadow border-r-4 border-indigo-500">
+                    <h3 class="text-lg font-bold text-indigo-800 mb-1">💡 المبدأ الفيزيائي</h3>
+                    <p class="text-slate-600 text-xs leading-relaxed">يتمدد الشريط ثنائي المعدن عند التسخين. البرونز يمتلك معامل تمدد أكبر فيستطيل أكثر، مما يجبر الشريط على الانحناء ليكون البرونز في الخارج.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- التبويب الثاني: التطبيقات العملية -->
+        <div id="tab-apps" class="hidden fade-in grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-12 flex justify-center gap-2 mb-1">
+                <button id="btnHeater" onclick="setMode('heater')" class="px-4 py-1.5 rounded-lg text-sm font-bold text-white bg-orange-500 shadow transition-all">🔥 مدفأة</button>
+                <button id="btnFridge" onclick="setMode('fridge')" class="px-4 py-1.5 rounded-lg text-sm font-bold text-slate-600 bg-white border border-slate-200 shadow-sm transition-all">❄️ ثلاجة</button>
+            </div>
+            
+            <div class="lg:col-span-7 bg-white rounded-xl p-4 shadow border-t-4 flex flex-col justify-between" id="simContainer">
+                <div class="relative w-full h-64 bg-slate-50 rounded-lg border border-slate-200 overflow-hidden flex items-center justify-center shadow-inner">
+                    <div class="absolute top-2 left-2 text-2xl font-bold text-slate-200" id="bgTempDisplayApps">25°C</div>
+                    <svg viewBox="0 0 400 250" class="w-full h-full" id="simulationSvgApps">
+                        <g id="cShapeGroup">
+                            <rect x="20" y="20" width="25" height="210" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2" rx="3" />
+                            <circle cx="32" cy="160" r="3" fill="#64748b" />
+                            <g id="leftContactGroup">
+                                <line id="leftScrew" stroke="#94a3b8" stroke-width="5" stroke-dasharray="2 2"/>
+                                <rect id="leftContactHead" width="6" height="16" fill="#94a3b8" rx="1" />
+                                <text id="leftContactText" font-size="9" fill="#64748b" font-family="Cairo" text-anchor="middle">برغي التلامس</text>
+                            </g>
+                            <path id="blueStripApps" fill="none" stroke="#0ea5e9" stroke-width="10" stroke-linecap="butt"/>
+                            <path id="yellowStripApps" fill="none" stroke="#eab308" stroke-width="10" stroke-linecap="butt"/>
+                            <text font-size="9" fill="#0284c7" font-family="Cairo" font-weight="bold" dy="16"><textPath href="#blueStripApps" startOffset="60%" text-anchor="middle">الحديد</textPath></text>
+                            <text font-size="9" fill="#ca8a04" font-family="Cairo" font-weight="bold" dy="-6"><textPath href="#yellowStripApps" startOffset="60%" text-anchor="middle">البرونز</textPath></text>
+                            <g id="movingArmApps">
+                                <circle id="padActive" cx="-5" cy="0" r="6" fill="#ef4444" stroke="#991b1b" stroke-width="2" />
+                            </g>
+                        </g>
+                    </svg>
+                    <div class="absolute top-2 right-2 flex flex-col items-center bg-white/90 p-1.5 rounded shadow-sm border border-slate-100">
+                        <div id="deviceLight" class="w-10 h-10 rounded-full bg-slate-300 border-2 border-white flex items-center justify-center text-xl transition-all duration-300"><span id="deviceIcon">🔌</span></div>
+                        <span id="deviceText" class="text-[10px] font-bold text-slate-500 mt-1">متوقف</span>
+                    </div>
+                </div>
+                <div class="mt-3 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                    <input type="range" id="tempSliderApps" min="0" max="50" value="25" class="w-full">
+                    <div id="sliderTicksApps" class="flex justify-between text-slate-600 text-[10px] mt-1 font-bold px-1"></div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-5 flex flex-col gap-3">
+                <div id="dynamicCard" class="bg-white p-4 rounded-xl shadow border-r-4 h-full transition-colors duration-500">
+                    <h3 id="cardTitle" class="text-lg font-bold mb-2 flex items-center"></h3>
+                    <p id="cardDesc" class="text-slate-700 text-xs leading-relaxed"></p>
+                    <div class="mt-3 p-2 bg-slate-50 rounded-lg border border-slate-100 text-[11px] font-semibold text-indigo-700">
+                        * ملاحظة: يتم تثبيت الانحناء عند نقطة التلامس كأقصى حد فيزيائي.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const baseTempApps = 25; 
+        const k_base = 1 / 45; 
+        const L_arc = 1.5 * Math.PI * 45; 
+        const bend_factor = 0.0001; 
+
+        function switchTab(tabId) {
+            document.getElementById('tab-physics').classList.add('hidden');
+            document.getElementById('tab-apps').classList.add('hidden');
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            document.getElementById('btn-tab-physics').className = tabId === 'tab-physics' ? 'flex-1 py-2 px-4 font-bold bg-slate-800 text-white transition-colors border-l border-slate-200' : 'flex-1 py-2 px-4 font-bold text-slate-600 bg-white hover:bg-slate-50 transition-colors border-l border-slate-200';
+            document.getElementById('btn-tab-apps').className = tabId === 'tab-apps' ? 'flex-1 py-2 px-4 font-bold bg-slate-800 text-white transition-colors' : 'flex-1 py-2 px-4 font-bold text-slate-600 bg-white hover:bg-slate-50 transition-colors';
+        }
+
+        // الفيزياء الثابتة
+        const sliderFixed = document.getElementById('tempSliderFixed');
+        const bgTempFixed = document.getElementById('bgTempDisplayFixed');
+        sliderFixed.addEventListener('input', () => {
+            let temp = parseInt(sliderFixed.value);
+            bgTempFixed.innerText = temp + '°C';
+            let bend = (temp - 25) * 0.35; 
+            document.getElementById('ironFixed').setAttribute('d', `M 50 110 Q 200 ${110 + bend * 2} 350 110`);
+            document.getElementById('bronzeFixed').setAttribute('d', `M 50 122 Q 200 ${122 + bend * 2} 350 122`);
+        });
+
+        // التطبيقات
+        function generateArc(cx, cy, r, a0, a1, sweepFlag) {
+            let x0 = cx + r * Math.cos(a0); let y0 = cy + r * Math.sin(a0);
+            let x1 = cx + r * Math.cos(a1); let y1 = cy + r * Math.sin(a1);
+            return `M ${x0} ${y0} A ${r} ${r} 0 ${Math.abs(a1 - a0) > Math.PI ? 1 : 0} ${sweepFlag} ${x1} ${y1}`;
+        }
+
+        const sliderApps = document.getElementById('tempSliderApps');
+        const bgTempApps = document.getElementById('bgTempDisplayApps');
+        const blueStripApps = document.getElementById('blueStripApps');
+        const yellowStripApps = document.getElementById('yellowStripApps');
+        const movingArmApps = document.getElementById('movingArmApps');
+        const deviceLight = document.getElementById('deviceLight');
+        const deviceIcon = document.getElementById('deviceIcon');
+        const deviceText = document.getElementById('deviceText');
+        const sliderTicksApps = document.getElementById('sliderTicksApps');
+        const padActive = document.getElementById('padActive');
+
+        const modes = {
+            heater: {
+                id: 'heater', type: 'circle', title: 'ثرموستات مدفأة', threshold: 20, icon: '🔥', activeText: 'التدفئة تعمل', activeClass: 'active-heater', color: '#f97316',
+                desc: 'تعمل عند انخفاض الحرارة؛ ينكمش البرونز فيلتف الشريط للداخل. يلامس البرغي عند 20°C ويتوقف الانحناء عند تلك النقطة.'
+            },
+            fridge: {
+                id: 'fridge', type: 'circle', title: 'ثرموستات ثلاجة', threshold: 10, icon: '❄️', activeText: 'المبرد يعمل', activeClass: 'active-fridge', color: '#3b82f6',
+                desc: 'تعمل عند ارتفاع الحرارة عن 10°C؛ حيث يتمدد البرونز ويقوس الشريط ليلامس البرغي مسبباً تشغيل المبرد.'
+            }
+        };
+
+        let currentMode = modes.heater;
+
+        function setMode(modeId) {
+            currentMode = modes[modeId];
+            document.getElementById('btnHeater').className = modeId === 'heater' ? 'px-4 py-1.5 rounded-lg text-sm font-bold text-white bg-orange-500 shadow' : 'px-4 py-1.5 rounded-lg text-sm font-bold text-slate-600 bg-white border border-slate-200 shadow-sm';
+            document.getElementById('btnFridge').className = modeId === 'fridge' ? 'px-4 py-1.5 rounded-lg text-sm font-bold text-white bg-blue-500 shadow' : 'px-4 py-1.5 rounded-lg text-sm font-bold text-slate-600 bg-white border border-slate-200 shadow-sm';
+            
+            if (currentMode.id === 'fridge') { sliderApps.min = -20; sliderApps.max = 40; sliderApps.value = 0; }
+            else { sliderApps.min = 0; sliderApps.max = 50; sliderApps.value = 25; }
+            
+            sliderApps.style.color = currentMode.color;
+            sliderTicksApps.innerHTML = `<span>${sliderApps.min}°C</span><span class="text-indigo-700 font-extrabold">${currentMode.threshold}°C (نقطة العمل)</span><span>${sliderApps.max}°C</span>`;
+
+            document.getElementById('simContainer').style.borderTopColor = currentMode.color;
+            document.getElementById('cardTitle').innerText = `${currentMode.icon} ${currentMode.title}`;
+            document.getElementById('cardTitle').style.color = currentMode.color;
+            document.getElementById('cardDesc').innerText = currentMode.desc;
+            document.getElementById('dynamicCard').style.borderRightColor = currentMode.color;
+            
+            setupContactPointApps();
+            updateAppsSimulation();
+        }
+
+        function setupContactPointApps() {
+            let th_deltaT = currentMode.threshold - baseTempApps;
+            let th_k = (currentMode.id === 'fridge') ? (k_base + bend_factor * th_deltaT) : (k_base - bend_factor * th_deltaT);
+            let th_R = 1 / th_k; let cx = 50 + th_R; let sweep = L_arc / th_R; let endAngle = Math.PI - sweep;
+            let thArmX = cx + th_R * Math.cos(endAngle); let thArmY = 160 + th_R * Math.sin(endAngle);
+            let thArmAngle = endAngle - Math.PI/2;
+            let dx = -11 * Math.cos(thArmAngle); let dy = -11 * Math.sin(thArmAngle);
+            document.getElementById('leftContactHead').setAttribute('x', thArmX + dx - 6);
+            document.getElementById('leftContactHead').setAttribute('y', thArmY + dy - 8);
+            document.getElementById('leftScrew').setAttribute('y1', thArmY + dy); document.getElementById('leftScrew').setAttribute('y2', thArmY + dy);
+            document.getElementById('leftScrew').setAttribute('x2', thArmX + dx - 6);
+            document.getElementById('leftScrew').setAttribute('x1', '45');
+        }
+
+        function updateAppsSimulation() {
+            let temp = parseInt(sliderApps.value); bgTempApps.innerText = temp + '°C';
+            let deltaT = temp - baseTempApps; let isActive = false;
+            let k_new = (currentMode.id === 'fridge') ? (k_base + bend_factor * deltaT) : (k_base - bend_factor * deltaT);
+            let th_k = (currentMode.id === 'fridge') ? (k_base + bend_factor * (currentMode.threshold - baseTempApps)) : (k_base - bend_factor * (currentMode.threshold - baseTempApps));
+            
+            if (k_new >= th_k) { k_new = th_k; isActive = true; }
+            
+            let R_new = 1 / k_new; let cx = 50 + R_new; let sweep = L_arc / R_new; let endAngle = Math.PI - sweep;
+            blueStripApps.setAttribute('d', generateArc(cx, 160, R_new + 4, Math.PI, endAngle, 0));
+            yellowStripApps.setAttribute('d', generateArc(cx, 160, R_new - 4, Math.PI, endAngle, 0));
+            movingArmApps.setAttribute('transform', `translate(${cx + R_new * Math.cos(endAngle)}, ${160 + R_new * Math.sin(endAngle)}) rotate(${(endAngle - Math.PI/2) * 180 / Math.PI})`);
+
+            if (isActive) {
+                deviceLight.className = `w-10 h-10 rounded-full border-2 border-white flex items-center justify-center text-xl shadow-lg ${currentMode.activeClass}`;
+                deviceText.innerText = currentMode.activeText; deviceText.className = 'text-[9px] font-bold text-slate-800 mt-1';
+                deviceIcon.innerText = currentMode.icon;
+                padActive.classList.add('contact-active');
+            } else {
+                deviceLight.className = 'w-10 h-10 rounded-full bg-slate-200 border-2 border-white flex items-center justify-center text-lg shadow-inner';
+                deviceText.innerText = 'متوقف'; deviceText.className = 'text-[9px] font-bold text-slate-400 mt-1';
+                deviceIcon.innerText = '🔌';
+                padActive.classList.remove('contact-active');
+            }
+        }
+
+        sliderApps.addEventListener('input', updateAppsSimulation);
+        setMode('heater'); 
+    </script>
+</body>
+</html>

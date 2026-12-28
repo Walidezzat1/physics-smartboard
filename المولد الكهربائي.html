@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة المولد الكهربائي - أ/ وليد عزت</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #0f172a; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* Main Layout - Occupy full viewport */
+        #app-container { display: flex; width: 100vw; height: 100vh; overflow: hidden; }
+        
+        /* Left Panel: Data & 5 Graphs - Fixed width, dynamic height */
+        #left-panel { 
+            width: 300px; 
+            background-color: #111827; 
+            border-left: 2px solid #334155; 
+            display: flex; 
+            flex-direction: column; 
+            padding: 8px;
+            gap: 6px;
+            height: 100%;
+        }
+        
+        /* Right Panel: Controls & 3D Generator */
+        #right-panel { 
+            flex: 1; 
+            background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            height: 100%;
+        }
+
+        #canvas-container { flex: 1; touch-action: none; position: relative; cursor: grab; min-height: 0; }
+        #canvas-container:active { cursor: grabbing; }
+
+        /* Component Boxes */
+        .panel-box { background: rgba(15, 23, 42, 0.9); border: 1px solid #475569; border-radius: 10px; padding: 8px; backdrop-filter: blur(8px); }
+        
+        /* Flexible Graph Boxes */
+        .graph-box { 
+            background: #020617; 
+            border: 1px solid #1e293b; 
+            border-radius: 6px; 
+            display: flex; 
+            flex-direction: column; 
+            flex: 1; /* Distribute available space among 5 graphs */
+            min-height: 0; /* Important for flex items to shrink below content size */
+            overflow: hidden;
+        }
+        
+        .graph-header { font-size: 0.6rem; font-weight: bold; padding: 2px 6px; background: #1e293b; display: flex; justify-content: space-between; line-height: 1; }
+        
+        /* UI Elements */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; cursor: pointer; height: 12px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 12px; width: 12px; border-radius: 50%; background: #3b82f6; margin-top: -4px; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 3px; background: #334155; border-radius: 2px; }
+        
+        .math { font-style: italic; font-family: 'Times New Roman', Times, serif; }
+        .instruction-hint { position: absolute; bottom: 8px; right: 15px; background: rgba(0,0,0,0.6); padding: 4px 10px; border-radius: 20px; font-size: 9px; color: #cbd5e1; pointer-events: none; z-index: 50; border: 1px solid #475569; }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <div id="app-container">
+        
+        <!-- Left Side: Physical State and 5 Graphs Stacked -->
+        <div id="left-panel" class="shadow-2xl">
+            <!-- Physical State Panel - Compact -->
+            <div class="panel-box text-[10px] shrink-0">
+                <h3 class="text-yellow-500 font-bold border-b border-slate-700 mb-1 pb-1">الحالة الفيزيائية اللحظية</h3>
+                <div class="flex justify-between mb-0.5"><span>الزاوية (<span class="math">θ</span>):</span><span id="txtTheta" class="text-white font-mono">0°</span></div>
+                <div class="flex justify-between mb-0.5"><span>التدفق (<span class="math">ϕ</span>):</span><span id="txtFlux" class="text-green-400 font-mono">0.00</span></div>
+                <div class="flex justify-between mb-0.5 text-red-400"><span>معدل التغير (<span class="math">dϕ/dt</span>):</span><span id="txtRateVal" class="font-mono">0.00</span></div>
+                <div class="flex justify-between mb-0.5"><span>ق.د.ك (<span class="math">ε</span>):</span><span id="txtEmf" class="text-blue-400 font-mono">0.00</span></div>
+                <div class="flex justify-between"><span>التيار (<span class="math">I</span>):</span><span id="txtCurr" class="text-yellow-400 font-mono">0.00</span></div>
+            </div>
+
+            <!-- 5 Dynamic Graph Windows -->
+            <div class="graph-box">
+                <div class="graph-header text-green-400"><span>التدفق (<span class="math">ϕ</span>)</span><span class="math">cos θ</span></div>
+                <canvas id="canvasFlux"></canvas>
+            </div>
+            <div class="graph-box">
+                <div class="graph-header text-red-400"><span>معدل التغير (<span class="math">dϕ/dt</span>)</span><span class="math">-sin θ</span></div>
+                <canvas id="canvasRate"></canvas>
+            </div>
+            <div class="graph-box">
+                <div class="graph-header text-blue-400"><span>ق.د.ك (<span class="math">ε</span>)</span><span class="math">-dϕ/dt</span></div>
+                <canvas id="canvasEmf"></canvas>
+            </div>
+            <div class="graph-box">
+                <div class="graph-header text-yellow-400"><span>التيار (<span class="math">I</span>)</span><span class="math">ε / R</span></div>
+                <canvas id="canvasCurr"></canvas>
+            </div>
+            <div class="graph-box">
+                <div class="graph-header text-indigo-400"><span>مقارنة الطور (Phase)</span><span class="math">ϕ & ε</span></div>
+                <canvas id="canvasPhase"></canvas>
+            </div>
+        </div>
+
+        <!-- Right Side: Control Panel and Generator 3D -->
+        <div id="right-panel">
+            <div class="instruction-hint text-center">
+                استخدم الفأرة للتدوير <br>
+                عند الإيقاف: اسحب أفقياً لتغيير زاوية الملف
+            </div>
+            
+            <!-- Control Panel -->
+            <div class="p-3 flex gap-3 items-start z-10">
+                <div class="panel-box flex-grow max-w-xs shadow-lg">
+                    <div class="flex items-center justify-between mb-1.5">
+                         <h3 class="text-blue-400 font-bold text-[10px] uppercase">التحكم في المولد</h3>
+                         <button id="playPauseBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-0.5 px-2 rounded-md text-[9px] transition-all">إيقاف ⏸</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[9px] text-gray-400 mb-0.5">سرعة الدوران (<span class="math">ω</span>)</label>
+                            <input type="range" id="speedSlider" min="0.1" max="3" step="0.1" value="1">
+                        </div>
+                        <div>
+                            <label class="block text-[9px] text-gray-400 mb-0.5">التحكم بالزاوية</label>
+                            <input type="range" id="angleSlider" min="0" max="360" step="1" value="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3D Canvas -->
+            <div id="canvas-container"></div>
+            
+            <!-- Footer -->
+            <div class="absolute bottom-2 left-2 text-slate-500 text-[9px] font-bold bg-black/40 px-3 py-1 rounded-full border border-slate-800 pointer-events-none">
+                إعداد موجه الفيزياء أ/ وليد عزت
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Three.js Core Setup ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+        camera.position.set(12, 10, 15);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const pLight = new THREE.PointLight(0xffffff, 0.8);
+        pLight.position.set(10, 10, 10);
+        scene.add(pLight);
+
+        // --- 2. 3D Elements Construction ---
+        function createLabel(text, color) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = color;
+            ctx.font = 'bold 36px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(text, 64, 45);
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(2.5, 1.25, 1);
+            return sprite;
+        }
+
+        const magGeo = new THREE.BoxGeometry(3, 6, 8);
+        const nMat = new THREE.MeshStandardMaterial({color: 0xef4444}); 
+        const sMat = new THREE.MeshStandardMaterial({color: 0x3b82f6}); 
+        
+        const nPole = new THREE.Mesh(magGeo, nMat); nPole.position.set(-8, 0, 0); scene.add(nPole);
+        const sPole = new THREE.Mesh(magGeo, sMat); sPole.position.set(8, 0, 0); scene.add(sPole);
+        
+        const nLabel = createLabel("N", "white"); nLabel.position.set(0, 3.5, 0); nPole.add(nLabel);
+        const sLabel = createLabel("S", "white"); sLabel.position.set(0, 3.5, 0); sPole.add(sLabel);
+
+        const bGroup = new THREE.Group();
+        const bMat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.4, gapSize: 0.4, opacity: 0.3, transparent: true });
+        for(let z = -3; z <= 3; z+=1.5) {
+            for(let y = -2; y <= 2; y+=1.5) {
+                const pts = [new THREE.Vector3(-6, y, z), new THREE.Vector3(6, y, z)];
+                const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), bMat);
+                line.computeLineDistances();
+                bGroup.add(line);
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.4, 8), new THREE.MeshBasicMaterial({color: 0xffffff, opacity: 0.4, transparent: true}));
+                cone.rotation.z = -Math.PI/2; cone.position.set(0, y, z);
+                bGroup.add(cone);
+            }
+        }
+        scene.add(bGroup);
+        const bText = createLabel("B المجال", "#ffffff"); bText.position.set(0, -3.8, 4); scene.add(bText);
+
+        const coil = new THREE.Group();
+        const wireMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.2 });
+        const tube = (h, x, y, r) => {
+            const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, h), wireMat);
+            if(r) c.rotation.x = Math.PI/2;
+            c.position.set(x, y, 0);
+            return c;
+        };
+        const cLeft = tube(6, 0, 0, false); cLeft.position.z = -2.5; coil.add(cLeft);
+        const cRight = tube(6, 0, 0, false); cRight.position.z = 2.5; coil.add(cRight);
+        const cTop = tube(5, 0, 3, true); coil.add(cTop);
+        const cBot = tube(5, 0, -3, true); coil.add(cBot);
+        
+        const aVector = new THREE.Group();
+        const aCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3), new THREE.MeshBasicMaterial({color: 0x22c55e}));
+        aCyl.rotation.z = Math.PI/2; aCyl.position.x = 1.5;
+        const aCone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.6, 8), new THREE.MeshBasicMaterial({color: 0x22c55e}));
+        aCone.rotation.z = -Math.PI/2; aCone.position.x = 3;
+        aVector.add(aCyl, aCone);
+        const aText = createLabel("A متجه المساحة", "#22c55e"); aText.position.set(3.5, 0.8, 0); aVector.add(aText);
+        coil.add(aVector);
+        scene.add(coil);
+
+        const pNum = 40; const particles = [];
+        const pGeo = new THREE.SphereGeometry(0.18, 8, 8);
+        const pMat = new THREE.MeshBasicMaterial({color: 0xffff00});
+        const totalPerimeter = 22;
+        for(let i=0; i<pNum; i++) {
+            const p = new THREE.Mesh(pGeo, pMat.clone());
+            coil.add(p);
+            particles.push({ mesh: p, offset: (i/pNum) * totalPerimeter });
+        }
+
+        function updateParticles(current) {
+            const speed = current * 0.15;
+            particles.forEach(p => {
+                p.offset = (p.offset + speed) % 22;
+                if(p.offset < 0) p.offset += 22;
+                let x = 0, y = 0, z = 0;
+                let o = p.offset;
+                if(o < 6) { z = -2.5; y = 3 - o; }
+                else if(o < 11) { y = -3; z = -2.5 + (o - 6); }
+                else if(o < 17) { z = 2.5; y = -3 + (o - 11); }
+                else { y = 3; z = 2.5 - (o - 17); }
+                p.mesh.position.set(x, y, z);
+                p.mesh.material.opacity = Math.abs(current);
+                p.mesh.material.transparent = true;
+                if(current > 0.05) p.mesh.material.color.setHex(0xffff00);
+                else if(current < -0.05) p.mesh.material.color.setHex(0x06b6d4);
+                else p.mesh.material.color.setHex(0x475569);
+            });
+        }
+
+        // --- 3. Interaction Logic ---
+        let isDragging = false;
+        let prevMousePos = { x: 0, y: 0 };
+        const startInteraction = (x, y) => { isDragging = true; prevMousePos = { x, y }; };
+        const endInteraction = () => { isDragging = false; };
+        
+        const moveInteraction = (x, y) => {
+            if (!isDragging) return;
+            const dx = x - prevMousePos.x;
+            const dy = y - prevMousePos.y;
+            const sensitivity = 0.005;
+
+            if (isPlaying) {
+                const horizontalQuaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -dx * sensitivity);
+                camera.position.applyQuaternion(horizontalQuaternion);
+                const right = new THREE.Vector3().crossVectors(camera.position, camera.up).normalize();
+                const verticalQuaternion = new THREE.Quaternion().setFromAxisAngle(right, -dy * sensitivity);
+                camera.position.applyQuaternion(verticalQuaternion);
+                camera.lookAt(0, 0, 0);
+            } else {
+                theta += dx * 0.01;
+                if(theta < 0) theta += Math.PI * 2;
+                if(theta >= Math.PI * 2) theta -= Math.PI * 2;
+                document.getElementById('angleSlider').value = (theta * 180 / Math.PI).toFixed(0);
+                
+                const right = new THREE.Vector3().crossVectors(camera.position, camera.up).normalize();
+                const verticalQuaternion = new THREE.Quaternion().setFromAxisAngle(right, -dy * sensitivity);
+                camera.position.applyQuaternion(verticalQuaternion);
+                camera.lookAt(0, 0, 0);
+            }
+            prevMousePos = { x, y };
+        };
+
+        container.addEventListener('mousedown', e => startInteraction(e.clientX, e.clientY));
+        window.addEventListener('mouseup', endInteraction);
+        window.addEventListener('mousemove', e => moveInteraction(e.clientX, e.clientY));
+        container.addEventListener('touchstart', e => startInteraction(e.touches[0].clientX, e.touches[0].clientY), {passive: true});
+        window.addEventListener('touchend', endInteraction);
+        window.addEventListener('touchmove', e => moveInteraction(e.touches[0].clientX, e.touches[0].clientY), {passive: true});
+
+        // --- 4. Animation & Graphs Engine ---
+        let theta = 0; let isPlaying = true; let rotationSpeed = 1.0;
+        const historySize = 100;
+        const dataHist = { flux: [], rate: [], emf: [], curr: [] };
+        
+        const canvases = {
+            flux: { ctx: document.getElementById('canvasFlux').getContext('2d'), color: '#4ade80' },
+            rate: { ctx: document.getElementById('canvasRate').getContext('2d'), color: '#f87171' },
+            emf: { ctx: document.getElementById('canvasEmf').getContext('2d'), color: '#60a5fa' },
+            curr: { ctx: document.getElementById('canvasCurr').getContext('2d'), color: '#fbbf24' },
+            phase: { ctx: document.getElementById('canvasPhase').getContext('2d'), color: '#818cf8' }
+        };
+
+        function resizeCanvases() {
+            Object.values(canvases).forEach(obj => {
+                const parent = obj.ctx.canvas.parentElement;
+                obj.ctx.canvas.width = parent.clientWidth;
+                obj.ctx.canvas.height = parent.clientHeight - parent.querySelector('.graph-header').offsetHeight;
+            });
+        }
+        
+        window.addEventListener('resize', () => {
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            resizeCanvases();
+        });
+        resizeCanvases();
+
+        function drawGraph(key) {
+            const { ctx, color } = canvases[key];
+            const w = ctx.canvas.width; const h = ctx.canvas.height;
+            const midY = h / 2; const amp = h * 0.42;
+            ctx.clearRect(0, 0, w, h);
+            ctx.strokeStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+            
+            if(key === 'phase') {
+                const drawLine = (dataset, col, lw) => {
+                    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+                    const step = w / historySize;
+                    for(let i=0; i<dataset.length; i++) {
+                        const x = i * step; const y = midY - (dataset[i] * amp);
+                        if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                };
+                drawLine(dataHist.flux, '#4ade80', 1);
+                drawLine(dataHist.emf, '#60a5fa', 1.5);
+            } else {
+                const dataset = dataHist[key];
+                ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+                const step = w / historySize;
+                for(let i=0; i<dataset.length; i++) {
+                    const x = i * step; const y = midY - (dataset[i] * amp);
+                    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if(isPlaying) {
+                theta += 0.02 * rotationSpeed;
+                if(theta >= Math.PI * 2) theta -= Math.PI * 2;
+                document.getElementById('angleSlider').value = (theta * 180 / Math.PI).toFixed(0);
+            } else {
+                theta = (parseFloat(document.getElementById('angleSlider').value) * Math.PI / 180);
+            }
+
+            coil.rotation.y = theta;
+            const phi = Math.cos(theta);
+            const rate = -Math.sin(theta);
+            const emf = Math.sin(theta);
+            const curr = Math.sin(theta);
+
+            dataHist.flux.push(phi); dataHist.rate.push(rate); dataHist.emf.push(emf); dataHist.curr.push(curr);
+            Object.values(dataHist).forEach(arr => { if(arr.length > historySize) arr.shift(); });
+
+            document.getElementById('txtTheta').innerText = `${(theta * 180 / Math.PI).toFixed(0)}°`;
+            document.getElementById('txtFlux').innerText = phi.toFixed(2);
+            document.getElementById('txtRateVal').innerText = rate.toFixed(2);
+            document.getElementById('txtEmf').innerText = emf.toFixed(2);
+            document.getElementById('txtCurr').innerText = curr.toFixed(2);
+
+            updateParticles(curr);
+            Object.keys(canvases).forEach(drawGraph);
+            renderer.render(scene, camera);
+        }
+
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        playPauseBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            playPauseBtn.innerText = isPlaying ? "إيقاف ⏸" : "تشغيل ▶";
+        });
+        document.getElementById('speedSlider').addEventListener('input', (e) => rotationSpeed = parseFloat(e.target.value));
+        document.getElementById('angleSlider').addEventListener('input', () => { if(isPlaying) playPauseBtn.click(); });
+
+        animate();
+    </script>
+</body>
+</html>

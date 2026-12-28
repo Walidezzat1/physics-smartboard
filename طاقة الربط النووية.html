@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة طاقة الربط النووية - أ/ وليد عزت</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; overflow-x: hidden; }
+        .compact-scroll { max-height: calc(100vh - 120px); overflow-y: auto; padding-right: 4px; }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%; background: #2563eb; cursor: pointer; margin-top: -7px; box-shadow: 0 0 5px rgba(37,99,235,0.3); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #cbd5e1; border-radius: 2px; }
+        .peak-glow { animation: pulse 1.5s infinite; border: 2px solid #10b981 !important; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); } 70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+        .isotope-btn { transition: all 0.2s; border: 1px solid #e2e8f0; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; }
+        .isotope-active { background-color: #2563eb !important; color: white !important; border-color: #1e40af !important; }
+        .switch { position: relative; display: inline-block; width: 34px; height: 18px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider-toggle { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 20px; }
+        .slider-toggle:before { position: absolute; content: ""; height: 12px; width: 12px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider-toggle { background-color: #2563eb; }
+        input:checked + .slider-toggle:before { transform: translateX(16px); }
+    </style>
+</head>
+<body class="antialiased flex flex-col h-screen overflow-hidden text-right">
+
+    <!-- Header المدمج -->
+    <nav class="bg-blue-900 text-white shadow-md p-2">
+        <div class="container mx-auto flex justify-between items-center px-4">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">⚛️</span>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">محاكاة طاقة الربط النووية</h1>
+                    <p class="text-[10px] text-blue-200">إعداد الموجه الفني للفيزياء أ/ وليد عزت</p>
+                </div>
+            </div>
+            <div class="hidden md:block bg-blue-800 px-3 py-1 rounded text-[10px] font-bold">
+                Ni-62 : أعلى استقرار نووي
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto p-2 lg:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden">
+        
+        <!-- العمود الجانبي: التحكم والنتائج -->
+        <div class="lg:col-span-4 space-y-4 compact-scroll">
+            
+            <!-- لوحة التحكم -->
+            <div class="bg-white p-4 rounded-xl shadow border border-slate-200">
+                <div class="flex justify-between items-center mb-3 border-b pb-2">
+                    <h2 class="text-sm font-bold text-slate-700">🔬 التحكم في النواة</h2>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[9px] font-bold text-blue-600">ربط الاستقرار</span>
+                        <label class="switch">
+                            <input type="checkbox" id="link-stability" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="flex justify-between text-[11px] font-semibold mb-1">
+                            <span class="text-blue-600">البروتونات (Z): <span id="z-val-label" class="font-bold">28</span></span>
+                        </label>
+                        <input type="range" id="z-slider" min="1" max="92" value="28">
+                    </div>
+
+                    <div>
+                        <label class="flex justify-between text-[11px] font-semibold mb-1">
+                            <span class="text-emerald-600">النيوترونات (N): <span id="n-val-label" class="font-bold">34</span></span>
+                        </label>
+                        <input type="range" id="n-slider" min="0" max="150" value="34">
+                    </div>
+                </div>
+
+                <div id="isotope-section" class="mt-3">
+                    <p class="text-[9px] font-bold text-slate-400 mb-1">النظائر المتاحة:</p>
+                    <div id="isotope-list" class="flex flex-wrap gap-1"></div>
+                </div>
+
+                <!-- أيقونة العنصر المدمجة -->
+                <div class="mt-4 bg-blue-900 p-3 rounded-lg text-white relative overflow-hidden flex items-center justify-around">
+                    <div id="peak-indicator" class="hidden absolute top-0 right-0 bg-emerald-500 text-[8px] px-2 py-0.5 font-bold rounded-bl">الأعلى استقراراً</div>
+                    <div class="flex flex-col items-center bg-white p-2 rounded shadow border-2 border-blue-400 w-16 h-16 justify-center">
+                        <span id="element-mass" class="text-[10px] font-bold text-slate-500 -mb-1">62</span>
+                        <span id="element-symbol" class="text-2xl font-black text-blue-900">Ni</span>
+                        <span id="element-z" class="text-[9px] font-bold text-slate-500 -mt-1">28</span>
+                    </div>
+                    <div class="text-right">
+                        <p id="element-name" class="text-xs font-bold">النيكل</p>
+                        <p class="text-[9px] opacity-80">A = <span id="a-val-display">62</span></p>
+                        <p class="text-[9px] opacity-80">N/Z = <span id="nz-ratio">1.21</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- نتائج القياس -->
+            <div class="bg-white p-4 rounded-xl shadow border border-slate-200">
+                <h2 class="text-sm font-bold mb-3 text-slate-700 border-b pb-1">نتائج الحساب</h2>
+                <div class="grid grid-cols-1 gap-2">
+                    <div class="flex justify-between items-center bg-slate-50 p-2 rounded text-[11px]">
+                        <span class="font-bold text-slate-600">طاقة الربط (BE)</span>
+                        <span class="font-mono font-bold text-blue-800" dir="ltr"><span id="total-be">545.26</span> MeV</span>
+                    </div>
+                    <div id="be-container" class="flex justify-between items-center bg-emerald-50 p-2 rounded border border-emerald-200">
+                        <span class="text-[11px] font-bold text-emerald-700">BE / نيوكلون</span>
+                        <span class="font-mono font-bold text-emerald-900" dir="ltr"><span id="be-per-a">8.7946</span> MeV</span>
+                    </div>
+                </div>
+                <div id="stability-alert" class="mt-2 p-2 rounded text-[10px] font-bold text-center"></div>
+            </div>
+
+            <!-- الحاسبة المدمجة -->
+            <div class="bg-white p-4 rounded-xl shadow border border-slate-200">
+                <h2 class="text-sm font-bold mb-2 text-emerald-800">🧮 الحاسبة الدقيقة</h2>
+                <div class="space-y-2 bg-emerald-50 p-3 rounded-lg border border-emerald-100">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[9px] font-bold text-slate-500">الكتلة الذرية (u)</label>
+                        <input type="number" id="calc-mass" step="0.000001" class="w-full p-1 border rounded text-[11px] font-mono text-left" dir="ltr">
+                    </div>
+                    <div class="flex justify-between text-[10px] border-t pt-2 mt-2">
+                        <span>نقص الكتلة ($\Delta m$):</span>
+                        <span id="res-dm" class="font-mono font-bold text-red-600" dir="ltr"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- الرسم البياني الرئيسي -->
+        <div class="lg:col-span-8 bg-white p-4 rounded-xl shadow border border-slate-200 flex flex-col h-full overflow-hidden">
+            <h2 class="text-lg font-bold mb-2 text-slate-800 text-center">منحنى استقرار الأنوية (البيانات التجريبية)</h2>
+            <div class="relative flex-grow min-h-0">
+                <canvas id="bindingEnergyChart"></canvas>
+            </div>
+            <!-- معلومات الترتيب -->
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-2">
+                <div class="bg-blue-50 p-2 rounded border border-blue-100 flex justify-between items-center text-[10px]">
+                    <span class="font-bold">1. النيكل-62</span>
+                    <span class="font-mono">8.7946</span>
+                </div>
+                <div class="bg-slate-50 p-2 rounded border border-slate-100 flex justify-between items-center text-[10px]">
+                    <span class="font-bold">2. الحديد-58</span>
+                    <span class="font-mono">8.7922</span>
+                </div>
+                <div class="bg-slate-50 p-2 rounded border border-slate-100 flex justify-between items-center text-[10px]">
+                    <span class="font-bold">3. الحديد-56</span>
+                    <span class="font-mono">8.7903</span>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer المدمج -->
+    <footer class="bg-slate-800 text-slate-400 p-2 text-center text-[10px] border-t border-blue-600">
+        <p class="text-white font-bold inline">إعداد أ/ وليد عزت</p> | 
+        <span class="opacity-75">محاكاة وادي الاستقرار النووي V3.0 - جميع الحقوق محفوظة</span>
+    </footer>
+
+    <script>
+        // الثوابت الفيزيائية الدقيقة
+        const MH = 1.00782503; 
+        const MN = 1.00866492;
+        const U_TO_MEV = 931.4940;
+
+        const symbols = ["n", "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca", "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga", "Ge", "As", "Se", "Br", "Kr", "Rb", "Sr", "Y", "Zr", "Nb", "Mo", "Tc", "Ru", "Rh", "Pd", "Ag", "Cd", "In", "Sn", "Sb", "Te", "I", "Xe", "Cs", "Ba", "La", "Ce", "Pr", "Nd", "Pm", "Sm", "Eu", "Gd", "Tb", "Dy", "Ho", "Er", "Tm", "Yb", "Lu", "Hf", "Ta", "W", "Re", "Os", "Ir", "Pt", "Au", "Hg", "Tl", "Pb", "Bi", "Po", "At", "Rn", "Fr", "Ra", "Ac", "Th", "Pa", "U", "Np", "Pu", "Am", "Cm", "Bk", "Cf", "Es", "Fm", "Md", "No", "Lr", "Rf", "Db", "Sg", "Bh", "Hs", "Mt", "Ds", "Rg", "Cn", "Nh", "Fl", "Mc", "Lv", "Ts", "Og"];
+        const arabicNames = ["نيوترون", "هيدروجين", "هيليوم", "ليثيوم", "بيريليوم", "بورون", "كربون", "نيتروجين", "أكسجين", "فلور", "نيون", "صوديوم", "مغنيسيوم", "ألومنيوم", "سيليكون", "فوسفور", "كبريت", "كلور", "أرغون", "بوتاسيوم", "كالسيوم", "سكانديوم", "تيتانيوم", "فاناديوم", "كروم", "منجنيز", "حديد", "كوبالت", "نيكل", "نحاس", "خارصين", "جاليوم", "جرمانيوم", "زرنيخ", "سيلينيوم", "بروم", "كريبتون", "روبيديوم", "سترونشيوم", "إيتريوم", "زركونيوم", "نيوبيوم", "موليبدينوم", "تكنشيوم", "روثينيوم", "روديوم", "بالاديوم", "فضة", "كادميوم", "إنديوم", "قصدير", "أنتيمون", "تيلوريوم", "يود", "زينون", "سيزيوم", "باريوم", "لانثانوم", "سيريوم", "براسيوديميوم", "نيوديميوم", "بروميثيوم", "ساماريوم", "أوروبيوم", "جادولينيوم", "تيربيوم", "ديسبروزيوم", "هولميوم", "إربيوم", "ثوليوم", "إيتيربيوم", "لوتيتيوم", "هافنيوم", "تانتالوم", "تنجستن", "رينيوم", "أوزميوم", "إيريديوم", "بلاتين", "ذهب", "زئبق", "ثاليوم", "رصاص", "بزموت", "بولونيوم", "أستاتين", "رادون", "فرانسيوم", "راديوم", "أكتينيوم", "ثوريوم", "بروتاكتينيوم", "يورانيوم", "نبتونيوم", "بلوتونيوم", "أمريسيوم", "كوريوم", "بركليوم", "كاليفورنيوم", "أينشتاينيوم", "فيرميوم", "مندليفيوم", "نوبليوم", "لورنسيوم", "رذرفورديوم", "دوبنيوم", "سيبورجيوم", "بوريوم", "هاسيوم", "مايتنريوم", "دارمشتاتيوم", "رونتجينيوم", "كوبرنيسيوم", "نيهونيوم", "فليروفيوم", "موسكوفيوم", "ليفرموريوم", "تينيسين", "أوجانيسون"];
+
+        const isotopeData = {
+            "1,0": 1.007825, "1,1": 2.014102, "1,2": 3.016049,
+            "2,1": 3.016029, "2,2": 4.002603,
+            "6,6": 12.000000, "6,8": 14.003242,
+            "26,28": 53.939615, "26,30": 55.934937, "26,31": 56.935394, "26,32": 57.933276, 
+            "28,30": 57.935343, "28,32": 59.930786, "28,33": 60.931056, "28,34": 61.928345, "28,36": 63.927966, 
+            "92,143": 235.043930, "92,146": 238.050788
+        };
+
+        function getIdealN(Z) {
+            if (Z < 20) return Z; 
+            return Math.round(Z * (1 + 0.0005 * Z * Z / 100 + 0.05));
+        }
+
+        function getTheoreticalMass(Z, N) {
+            const A = Z + N;
+            const a_v=15.75, a_s=17.8, a_c=0.711, a_a=23.7, a_p=11.18;
+            let BE = (a_v*A) - (a_s*Math.pow(A,2/3)) - (a_c*Z*(Z-1)/Math.pow(A,1/3)) - (a_a*Math.pow(A-2*Z,2)/A);
+            if (A%2===0) BE += (Z%2===0 && N%2===0) ? a_p/Math.sqrt(A) : -a_p/Math.sqrt(A);
+            return (Z * MH + N * MN) - (Math.max(0, BE) / U_TO_MEV);
+        }
+
+        const baselineData = [];
+        for (let a=2; a<=240; a++) {
+            let zOpt = Math.round(a / (2 + 0.015 * Math.pow(a, 2/3)));
+            let nOpt = a - zOpt;
+            const mass = isotopeData[`${zOpt},${nOpt}`] || getTheoreticalMass(zOpt, nOpt);
+            const res = ( (zOpt * MH + nOpt * MN) - mass ) * U_TO_MEV / a;
+            baselineData.push({x: a, y: res});
+        }
+
+        const ctx = document.getElementById('bindingEnergyChart').getContext('2d');
+        const beChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                datasets: [
+                    { label: 'خط الاستقرار', data: baselineData, borderColor: '#cbd5e1', borderWidth: 1.5, pointRadius: 0, fill: false, tension: 0.1 },
+                    { type: 'scatter', label: 'النواة الحالية', data: [{x: 62, y: 8.7946}], backgroundColor: '#ef4444', pointRadius: 6, z: 10 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { type: 'linear', title: { display: true, text: 'العدد الكتلي (A)', font: { family: 'Cairo', size: 10 } } },
+                    y: { title: { display: true, text: 'BE/A (MeV)', font: { family: 'Cairo', size: 10 } }, min: 0, max: 10 }
+                }
+            }
+        });
+
+        const zSlider = document.getElementById('z-slider'), nSlider = document.getElementById('n-slider');
+        const linkCheck = document.getElementById('link-stability'), calcMassInput = document.getElementById('calc-mass');
+        const isotopeListDiv = document.getElementById('isotope-list');
+
+        function update(isManualN = false) {
+            let z = parseInt(zSlider.value), n = parseInt(nSlider.value);
+            
+            // إصلاح الخطأ البرمجي: التحقق من وجود event
+            const triggerId = (window.event && window.event.target) ? window.event.target.id : null;
+
+            if (linkCheck.checked && !isManualN && triggerId === 'z-slider') {
+                n = getIdealN(z); nSlider.value = n;
+            }
+            const a = z + n, key = `${z},${n}`;
+            
+            // التحقق من وجود العناصر قبل تعيين قيمها لتجنب TypeError
+            const elZLabel = document.getElementById('z-val-label');
+            const elNLabel = document.getElementById('n-val-label');
+            const elADisplay = document.getElementById('a-val-display');
+            const elNZRatio = document.getElementById('nz-ratio');
+            const elSymbol = document.getElementById('element-symbol');
+            const elName = document.getElementById('element-name');
+            const elMass = document.getElementById('element-mass');
+            const elZIcon = document.getElementById('element-z');
+            const elTotalBE = document.getElementById('total-be');
+            const elBePerA = document.getElementById('be-per-a');
+            const elResDM = document.getElementById('res-dm');
+            const elStability = document.getElementById('stability-alert');
+            const elPeak = document.getElementById('peak-indicator');
+            const elBeContainer = document.getElementById('be-container');
+
+            if(elZLabel) elZLabel.textContent = z;
+            if(elNLabel) elNLabel.textContent = n;
+            if(elADisplay) elADisplay.textContent = a;
+            if(elNZRatio) elNZRatio.textContent = z>0 ? (n/z).toFixed(2) : 0;
+            if(elSymbol) elSymbol.textContent = symbols[z] || "?";
+            if(elName) elName.textContent = arabicNames[z] || "مجهول";
+            if(elMass) elMass.textContent = a;
+            if(elZIcon) elZIcon.textContent = z;
+            
+            let mass = isotopeData[key] || getTheoreticalMass(z, n);
+            if(calcMassInput) calcMassInput.value = mass.toFixed(6);
+
+            const dm = (z * MH + n * MN) - mass;
+            const be = dm * U_TO_MEV;
+            const bea = a > 0 ? be / a : 0;
+
+            if(elTotalBE) elTotalBE.textContent = be.toFixed(2);
+            if(elBePerA) elBePerA.textContent = bea.toFixed(4);
+            if(elResDM) elResDM.textContent = dm.toFixed(6) + " u";
+
+            const isNi62 = (z===28 && n===34);
+            if(elPeak) elPeak.classList.toggle('hidden', !isNi62);
+            if(elBeContainer) elBeContainer.classList.toggle('peak-glow', isNi62);
+            
+            if (elStability) {
+                if (isNi62) {
+                    elStability.textContent = "النيكل-62: صاحب القمة المطلقة في طاقة الربط.";
+                    elStability.className = "mt-2 p-2 rounded text-[10px] font-bold text-center bg-emerald-500 text-white";
+                } else {
+                    elStability.textContent = a < 62 ? "نواة خفيفة (تميل للاندماج)." : "نواة ثقيلة (تميل للانشطار).";
+                    elStability.className = "mt-2 p-2 rounded text-[10px] font-bold text-center bg-slate-100 text-slate-700";
+                }
+            }
+
+            // تحديث النظائر
+            if (isotopeListDiv) {
+                isotopeListDiv.innerHTML = "";
+                Object.keys(isotopeData).forEach(k => {
+                    const [iz, inu] = k.split(',').map(Number);
+                    if (iz === z) {
+                        const btn = document.createElement('button');
+                        btn.className = `isotope-btn ${inu === n ? 'isotope-active' : 'bg-white text-slate-700'}`;
+                        btn.innerHTML = `<sup>${iz+inu}</sup>${symbols[z]}`;
+                        btn.onclick = () => { nSlider.value = inu; update(true); };
+                        isotopeListDiv.appendChild(btn);
+                    }
+                });
+            }
+
+            beChart.data.datasets[1].data = [{x: a, y: Math.max(0, bea)}];
+            beChart.update('none');
+        }
+
+        calcMassInput.addEventListener('input', () => {
+            const z = parseInt(zSlider.value), n = parseInt(nSlider.value), m = parseFloat(calcMassInput.value);
+            if(isNaN(m)) return;
+            const a = z+n;
+            const dm = (z*MH + n*MN) - m, bea = a > 0 ? (dm*U_TO_MEV)/a : 0;
+            document.getElementById('res-dm').textContent = dm.toFixed(6) + " u";
+            document.getElementById('be-per-a').textContent = bea.toFixed(4);
+            beChart.data.datasets[1].data = [{x: a, y: bea}];
+            beChart.update('none');
+        });
+
+        zSlider.oninput = () => update(false);
+        nSlider.oninput = () => update(true);
+        linkCheck.onchange = () => update(false);
+        window.onload = () => update(false);
+    </script>
+</body>
+</html>

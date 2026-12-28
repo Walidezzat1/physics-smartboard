@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة التدفق المغناطيسي | إعداد أ/ وليد عزت</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .math-font {
+            font-family: 'Times New Roman', Times, serif;
+            direction: ltr;
+            display: inline-block;
+        }
+        canvas {
+            background: linear-gradient(to bottom, #1e293b, #0f172a);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+            cursor: grab;
+            touch-action: none;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        .slider-thumb {
+            accent-color: #3b82f6;
+        }
+        /* تصميم شريط التمرير في حال كانت الشاشة صغيرة جداً */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<!-- استخدام h-[100dvh] لمنع التمرير وجعلها بحجم الشاشة بالضبط -->
+<body class="h-[100dvh] w-full flex flex-col overflow-hidden p-2 md:p-4 gap-3 text-slate-800">
+
+    <!-- Header (مدمج لتقليل المساحة) -->
+    <header class="shrink-0 bg-white rounded-xl shadow-sm p-3 text-center border-t-4 border-blue-600">
+        <h1 class="text-2xl md:text-3xl font-bold text-slate-800 mb-1">محاكاة وحاسبة التدفق المغناطيسي</h1>
+        <h2 class="text-lg font-bold text-blue-700 mb-1">إعداد الموجه الفني للفيزياء أ/ وليد عزت</h2>
+        <p class="text-sm text-slate-500">التدفق (<span class="math-font">Φ</span>) يساوي عدد خطوط المجال المغناطيسي التي تنفذ عمودياً من مساحة السطح</p>
+    </header>
+
+    <!-- Main Content Layout -->
+    <main class="flex-1 min-h-0 w-full max-w-[1400px] mx-auto flex flex-col lg:flex-row gap-4">
+        
+        <!-- Right Column: Controls & Calculator -->
+        <div class="w-full lg:w-4/12 flex flex-col gap-3 overflow-y-auto custom-scrollbar pr-1">
+            
+            <!-- Calculator Panel -->
+            <div class="bg-white rounded-xl shadow-sm p-4 shrink-0">
+                <h2 class="text-lg font-bold mb-3 flex items-center text-blue-700">
+                    <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                    لوحة التحكم
+                </h2>
+
+                <!-- Mode Selection -->
+                <div class="flex space-x-4 space-x-reverse mb-4 bg-slate-100 p-1 rounded-lg">
+                    <button id="btn-surface" class="flex-1 py-1.5 px-3 rounded-md text-sm font-semibold bg-white shadow-sm text-blue-600 transition-all" onclick="setMode('surface')">سطح واحد</button>
+                    <button id="btn-coil" class="flex-1 py-1.5 px-3 rounded-md text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all" onclick="setMode('coil')">ملف (عدة لفات)</button>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- B -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <label class="font-semibold text-xs text-slate-600">شدة المجال المغناطيسي <span class="math-font text-blue-600">(B)</span></label>
+                            <span id="b-val" class="font-bold text-sm text-blue-600 dir-ltr">1.0 T</span>
+                        </div>
+                        <input type="range" id="b-slider" min="0" max="10" step="0.5" value="4.0" class="w-full slider-thumb h-1.5">
+                    </div>
+
+                    <!-- A -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <label class="font-semibold text-xs text-slate-600">مساحة السطح <span class="math-font text-emerald-600">(A)</span></label>
+                            <span id="a-val" class="font-bold text-sm text-emerald-600 dir-ltr">1.0 m²</span>
+                        </div>
+                        <input type="range" id="a-slider" min="0.5" max="5" step="0.5" value="1.0" class="w-full slider-thumb h-1.5">
+                    </div>
+
+                    <!-- Theta -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <label class="font-semibold text-xs text-slate-600">الزاوية (مع العمودي) <span class="math-font text-purple-600">(θ)</span></label>
+                            <span id="theta-val" class="font-bold text-sm text-purple-600 dir-ltr">0°</span>
+                        </div>
+                        <input type="range" id="theta-slider" min="0" max="360" step="1" value="0" class="w-full slider-thumb h-1.5">
+                    </div>
+
+                    <!-- N -->
+                    <div id="n-container" class="opacity-50 pointer-events-none transition-opacity duration-300">
+                        <div class="flex justify-between mb-1">
+                            <label class="font-semibold text-xs text-slate-600">عدد اللفات <span class="math-font text-amber-600">(N)</span></label>
+                            <span id="n-val" class="font-bold text-sm text-amber-600 dir-ltr">1</span>
+                        </div>
+                        <input type="range" id="n-slider" min="1" max="50" step="1" value="10" class="w-full slider-thumb h-1.5">
+                    </div>
+                </div>
+
+                <!-- Result Box -->
+                <div class="mt-5 p-3 bg-slate-800 rounded-lg text-center text-white relative overflow-hidden">
+                    <p class="text-xs text-slate-300 mb-1 relative z-10">التدفق المغناطيسي الكلي (<span class="math-font text-yellow-400">Φ</span>)</p>
+                    <div class="text-3xl font-bold text-yellow-400 relative z-10 dir-ltr">
+                        <span id="result-flux">0.00</span> <span class="text-lg text-yellow-200">Wb</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Theory Panel -->
+            <div class="bg-white rounded-xl shadow-sm p-4 shrink-0 mt-auto">
+                <div id="law-surface" class="p-2 bg-blue-50 border-r-4 border-blue-500 rounded text-center">
+                    <p class="text-xs font-semibold mb-1 text-slate-600">القانون:</p>
+                    <p class="text-lg math-font font-bold text-blue-800">Φ = B · A · cos(θ)</p>
+                </div>
+                <div id="law-coil" class="p-2 bg-amber-50 border-r-4 border-amber-500 rounded text-center hidden">
+                    <p class="text-xs font-semibold mb-1 text-slate-600">القانون:</p>
+                    <p class="text-lg math-font font-bold text-amber-800">Φ = N · B · A · cos(θ)</p>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Left Column: Canvas Simulation -->
+        <div class="w-full lg:w-8/12 bg-white rounded-xl shadow-sm p-3 flex flex-col h-full min-h-0">
+            <h2 class="text-lg font-bold mb-2 flex items-center text-slate-700 shrink-0 px-1">
+                <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                شاشة المحاكاة <span class="text-sm font-normal text-slate-400 mr-2">(منظور جانبي)</span>
+                <span class="text-xs font-normal text-white bg-blue-500 px-2 py-1 rounded ml-auto hidden md:inline animate-pulse">اسحب بالماوس للتدوير</span>
+            </h2>
+            
+            <div class="flex-1 relative rounded-lg overflow-hidden bg-slate-900 border-2 border-slate-800 min-h-[300px]">
+                <canvas id="simCanvas" class="w-full h-full absolute inset-0"></canvas>
+                
+                <!-- Legend -->
+                <div class="absolute top-3 left-3 bg-slate-800/80 p-2.5 rounded shadow-lg text-white text-xs space-y-2 backdrop-blur-md border border-slate-600 pointer-events-none">
+                    <div class="flex items-center"><span class="w-3 h-0.5 bg-blue-500 ml-2 inline-block"></span> خطوط تنفذ من السطح</div>
+                    <div class="flex items-center"><span class="w-3 h-0.5 bg-blue-500/30 ml-2 inline-block"></span> خطوط ضائعة</div>
+                    <div class="flex items-center"><span class="w-3 h-3 border-2 border-amber-500 rounded-full ml-2 inline-block"></span> السطح (A)</div>
+                    <div class="flex items-center"><span class="w-3 h-0 border border-dashed border-emerald-400 ml-2 inline-block"></span> المساحة الفعالة</div>
+                    <div class="flex items-center"><span class="w-3 h-0.5 bg-red-500 ml-2 inline-block relative"><span class="absolute right-full -top-1 border-[3px] border-transparent border-r-red-500"></span></span> متجه العمودي (n)</div>
+                    
+                    <div id="lines-count-badge" class="mt-2 pt-2 border-t border-slate-600 text-blue-300 font-bold text-center">
+                        الخطوط النافذة: 0
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        let currentMode = 'surface'; 
+        
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const sliders = {
+            B: document.getElementById('b-slider'),
+            A: document.getElementById('a-slider'),
+            theta: document.getElementById('theta-slider'),
+            N: document.getElementById('n-slider')
+        };
+        
+        const displays = {
+            B: document.getElementById('b-val'),
+            A: document.getElementById('a-val'),
+            theta: document.getElementById('theta-val'),
+            N: document.getElementById('n-val'),
+            Flux: document.getElementById('result-flux')
+        };
+
+        const uiElements = {
+            nContainer: document.getElementById('n-container'),
+            btnSurface: document.getElementById('btn-surface'),
+            btnCoil: document.getElementById('btn-coil'),
+            lawSurface: document.getElementById('law-surface'),
+            lawCoil: document.getElementById('law-coil'),
+            linesCount: document.getElementById('lines-count-badge')
+        };
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            drawSimulation();
+        }
+        
+        window.addEventListener('resize', resizeCanvas);
+
+        function setMode(mode) {
+            currentMode = mode;
+            if(mode === 'surface') {
+                uiElements.btnSurface.className = "flex-1 py-1.5 px-3 rounded-md text-sm font-semibold bg-white shadow-sm text-blue-600 transition-all";
+                uiElements.btnCoil.className = "flex-1 py-1.5 px-3 rounded-md text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all";
+                uiElements.nContainer.classList.add('opacity-50', 'pointer-events-none');
+                uiElements.lawSurface.classList.remove('hidden');
+                uiElements.lawCoil.classList.add('hidden');
+            } else {
+                uiElements.btnCoil.className = "flex-1 py-1.5 px-3 rounded-md text-sm font-semibold bg-white shadow-sm text-blue-600 transition-all";
+                uiElements.btnSurface.className = "flex-1 py-1.5 px-3 rounded-md text-sm font-semibold text-slate-500 hover:text-slate-700 transition-all";
+                uiElements.nContainer.classList.remove('opacity-50', 'pointer-events-none');
+                uiElements.lawCoil.classList.remove('hidden');
+                uiElements.lawSurface.classList.add('hidden');
+            }
+            updateAndDraw();
+        }
+
+        function drawArrow(context, fromx, fromy, tox, toy, headlen = 8) {
+            const dx = tox - fromx;
+            const dy = toy - fromy;
+            const angle = Math.atan2(dy, dx);
+            context.beginPath();
+            context.moveTo(fromx, fromy);
+            context.lineTo(tox, toy);
+            context.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+            context.moveTo(tox, toy);
+            context.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+            context.stroke();
+        }
+
+        function updateAndDraw() {
+            const B = parseFloat(sliders.B.value);
+            const A = parseFloat(sliders.A.value);
+            const thetaDeg = parseFloat(sliders.theta.value);
+            const N = currentMode === 'coil' ? parseInt(sliders.N.value) : 1;
+            
+            displays.B.innerText = B.toFixed(1) + " T";
+            displays.A.innerText = A.toFixed(1) + " m²";
+            displays.theta.innerText = thetaDeg + "°";
+            displays.N.innerText = currentMode === 'coil' ? N : 1;
+
+            const thetaRad = thetaDeg * (Math.PI / 180);
+            let cosTheta = Math.cos(thetaRad);
+            if (Math.abs(cosTheta) < 1e-10) cosTheta = 0; 
+            
+            const flux = N * B * A * cosTheta;
+            
+            displays.Flux.innerText = flux.toFixed(2);
+            if (flux < 0) displays.Flux.classList.replace('text-yellow-400', 'text-red-400');
+            else displays.Flux.classList.replace('text-red-400', 'text-yellow-400');
+
+            drawSimulation(B, A, thetaRad, N);
+        }
+
+        function drawSimulation(B = parseFloat(sliders.B.value), A = parseFloat(sliders.A.value), thetaRad = parseFloat(sliders.theta.value) * (Math.PI / 180), N = currentMode === 'coil' ? parseInt(sliders.N.value) : 1) {
+            const rect = canvas.getBoundingClientRect();
+            if(rect.width === 0) return; // منع الرسم قبل تحميل الشاشة
+            const w = rect.width;
+            const h = rect.height;
+            const cx = w / 2;
+            const cy = h / 2;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // المقياس الذي يربط المساحة والتدفق لضمان دقة عدد الخطوط
+            const SCALE = 40; 
+            const baseSize = (A * SCALE) / 2; 
+            
+            const projectedHalfHeight = baseSize * Math.abs(Math.cos(thetaRad));
+            let penetratingCount = 0;
+
+            if (B > 0) {
+                const spacing = SCALE / B; 
+                const expectedFlux = Math.round(B * A);
+                const offset = (expectedFlux % 2 === 0) ? (spacing / 2) : 0;
+                const numLinesHalf = Math.ceil((h / 2) / spacing) + 1;
+                
+                for (let i = -numLinesHalf; i <= numLinesHalf; i++) {
+                    const y = cy + i * spacing + offset;
+                    
+                    if (y > -10 && y < h + 10) {
+                        const isPenetrating = Math.abs(y - cy) <= projectedHalfHeight + 0.001;
+                        if (isPenetrating) {
+                            ctx.strokeStyle = 'rgba(59, 130, 246, 0.9)'; 
+                            ctx.lineWidth = 2.5;
+                            penetratingCount++;
+                        } else {
+                            ctx.strokeStyle = 'rgba(59, 130, 246, 0.2)'; 
+                            ctx.lineWidth = 1;
+                        }
+                        drawArrow(ctx, 30, y, w - 30, y, 10);
+                    }
+                }
+            }
+            
+            uiElements.linesCount.innerText = `الخطوط النافذة: ${penetratingCount}`;
+
+            // المساحة الفعالة (الخط الأخضر المتقطع)
+            if (projectedHalfHeight > 0.5) {
+                const projX = cx - Math.max(baseSize * 1.5, 50);
+                ctx.beginPath();
+                ctx.moveTo(projX, cy - projectedHalfHeight);
+                ctx.lineTo(projX, cy + projectedHalfHeight);
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                ctx.beginPath();
+                ctx.moveTo(projX - 4, cy - projectedHalfHeight);
+                ctx.lineTo(projX + 4, cy - projectedHalfHeight);
+                ctx.moveTo(projX - 4, cy + projectedHalfHeight);
+                ctx.lineTo(projX + 4, cy + projectedHalfHeight);
+                ctx.stroke();
+            }
+
+            // رسم السطح أو الملف
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(-thetaRad);
+
+            let loopsToDraw = 1;
+            let offsetStep = 0;
+            if (currentMode === 'coil') {
+                loopsToDraw = Math.min(N, 12); 
+                offsetStep = 3;
+            }
+
+            for(let i = 0; i < loopsToDraw; i++) {
+                const xOffset = (i - loopsToDraw / 2) * offsetStep;
+                ctx.beginPath();
+                ctx.ellipse(xOffset, 0, Math.max(baseSize * 0.15, 3), baseSize, 0, 0, 2 * Math.PI);
+                ctx.fillStyle = 'rgba(245, 158, 11, 0.3)';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                if (i === loopsToDraw - 1) ctx.strokeStyle = '#f59e0b';
+                else ctx.strokeStyle = '#b45309';
+                ctx.stroke();
+            }
+
+            // متجه العمودي
+            ctx.strokeStyle = '#ef4444'; 
+            ctx.fillStyle = '#ef4444';
+            ctx.lineWidth = 2.5;
+            drawArrow(ctx, 0, 0, baseSize * 1.2 + 10, 0, 8);
+            
+            ctx.font = '14px Cairo';
+            ctx.save();
+            ctx.translate(baseSize * 1.2 + 20, 0);
+            ctx.rotate(thetaRad); 
+            ctx.fillText('n', 0, 4);
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        // التدوير عبر الفأرة واللمس
+        let isDragging = false;
+        let lastX = 0;
+
+        function handleDragStart(e) {
+            isDragging = true;
+            lastX = e.clientX || (e.touches && e.touches[0].clientX);
+            canvas.style.cursor = 'grabbing';
+        }
+
+        function handleDragEnd() { 
+            isDragging = false; 
+            canvas.style.cursor = 'grab';
+        }
+
+        function handleDragMove(e) {
+            if (!isDragging) return;
+            const currentX = e.clientX || (e.touches && e.touches[0].clientX);
+            const deltaX = currentX - lastX;
+            lastX = currentX;
+
+            let currentTheta = parseFloat(sliders.theta.value);
+            let newTheta = currentTheta + (deltaX * 0.6); 
+
+            if (newTheta >= 360) newTheta -= 360;
+            if (newTheta < 0) newTheta += 360;
+
+            sliders.theta.value = Math.round(newTheta);
+            updateAndDraw();
+        }
+
+        canvas.addEventListener('mousedown', handleDragStart);
+        window.addEventListener('mouseup', handleDragEnd);
+        window.addEventListener('mousemove', handleDragMove);
+
+        canvas.addEventListener('touchstart', handleDragStart, {passive: true});
+        window.addEventListener('touchend', handleDragEnd);
+        canvas.addEventListener('touchmove', (e) => {
+            if (isDragging) {
+                e.preventDefault(); 
+                handleDragMove(e);
+            }
+        }, {passive: false});
+
+        Object.values(sliders).forEach(slider => {
+            slider.addEventListener('input', updateAndDraw);
+        });
+
+        // تهيئة مبدئية
+        window.onload = () => {
+            setTimeout(() => {
+                resizeCanvas();
+                updateAndDraw();
+            }, 100);
+        };
+    </script>
+</body>
+</html>

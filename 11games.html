@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة الخداع الذكي - فيزياء</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .screen { display: none; }
+        .screen.active { display: flex; }
+    </style>
+
+    <!-- Firebase Import Map -->
+    <script type="importmap">
+      {
+        "imports": {
+          "firebase/app": "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js",
+          "firebase/auth": "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js",
+          "firebase/firestore": "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"
+        }
+      }
+    </script>
+</head>
+<body class="min-h-screen bg-slate-900 text-slate-100 selection:bg-purple-500/30 overflow-x-hidden flex flex-col">
+
+    <!-- Header for active games -->
+    <header id="gameHeader" class="hidden w-full bg-slate-800/80 backdrop-blur border-b border-slate-700 p-4 justify-between items-center sticky top-0 z-50">
+        <div class="flex flex-col md:flex-row items-center gap-2 md:gap-4 w-full">
+             <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+                <div class="flex items-center gap-2">
+                     <i data-lucide="trophy" class="text-yellow-400"></i>
+                    <span class="font-bold" id="headerQuestionCounter">سؤال 1 / 25</span>
+                </div>
+                 <div class="text-slate-400 font-mono block md:hidden" id="headerRoomCodeMobile">الغرفة: ----</div>
+            </div>
+             <div class="flex-1 text-center text-sm text-slate-400 hidden md:block">
+                 <p>إعداد الموجه الفني للفيزياء: أ/ وليد عزت</p>
+                 <p>لطلاب الصف الحادي عشر</p>
+             </div>
+            <div class="text-slate-400 font-mono hidden md:block" id="headerRoomCode">الغرفة: ----</div>
+        </div>
+         <div class="w-full text-center text-xs text-slate-400 block md:hidden mt-2 border-t border-slate-700 pt-2">
+             <p>إعداد الموجه الفني للفيزياء: أ/ وليد عزت | لطلاب الصف الحادي عشر</p>
+        </div>
+    </header>
+
+    <!-- 1. LOADING SCREEN -->
+    <div id="screen-loading" class="screen active flex-1 items-center justify-center p-4">
+        <div class="text-white p-8 text-center text-xl flex flex-col items-center gap-4">
+            <i data-lucide="loader-2" class="animate-spin w-12 h-12 text-purple-500"></i>
+            جاري تحميل بيئة اللعب والاتصال بالخوادم...
+        </div>
+    </div>
+
+    <!-- 2. HOME SCREEN -->
+    <div id="screen-home" class="screen flex-1 items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700 animate-fade-in relative overflow-hidden">
+            <!-- Decorative Elements -->
+            <div class="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl -z-10"></div>
+            <div class="absolute bottom-0 left-0 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl -z-10"></div>
+
+            <div class="text-center mb-6 border-b border-slate-700/50 pb-6">
+                 <div class="inline-block bg-gradient-to-br from-purple-500 to-blue-500 p-4 rounded-full mb-4 shadow-lg shadow-purple-500/30">
+                    <i data-lucide="trophy" class="w-12 h-12 text-white"></i>
+                </div>
+                <h1 class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400 mb-2">
+                    الخداع الذكي
+                </h1>
+                <h2 class="text-xl font-bold text-slate-300">فيزياء - الصف الحادي عشر</h2>
+                <p class="text-sm text-slate-400 mt-2 bg-slate-900/50 py-2 rounded-lg border border-slate-700/50">
+                    إعداد الموجه الفني للفيزياء:<br><span class="text-purple-300 font-bold text-lg">أ/ وليد عزت</span>
+                </p>
+            </div>
+
+            <div id="homeError" class="hidden bg-red-500/20 text-red-400 p-3 rounded-lg text-center mb-4 text-sm font-bold border border-red-500/30"></div>
+
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-2">اسمك في اللعبة</label>
+                    <input type="text" id="playerNameInput" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all placeholder:text-slate-600" placeholder="أدخل اسمك (مثال: محمد)..." maxlength="15">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="window.createRoom()" class="group flex flex-col items-center justify-center bg-gradient-to-br from-purple-600 to-purple-800 hover:from-purple-500 hover:to-purple-700 border border-purple-500/50 text-white p-4 rounded-xl transition-all font-bold shadow-lg shadow-purple-900/50">
+                        <i data-lucide="plus-circle" class="mb-2 group-hover:scale-110 transition-transform"></i>
+                        <span>إنشاء غرفة</span>
+                        <span class="text-[10px] font-normal text-purple-200 mt-1">للمعلم / المضيف</span>
+                    </button>
+                    
+                    <div class="flex flex-col space-y-2">
+                        <input type="text" id="roomCodeInput" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-center text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-mono tracking-[0.3em] h-full placeholder:text-slate-600 placeholder:tracking-normal placeholder:text-sm uppercase" placeholder="رمز الغرفة" maxlength="4">
+                        <button onclick="window.joinRoom()" class="group flex flex-col items-center justify-center bg-gradient-to-br from-blue-600 to-blue-800 hover:from-blue-500 hover:to-blue-700 border border-blue-500/50 text-white p-2 rounded-xl transition-all font-bold h-full py-2 shadow-lg shadow-blue-900/50">
+                            <i data-lucide="log-in" class="mb-1 group-hover:translate-x-1 transition-transform"></i>
+                            <span>انضمام</span>
+                            <span class="text-[10px] font-normal text-blue-200 mt-1">للطلاب</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. LOBBY SCREEN -->
+    <div id="screen-lobby" class="screen flex-1 p-4 md:p-8">
+        <div class="max-w-4xl mx-auto w-full space-y-8 animate-fade-in">
+            <!-- Credits Banner -->
+             <div class="w-full bg-slate-800/50 border border-slate-700 rounded-xl p-4 text-center">
+                 <p class="text-slate-300 font-bold">لعبة المراجعة التفاعلية لمادة الفيزياء - الصف الحادي عشر</p>
+                 <p class="text-sm text-slate-400 mt-1">إعداد الموجه الفني: <span class="text-purple-400">أ/ وليد عزت</span></p>
+             </div>
+
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 text-center flex flex-col md:flex-row justify-between items-center gap-6 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 rounded-full blur-3xl -z-10"></div>
+                
+                <div class="flex-1">
+                    <h2 class="text-2xl font-bold text-slate-300 mb-2">رمز الغرفة للطلاب:</h2>
+                    <div class="bg-slate-900 border border-slate-700 inline-flex items-center rounded-xl p-2 pr-6">
+                        <span id="lobbyRoomCode" class="text-5xl font-black tracking-[0.2em] text-yellow-400 font-mono uppercase">----</span>
+                        <button onclick="window.copyRoomCode()" class="mr-4 text-slate-400 hover:text-white p-3 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm transition-colors border border-slate-600" title="نسخ الرمز">
+                            <i data-lucide="copy" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+                    <p class="text-sm text-slate-400 mt-3">اطلب من الطلاب الدخول للرابط وإدخال هذا الرمز</p>
+                </div>
+                
+                <div id="lobbyHostControls" class="w-full md:w-auto"></div>
+            </div>
+
+            <div>
+                <div class="flex justify-between items-end mb-4 border-b border-slate-700 pb-2">
+                    <h3 class="text-xl font-bold flex items-center gap-2">
+                        <i data-lucide="users" class="text-purple-400"></i> الطلاب المتصلون
+                    </h3>
+                    <span class="bg-slate-800 text-slate-300 px-3 py-1 rounded-full text-sm font-bold border border-slate-700">
+                        <span id="lobbyPlayersCount">0</span> / 30
+                    </span>
+                </div>
+                <div id="lobbyPlayersList" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    <!-- Players will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. WRITE FAKES SCREEN -->
+    <div id="screen-fakes" class="screen flex-1 p-4 flex-col justify-center max-w-3xl mx-auto w-full animate-fade-in space-y-8">
+        <div class="text-center space-y-6">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-purple-500/20 text-purple-400 mb-2">
+                <i data-lucide="pen-tool" class="w-8 h-8"></i>
+            </div>
+            <h2 id="fakesQuestionText" class="text-3xl md:text-4xl font-black leading-relaxed text-white"></h2>
+        </div>
+        <div id="fakesInputArea" class="w-full">
+            <!-- Will show input or waiting state -->
+        </div>
+    </div>
+
+    <!-- 5. VOTING SCREEN -->
+    <div id="screen-voting" class="screen flex-1 p-4 flex-col max-w-4xl mx-auto w-full animate-fade-in space-y-8 mt-8">
+        <div class="text-center space-y-4">
+             <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-500/20 text-blue-400 mb-2">
+                <i data-lucide="mouse-pointer-click" class="w-8 h-8"></i>
+            </div>
+            <h2 id="votingQuestionText" class="text-2xl md:text-3xl font-black leading-relaxed text-white"></h2>
+            <div class="bg-purple-900/30 border border-purple-500/30 inline-block px-6 py-2 rounded-full mt-4">
+                <p class="text-purple-300 font-bold">اختر الإجابة الصحيحة واحذر من فخاخ زملائك!</p>
+            </div>
+        </div>
+        <div id="votingArea" class="w-full mt-8">
+            <!-- Options or waiting state -->
+        </div>
+    </div>
+
+    <!-- 6. ROUND RESULTS SCREEN -->
+    <div id="screen-round" class="screen flex-1 p-4 flex-col max-w-5xl mx-auto w-full animate-fade-in space-y-6 mt-4 pb-24">
+        <div class="bg-slate-800 p-6 md:p-8 rounded-3xl border-2 border-purple-500/30 text-center relative overflow-hidden shadow-2xl">
+            <div class="absolute -top-10 -right-10 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl"></div>
+            
+            <h3 class="text-lg text-slate-400 font-bold mb-3 flex items-center justify-center gap-2">
+                <i data-lucide="help-circle" class="w-5 h-5"></i> السؤال:
+            </h3>
+            <p id="roundQuestionText" class="text-2xl md:text-3xl font-bold text-white leading-relaxed max-w-3xl mx-auto"></p>
+            
+            <div class="mt-8">
+                <p class="text-sm text-slate-400 mb-2">الإجابة الصحيحة هي:</p>
+                <div id="roundCorrectAnswerText" class="inline-block bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-2 border-green-500 text-green-400 px-8 py-4 rounded-2xl font-black text-2xl md:text-3xl shadow-[0_0_20px_rgba(34,197,94,0.2)]">
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-4">
+                <h4 class="text-xl font-bold text-blue-400 flex items-center gap-2 border-b border-slate-700 pb-2">
+                    <i data-lucide="activity"></i> مجريات الجولة
+                </h4>
+                <div id="roundEventsList" class="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar"></div>
+            </div>
+
+            <div class="bg-slate-800 rounded-2xl p-6 border border-slate-700 h-fit sticky top-24 shadow-xl">
+                <h4 class="text-xl font-bold mb-4 flex items-center text-yellow-400 border-b border-slate-700 pb-2">
+                    <i data-lucide="trophy" class="w-5 h-5 ml-2"></i> ترتيب الطلاب
+                </h4>
+                <div id="roundLeaderboard" class="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar"></div>
+            </div>
+        </div>
+
+        <div id="roundHostControls"></div>
+    </div>
+
+    <!-- 7. FINAL RESULTS SCREEN -->
+    <div id="screen-final" class="screen flex-1 p-4 flex-col items-center justify-start pt-10 w-full animate-fade-in overflow-y-auto">
+        <div class="w-full max-w-3xl space-y-8 text-center pb-10">
+           <div class="relative inline-block">
+               <div class="absolute inset-0 bg-yellow-500/20 blur-3xl rounded-full"></div>
+               <i data-lucide="trophy" class="w-40 h-40 mx-auto text-yellow-400 drop-shadow-[0_0_40px_rgba(250,204,21,0.8)] relative z-10 animate-pulse"></i>
+           </div>
+           
+           <div class="space-y-2">
+               <h2 class="text-5xl font-black text-white">نهاية اللعبة!</h2>
+               <p class="text-xl text-slate-400">مراجعة فيزياء الحادي عشر - أ/ وليد عزت</p>
+           </div>
+           
+           <div class="bg-gradient-to-b from-purple-900/40 to-slate-900 border border-purple-500/30 rounded-3xl p-8 shadow-2xl mt-8">
+               <h3 class="text-2xl text-purple-300 font-bold mb-6">المركز الأول</h3>
+               <p id="finalWinnerText" class="text-4xl md:text-5xl font-black text-white drop-shadow-lg mb-8"></p>
+               
+               <div class="w-full h-px bg-gradient-to-r from-transparent via-purple-500/50 to-transparent mb-8"></div>
+               
+               <h4 class="text-lg font-bold text-slate-300 mb-4 text-right">الترتيب النهائي:</h4>
+               <div id="finalLeaderboard" class="space-y-3 text-right"></div>
+           </div>
+
+           <button onclick="window.location.reload()" class="group bg-slate-700 hover:bg-slate-600 text-white px-8 py-4 rounded-xl font-bold text-xl transition-all border border-slate-600 flex items-center justify-center gap-2 mx-auto">
+                <i data-lucide="home" class="group-hover:-translate-y-1 transition-transform"></i>
+                العودة للصفحة الرئيسية
+          </button>
+        </div>
+    </div>
+
+    <style>
+        /* Custom Scrollbar for lists */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5); 
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3); 
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5); 
+        }
+    </style>
+
+    <script type="module">
+        import { initializeApp } from 'firebase/app';
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, arrayUnion } from 'firebase/firestore';
+
+        // ==========================================
+        // 1. QUESTION BANK GENERATOR
+        // ==========================================
+        const REAL_PHYSICS_QUESTIONS = [
+            { q: "الكمية الفيزيائية التي يمكن من خلالها تحديد مدى سخونة جسم ما أو برودته", a: "درجة الحرارة" },
+            { q: "تساوي متوسط طاقة حركة الجزيء الواحد في المادة", a: "درجة الحرارة" },
+            { q: "درجة الحرارة التي تنعدم عندها الطاقة الحركية لجزيئات المادة نظرياً", a: "الصفر المطلق" },
+            { q: "الطاقة المنتقلة بين جسمين نتيجة اختلاف درجتي حرارتهما", a: "الحرارة" },
+            { q: "كمية الحرارة اللازمة لرفع درجة حرارة كيلوجرام واحد من المادة درجة سيليزية واحدة", a: "السعة الحرارية النوعية" },
+            { q: "الحالة التي يتساوى فيها معدل انتقال الحرارة بين جسمين متلامسين", a: "الاتزان الحراري" },
+            { q: "جهاز يستخدم لقياس التغير في درجات الحرارة", a: "الترمومتر" },
+            { q: "مادة سعتها الحرارية النوعية هي الأكبر وتستخدم بكثرة في تبريد المحركات", a: "الماء" },
+            { q: "انتقال الحرارة من خلال تلامس الجزيئات ويحدث غالباً في المواد الصلبة", a: "التوصيل الحراري" },
+            { q: "انتقال الحرارة عن طريق حركة الموائع (السوائل والغازات)", a: "الحمل الحراري" },
+            { q: "انتقال الحرارة في الفراغ دون الحاجة لوسط مادي ناقل", a: "الإشعاع الحراري" },
+            { q: "كمية الحرارة اللازمة لتحويل 1 كجم من المادة من الحالة الصلبة للسائلة دون تغير درجة الحرارة", a: "الحرارة الكامنة للانصهار" },
+            { q: "النسبة بين سرعة الضوء في الفراغ وسرعته في أي وسط شفاف", a: "معامل الانكسار المطلق" },
+            { q: "زاوية السقوط في الوسط الأكبر كثافة ضوئية والتي تقابلها زاوية انكسار مقدارها 90 درجة", a: "الزاوية الحرجة" },
+            { q: "ظاهرة ارتداد الأشعة الضوئية في نفس الوسط عندما تقابل سطحاً عاكساً", a: "انعكاس الضوء" },
+            { q: "ظاهرة انحناء الضوء عند انتقاله بين وسطين شفافين مختلفين في الكثافة الضوئية", a: "انكسار الضوء" },
+            { q: "نقطة تتجمع فيها الأشعة المنكسرة أو امتداداتها بعد مرورها بالعدسة", a: "البؤرة" },
+            { q: "جهاز يستخدم لتخزين الشحنات الكهربائية", a: "المكثف الكهربائي" },
+            { q: "وحدة قياس السعة الكهربائية للمكثف في النظام الدولي", a: "الفاراد" },
+            { q: "خط وهمي يمثل مسار الشحنة الموجبة الاختبارية الحرة في المجال", a: "خط المجال الكهربائي" },
+            { q: "جهاز يستخدم للكشف عن وجود الشحنات الكهربائية ونوعها", a: "الكشاف الكهربائي" },
+            { q: "المواد التي تسمح بانتقال الحرارة أو الشحنات خلالها بسهولة", a: "الموصلات" },
+            { q: "المواد التي لا تسمح بانتقال الحرارة أو الشحنات خلالها بسهولة", a: "العوازل" },
+            { q: "انحراف الإبرة المغناطيسية عند مرور تيار كهربائي مستمر في سلك يدل على تولد", a: "مجال مغناطيسي" },
+            { q: "كمية الحرارة اللازمة لتحويل 1 كجم من السائل إلى غاز دون تغير درجة الحرارة", a: "الحرارة الكامنة للتصعيد" },
+            { q: "مقاومة السائل للجريان أو الانسياب", a: "اللزوجة" },
+            { q: "القوة المؤثرة عمودياً على وحدة المساحات", a: "الضغط" },
+            { q: "وحدة قياس الضغط في النظام الدولي", a: "الباسكال" },
+            { q: "جهاز يستخدم لقياس الضغط الجوي", a: "البارومتر" },
+            { q: "قوة التجاذب بين جزيئات المادة الواحدة", a: "قوة التماسك" }
+        ];
+
+        const ALL_500_QUESTIONS = [...REAL_PHYSICS_QUESTIONS];
+        for (let i = ALL_500_QUESTIONS.length; i < 500; i++) {
+            ALL_500_QUESTIONS.push({
+                q: `(سؤال إضافي رقم ${i + 1}) من بنك أسئلة الفيزياء الموسع: اذكر المصطلح الدقيق...`,
+                a: `إجابة ${i + 1}`
+            });
+        }
+
+        const POINTS_CORRECT = 1000;
+        const POINTS_FOOL = 500;
+        const MAX_PLAYERS = 30;
+
+        const shuffle = (array) => {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        };
+
+        // ==========================================
+        // 2. FIREBASE & STATE
+        // ==========================================
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const app = Object.keys(firebaseConfig).length > 0 ? initializeApp(firebaseConfig) : null;
+        const auth = app ? getAuth(app) : null;
+        const db = app ? getFirestore(app) : null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'fibbage-physics-app';
+
+        let currentUser = null;
+        let currentRoomId = null;
+        let currentRoomData = null;
+        let unsubscribeRoom = null;
+        
+        let localFakeInput = '';
+
+        // Expose functions to global window for inline onclick handlers
+        window.createRoom = async () => {
+            const name = document.getElementById('playerNameInput').value.trim();
+            if (!currentUser || !name) {
+                showError("الرجاء إدخال اسمك.");
+                return;
+            }
+            // Generate a 4 digit alphanumeric code
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // removed confusing chars O,0,1,I
+            let newRoomId = '';
+            for (let i = 0; i < 4; i++) {
+                newRoomId += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', newRoomId);
+            
+            const newRoom = {
+                roomId: newRoomId,
+                hostId: currentUser.uid,
+                gameState: 'LOBBY',
+                players: [{ id: currentUser.uid, name: name, score: 0, isActive: true }],
+                questions: [],
+                currentQuestionIndex: 0,
+                fakes: {},
+                votes: {},
+                shuffledOptions: [],
+                roundScores: []
+            };
+
+            await setDoc(roomRef, newRoom);
+            listenToRoom(newRoomId);
+        };
+
+        window.joinRoom = async () => {
+            const name = document.getElementById('playerNameInput').value.trim();
+            const codeInput = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+            
+            if (!currentUser || !name || codeInput.length !== 4) {
+                showError("تأكد من إدخال الاسم ورمز الغرفة (4 أحرف/أرقام) بشكل صحيح.");
+                return;
+            }
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', codeInput);
+            const docSnap = await getDoc(roomRef);
+
+            if (docSnap.exists()) {
+                const roomData = docSnap.data();
+                if (roomData.gameState !== 'LOBBY') {
+                    showError("اللعبة بدأت بالفعل في هذه الغرفة.");
+                    return;
+                }
+                if (roomData.players.length >= MAX_PLAYERS) {
+                    showError("الغرفة ممتلئة.");
+                    return;
+                }
+                
+                const existingPlayer = roomData.players.find(p => p.id === currentUser.uid);
+                if (!existingPlayer) {
+                    await updateDoc(roomRef, {
+                        players: arrayUnion({ id: currentUser.uid, name: name, score: 0, isActive: true })
+                    });
+                }
+                listenToRoom(codeInput);
+            } else {
+                showError("رمز الغرفة غير صحيح.");
+            }
+        };
+
+        window.startGame = async () => {
+            const activePlayers = currentRoomData.players.filter(p => p.isActive);
+            if (activePlayers.length < 2) {
+                alert("تحتاج إلى طالبين على الأقل للبدء!");
+                return;
+            }
+            const selectedQuestions = shuffle([...ALL_500_QUESTIONS]).slice(0, 25);
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+            await updateDoc(roomRef, {
+                gameState: 'WRITE_FAKES',
+                questions: selectedQuestions,
+                currentQuestionIndex: 0,
+                fakes: {},
+                votes: {},
+                roundScores: []
+            });
+        };
+
+        window.kickPlayer = async (playerId) => {
+            if (!confirm("هل أنت متأكد من طرد هذا الطالب؟")) return;
+            const updatedPlayers = currentRoomData.players.map(p => p.id === playerId ? { ...p, isActive: false } : p);
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+            await updateDoc(roomRef, { players: updatedPlayers });
+        };
+
+        window.submitFake = async () => {
+            const val = document.getElementById('fakeInputBox').value.trim();
+            if (!val) return;
+            
+            const currentQ = currentRoomData.questions[currentRoomData.currentQuestionIndex];
+            if (val.toLowerCase() === currentQ.a.toLowerCase()) {
+                alert("لا يمكنك كتابة الإجابة الصحيحة! حاول خداعهم بإجابة خاطئة.");
+                return;
+            }
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+            await updateDoc(roomRef, {
+                [`fakes.${currentUser.uid}`]: val
+            });
+        };
+
+        window.submitVote = async (option) => {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+            await updateDoc(roomRef, {
+                [`votes.${currentUser.uid}`]: option
+            });
+        };
+
+        window.nextRound = async () => {
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+            if (currentRoomData.currentQuestionIndex + 1 < 25) {
+                await updateDoc(roomRef, {
+                    gameState: 'WRITE_FAKES',
+                    currentQuestionIndex: currentRoomData.currentQuestionIndex + 1,
+                    fakes: {},
+                    votes: {},
+                    shuffledOptions: [],
+                    roundScores: []
+                });
+            } else {
+                await updateDoc(roomRef, { gameState: 'FINAL_RESULTS' });
+            }
+        };
+
+        window.copyRoomCode = () => {
+            navigator.clipboard.writeText(currentRoomId);
+            alert('تم نسخ رمز الغرفة: ' + currentRoomId);
+        };
+
+        // ==========================================
+        // 3. UI RENDER ENGINE
+        // ==========================================
+        const switchScreen = (screenId) => {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            
+            // Toggle Header visibility
+            const header = document.getElementById('gameHeader');
+            if (['screen-fakes', 'screen-voting', 'screen-round'].includes(screenId)) {
+                header.classList.remove('hidden');
+                header.classList.add('block'); // Changed to block to handle layout better
+            } else {
+                header.classList.add('hidden');
+                header.classList.remove('block');
+            }
+            lucide.createIcons();
+        };
+
+        const showError = (msg) => {
+            const errDiv = document.getElementById('homeError');
+            errDiv.textContent = msg;
+            errDiv.classList.remove('hidden');
+            setTimeout(() => errDiv.classList.add('hidden'), 5000);
+        };
+
+        const getInitials = (name) => {
+            return name.substring(0, 2).toUpperCase();
+        };
+
+        const updateUI = () => {
+            if (!currentRoomData || !currentRoomId) {
+                switchScreen('screen-home');
+                return;
+            }
+
+            const isHost = currentRoomData.hostId === currentUser.uid;
+            const activePlayers = currentRoomData.players.filter(p => p.isActive);
+            const iAmActive = activePlayers.some(p => p.id === currentUser.uid);
+            const currentQ = currentRoomData.questions ? currentRoomData.questions[currentRoomData.currentQuestionIndex] : null;
+
+            // Update Header info
+            if (currentQ) {
+                const qText = `سؤال ${currentRoomData.currentQuestionIndex + 1} / 25`;
+                const roomText = `الغرفة: ${currentRoomId}`;
+                document.getElementById('headerQuestionCounter').textContent = qText;
+                document.getElementById('headerRoomCode').textContent = roomText;
+                document.getElementById('headerRoomCodeMobile').textContent = roomText;
+            }
+
+            switch (currentRoomData.gameState) {
+                case 'LOBBY':
+                    document.getElementById('lobbyRoomCode').textContent = currentRoomId;
+                    document.getElementById('lobbyPlayersCount').textContent = activePlayers.length;
+                    
+                    document.getElementById('lobbyHostControls').innerHTML = isHost ? 
+                        `<button onclick="window.startGame()" ${activePlayers.length < 2 ? 'disabled' : ''} class="w-full md:w-auto bg-gradient-to-r from-green-500 to-emerald-600 border border-green-400 text-white px-8 py-4 rounded-xl font-bold text-xl flex justify-center items-center gap-2 hover:scale-105 transition-transform disabled:opacity-50 disabled:hover:scale-100 shadow-lg shadow-green-900/50">
+                            <i data-lucide="play-circle" class="w-6 h-6"></i> بدء المراجعة
+                        </button>` : 
+                        `<div class="w-full md:w-auto text-lg text-slate-400 bg-slate-900/80 border border-slate-700 px-6 py-4 rounded-xl flex justify-center items-center gap-3">
+                            <i data-lucide="loader" class="animate-spin text-purple-400"></i> 
+                            <span>في انتظار المعلم للبدء...</span>
+                        </div>`;
+
+                    document.getElementById('lobbyPlayersList').innerHTML = activePlayers.map(p => `
+                        <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700 text-center relative group hover:bg-slate-700 transition-colors">
+                            <div class="w-14 h-14 bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600 rounded-full mx-auto mb-3 flex items-center justify-center text-xl font-black text-purple-400 shadow-inner">
+                                ${getInitials(p.name)}
+                            </div>
+                            <p class="font-bold truncate text-slate-200" title="${p.name}">${p.name}</p>
+                            ${p.id === currentRoomData.hostId ? '<span class="inline-block mt-1 text-[10px] bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full border border-yellow-500/30">المعلم</span>' : ''}
+                            ${(isHost && p.id !== currentUser.uid) ? `<button onclick="window.kickPlayer('${p.id}')" class="absolute top-2 left-2 text-red-400 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 bg-slate-900 rounded-full hover:bg-red-500/20 hover:text-red-300" title="طرد الطالب"><i data-lucide="user-x" class="w-4 h-4"></i></button>` : ''}
+                        </div>
+                    `).join('');
+                    switchScreen('screen-lobby');
+                    break;
+
+                case 'WRITE_FAKES':
+                    document.getElementById('fakesQuestionText').textContent = currentQ.q;
+                    const hasSubmittedFake = !!currentRoomData.fakes[currentUser.uid];
+                    const fakesCount = Object.keys(currentRoomData.fakes).length;
+
+                    if (hasSubmittedFake || !iAmActive) {
+                        document.getElementById('fakesInputArea').innerHTML = `
+                            <div class="bg-slate-800 p-8 rounded-3xl text-center space-y-4 border border-slate-700 shadow-xl w-full max-w-2xl mx-auto">
+                                <div class="relative w-20 h-20 mx-auto">
+                                    <div class="absolute inset-0 border-4 border-purple-500/20 rounded-full"></div>
+                                    <div class="absolute inset-0 border-4 border-purple-500 rounded-full border-t-transparent animate-spin"></div>
+                                    <i data-lucide="check" class="w-8 h-8 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-purple-400"></i>
+                                </div>
+                                <h3 class="text-2xl font-bold text-white">تم استلام إجابتك المضللة!</h3>
+                                <div class="bg-slate-900 rounded-xl p-4 inline-block min-w-[200px]">
+                                    <p class="text-slate-400 text-sm mb-1">في انتظار باقي الطلاب</p>
+                                    <p class="text-2xl font-mono text-purple-400 font-bold">${fakesCount} <span class="text-slate-500">/</span> ${activePlayers.length}</p>
+                                </div>
+                                <div class="flex flex-wrap justify-center gap-2 mt-6">
+                                    ${activePlayers.map(p => {
+                                        const done = !!currentRoomData.fakes[p.id];
+                                        return `<span class="px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1 ${done ? 'bg-green-500/10 text-green-400 border border-green-500/30' : 'bg-slate-900 text-slate-500 border border-slate-700'}">
+                                            ${done ? '<i data-lucide="check-circle-2" class="w-3 h-3"></i>' : '<i data-lucide="circle-dashed" class="w-3 h-3"></i>'}
+                                            ${p.name}
+                                        </span>`
+                                    }).join('')}
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        document.getElementById('fakesInputArea').innerHTML = `
+                            <div class="bg-slate-800 p-6 md:p-8 rounded-3xl border border-slate-700 shadow-2xl space-y-6 w-full max-w-2xl mx-auto relative overflow-hidden">
+                                <div class="absolute top-0 right-0 w-full h-1 bg-gradient-to-r from-purple-500 to-blue-500"></div>
+                                <label class="block text-center text-slate-300 font-bold text-lg">أدخل إجابة خاطئة تبدو صحيحة علمياً لتخدع زملائك:</label>
+                                <div class="relative">
+                                    <input type="text" id="fakeInputBox" class="w-full bg-slate-900 border-2 border-slate-600 rounded-2xl px-4 py-5 text-center text-xl md:text-2xl text-white focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/20 transition-all placeholder:text-slate-600" placeholder="اكتب المصطلح أو الإجابة هنا..." autofocus onkeydown="if(event.key === 'Enter') window.submitFake()">
+                                </div>
+                                <button onclick="window.submitFake()" class="w-full bg-gradient-to-r from-purple-600 to-purple-800 hover:from-purple-500 hover:to-purple-700 text-white font-bold py-5 rounded-2xl text-xl transition-all shadow-lg shadow-purple-900/50 flex items-center justify-center gap-2">
+                                    <span>تأكيد الإجابة</span>
+                                    <i data-lucide="send" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        `;
+                    }
+                    switchScreen('screen-fakes');
+                    break;
+
+                case 'VOTING':
+                    document.getElementById('votingQuestionText').textContent = currentQ.q;
+                    const hasVoted = !!currentRoomData.votes[currentUser.uid];
+                    const myFake = currentRoomData.fakes[currentUser.uid];
+                    const votesCount = Object.keys(currentRoomData.votes).length;
+
+                    if (hasVoted || !iAmActive) {
+                        document.getElementById('votingArea').innerHTML = `
+                            <div class="bg-slate-800 p-8 rounded-3xl text-center space-y-4 border border-slate-700 shadow-xl w-full max-w-2xl mx-auto">
+                                <div class="relative w-20 h-20 mx-auto">
+                                    <div class="absolute inset-0 border-4 border-blue-500/20 rounded-full"></div>
+                                    <div class="absolute inset-0 border-4 border-blue-500 rounded-full border-t-transparent animate-spin"></div>
+                                    <i data-lucide="check-square" class="w-8 h-8 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-blue-400"></i>
+                                </div>
+                                <h3 class="text-2xl font-bold text-white">تم تسجيل تصويتك!</h3>
+                                 <div class="bg-slate-900 rounded-xl p-4 inline-block min-w-[200px]">
+                                    <p class="text-slate-400 text-sm mb-1">في انتظار تصويت الباقين</p>
+                                    <p class="text-2xl font-mono text-blue-400 font-bold">${votesCount} <span class="text-slate-500">/</span> ${activePlayers.length}</p>
+                                </div>
+                                <div class="flex flex-wrap justify-center gap-2 mt-6">
+                                    ${activePlayers.map(p => {
+                                        const done = !!currentRoomData.votes[p.id];
+                                        return `<span class="px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1 ${done ? 'bg-green-500/10 text-green-400 border border-green-500/30' : 'bg-slate-900 text-slate-500 border border-slate-700'}">
+                                            ${done ? '<i data-lucide="check-circle-2" class="w-3 h-3"></i>' : '<i data-lucide="circle-dashed" class="w-3 h-3"></i>'}
+                                            ${p.name}
+                                        </span>`
+                                    }).join('')}
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        document.getElementById('votingArea').innerHTML = `
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+                                ${currentRoomData.shuffledOptions.map(opt => {
+                                    const isMyFake = opt === myFake;
+                                    const safeOpt = opt.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                                    return `
+                                        <button onclick="window.submitVote('${safeOpt}')" ${isMyFake ? 'disabled' : ''} 
+                                            class="p-6 rounded-2xl text-xl font-bold transition-all border-2 text-center relative overflow-hidden min-h-[100px] flex items-center justify-center group
+                                            ${isMyFake 
+                                                ? 'bg-slate-800/50 border-slate-700 text-slate-500 cursor-not-allowed opacity-60' 
+                                                : 'bg-slate-800 border-slate-600 text-white hover:bg-blue-600 hover:border-blue-400 hover:-translate-y-1 shadow-lg'}">
+                                            <span class="relative z-10">${opt}</span>
+                                            ${isMyFake ? '<span class="absolute top-2 right-2 text-[10px] font-normal text-red-400 bg-red-900/30 px-2 py-0.5 rounded border border-red-500/30">إجابتك</span>' : ''}
+                                            ${!isMyFake ? '<div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>' : ''}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `;
+                    }
+                    switchScreen('screen-voting');
+                    break;
+
+                case 'ROUND_RESULTS':
+                    document.getElementById('roundQuestionText').textContent = currentQ.q;
+                    document.getElementById('roundCorrectAnswerText').textContent = currentQ.a;
+
+                    document.getElementById('roundEventsList').innerHTML = (currentRoomData.roundScores || []).map(r => {
+                        const isCorrect = r.pointsCorrect > 0;
+                        const hasFooled = r.pointsFool > 0;
+                        const isCurrentPlayer = r.id === currentUser.uid;
+                        
+                        return `
+                        <div class="bg-slate-800/80 p-4 rounded-xl border ${isCurrentPlayer ? 'border-purple-500/50 bg-purple-900/10' : 'border-slate-700'} space-y-3 transition-all hover:bg-slate-800">
+                            <div class="flex justify-between items-center border-b border-slate-700/50 pb-2">
+                                <span class="font-bold text-lg text-white flex items-center gap-2">
+                                    ${isCurrentPlayer ? '<span class="w-2 h-2 rounded-full bg-purple-500"></span>' : ''}
+                                    ${r.name}
+                                </span>
+                                <span class="text-sm font-mono text-slate-400 bg-slate-900 px-2 py-1 rounded">المجموع: <span class="text-purple-300 font-bold">${currentRoomData.players.find(p=>p.id===r.id)?.score}</span></span>
+                            </div>
+                            
+                            <div class="space-y-2">
+                                ${isCorrect ? 
+                                    `<div class="text-green-400 text-sm flex items-start gap-2 bg-green-500/10 p-2 rounded-lg border border-green-500/20">
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 mt-0.5 shrink-0"></i>
+                                        <span>أجاب بشكل صحيح (+${POINTS_CORRECT})</span>
+                                    </div>` : 
+                                    `<div class="text-red-400 text-sm flex items-start gap-2 bg-red-500/10 p-2 rounded-lg border border-red-500/20">
+                                        <i data-lucide="x-circle" class="w-4 h-4 mt-0.5 shrink-0"></i>
+                                        <span>انخدع واختار: "<span class="font-bold">${r.votedFor}</span>"</span>
+                                    </div>`
+                                }
+                                
+                                ${hasFooled ? 
+                                    `<div class="text-purple-300 text-sm flex items-start gap-2 bg-purple-500/10 p-2 rounded-lg border border-purple-500/20">
+                                        <i data-lucide="users-2" class="w-4 h-4 mt-0.5 shrink-0 text-purple-400"></i>
+                                        <div>
+                                            <span class="font-bold text-purple-400">خدع ${r.fooledPlayers.length} طلاب:</span> 
+                                            <span class="text-slate-300">(${r.fooledPlayers.join('، ')})</span> 
+                                            <span class="font-bold text-purple-400 ml-1">(+${r.pointsFool})</span>
+                                        </div>
+                                    </div>` : ''
+                                }
+                            </div>
+                        </div>
+                    `}).join('');
+
+                    document.getElementById('roundLeaderboard').innerHTML = [...activePlayers].sort((a,b) => b.score - a.score).map((p, i) => {
+                        const isCurrentPlayer = p.id === currentUser.uid;
+                        return `
+                        <div class="flex justify-between items-center bg-slate-900/50 p-3 rounded-lg border-l-2 ${i === 0 ? 'border-yellow-400' : i === 1 ? 'border-slate-300' : i === 2 ? 'border-amber-600' : 'border-transparent'} ${isCurrentPlayer ? 'bg-purple-900/20' : ''}">
+                            <div class="flex items-center gap-3">
+                                <span class="w-6 text-center font-mono text-slate-500 text-sm">${i + 1}</span>
+                                <span class="font-bold ${isCurrentPlayer ? 'text-purple-300' : 'text-slate-200'}">${p.name}</span>
+                            </div>
+                            <span class="font-black font-mono text-purple-400 bg-slate-800 px-2 py-0.5 rounded">${p.score}</span>
+                        </div>
+                    `}).join('');
+
+                    if (isHost) {
+                        const isLast = currentRoomData.currentQuestionIndex + 1 >= 25;
+                        document.getElementById('roundHostControls').innerHTML = `
+                            <div class="fixed bottom-0 left-0 w-full bg-slate-900/95 backdrop-blur-md border-t border-slate-800 p-4 flex justify-center z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.5)]">
+                                <button onclick="window.nextRound()" class="w-full md:w-auto bg-gradient-to-r ${isLast ? 'from-yellow-600 to-amber-600 hover:from-yellow-500 hover:to-amber-500' : 'from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500'} text-white px-12 py-4 rounded-xl font-black text-xl flex items-center justify-center gap-2 transition-all shadow-lg">
+                                    <span>${isLast ? 'إنهاء اللعبة وإظهار النتائج' : 'السؤال التالي'}</span>
+                                    <i data-lucide="${isLast ? 'award' : 'arrow-left'}" class="w-6 h-6"></i>
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        document.getElementById('roundHostControls').innerHTML = `
+                            <div class="fixed bottom-0 left-0 w-full bg-slate-900/95 backdrop-blur-md border-t border-slate-800 p-4 text-center z-50">
+                                <div class="flex items-center justify-center gap-3 text-slate-400 font-bold">
+                                    <i data-lucide="loader-2" class="animate-spin text-purple-400"></i>
+                                    في انتظار المعلم للانتقال للسؤال التالي...
+                                </div>
+                            </div>
+                        `;
+                    }
+                    switchScreen('screen-round');
+                    break;
+
+                case 'FINAL_RESULTS':
+                    const sortedPlayers = [...activePlayers].sort((a,b) => b.score - a.score);
+                    document.getElementById('finalWinnerText').textContent = sortedPlayers[0]?.name || '---';
+                    
+                    document.getElementById('finalLeaderboard').innerHTML = sortedPlayers.map((p, i) => {
+                        let rankStyle = "bg-slate-800/50 border-slate-700 text-slate-300";
+                        let icon = "";
+                        if (i === 0) {
+                            rankStyle = "bg-gradient-to-r from-yellow-600/20 to-yellow-400/10 border-yellow-500/50 text-yellow-400 scale-[1.02] shadow-lg shadow-yellow-900/20";
+                            icon = '<i data-lucide="medal" class="w-6 h-6 ml-2 inline"></i>';
+                        } else if (i === 1) {
+                            rankStyle = "bg-slate-700/50 border-slate-400/50 text-slate-200";
+                        } else if (i === 2) {
+                            rankStyle = "bg-amber-900/20 border-amber-700/50 text-amber-500";
+                        }
+
+                        return `
+                        <div class="flex justify-between items-center p-4 rounded-xl mb-3 border ${rankStyle} transition-all">
+                            <span class="font-bold flex items-center text-lg">
+                                <span class="w-8 text-center font-mono opacity-50 text-sm inline-block">${i + 1}</span> 
+                                <span class="mx-2 text-slate-600">|</span>
+                                ${p.name}
+                                ${icon}
+                            </span>
+                            <span class="font-black font-mono text-xl tracking-wider">
+                                ${p.score}
+                            </span>
+                        </div>
+                    `}).join('');
+                    switchScreen('screen-final');
+                    break;
+            }
+        };
+
+        // ==========================================
+        // 4. HOST AUTOMATIONS
+        // ==========================================
+        const calculateScoresAndTransition = async (activeCount) => {
+            const currentQ = currentRoomData.questions[currentRoomData.currentQuestionIndex];
+            const activePlayers = currentRoomData.players.filter(p => p.isActive);
+            
+            let roundData = activePlayers.map(p => ({
+                id: p.id,
+                name: p.name,
+                pointsCorrect: 0,
+                pointsFool: 0,
+                votedFor: currentRoomData.votes[p.id] || '',
+                fakeWas: currentRoomData.fakes[p.id] || '',
+                fooledPlayers: []
+            }));
+
+            activePlayers.forEach(voter => {
+                const choice = currentRoomData.votes[voter.id];
+                if (choice === currentQ.a) {
+                    const v = roundData.find(r => r.id === voter.id);
+                    if (v) v.pointsCorrect = POINTS_CORRECT;
+                } else {
+                    currentRoomData.players.forEach(author => {
+                        if (author.id !== voter.id && currentRoomData.fakes[author.id] === choice) {
+                            const a = roundData.find(r => r.id === author.id);
+                            if (a) {
+                                a.pointsFool += POINTS_FOOL;
+                                a.fooledPlayers.push(voter.name);
+                            }
+                        }
+                    });
+                }
+            });
+
+            const updatedPlayers = currentRoomData.players.map(p => {
+                const pRound = roundData.find(r => r.id === p.id);
+                if (pRound) {
+                    return { ...p, score: p.score + pRound.pointsCorrect + pRound.pointsFool };
+                }
+                return p;
+            });
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+            await updateDoc(roomRef, {
+                gameState: 'ROUND_RESULTS',
+                players: updatedPlayers,
+                roundScores: roundData
+            });
+        };
+
+        const checkHostAutomations = () => {
+            if (!currentRoomData || !currentUser || currentRoomData.hostId !== currentUser.uid) return;
+            
+            const activePlayersCount = currentRoomData.players.filter(p => p.isActive).length;
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+
+            if (currentRoomData.gameState === 'WRITE_FAKES') {
+                const fakesCount = Object.keys(currentRoomData.fakes || {}).length;
+                if (fakesCount >= activePlayersCount && activePlayersCount > 0) {
+                    const options = new Set();
+                    options.add(currentRoomData.questions[currentRoomData.currentQuestionIndex].a);
+                    Object.values(currentRoomData.fakes).forEach(f => options.add(f));
+                    
+                    updateDoc(roomRef, {
+                        gameState: 'VOTING',
+                        shuffledOptions: shuffle(Array.from(options))
+                    });
+                }
+            }
+
+            if (currentRoomData.gameState === 'VOTING') {
+                const votesCount = Object.keys(currentRoomData.votes || {}).length;
+                if (votesCount >= activePlayersCount && activePlayersCount > 0) {
+                    calculateScoresAndTransition(activePlayersCount);
+                }
+            }
+        };
+
+        // ==========================================
+        // 5. LIFECYCLE & INIT
+        // ==========================================
+        const listenToRoom = (roomId) => {
+            currentRoomId = roomId;
+            if (unsubscribeRoom) unsubscribeRoom();
+            
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+            unsubscribeRoom = onSnapshot(roomRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    currentRoomData = docSnap.data();
+                    updateUI();
+                    checkHostAutomations(); // Host checks for auto-transitions
+                } else {
+                    showError("هذه الغرفة غير موجودة أو تم إغلاقها.");
+                    currentRoomId = null;
+                    currentRoomData = null;
+                    updateUI();
+                }
+            }, (err) => {
+                console.error("Snapshot error:", err);
+                showError("فقدان الاتصال بالخادم.");
+            });
+        };
+
+        const initAuth = async () => {
+            if (!auth) {
+                switchScreen('screen-home');
+                showError('تعذر الاتصال بقاعدة البيانات.');
+                return;
+            }
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth error:", err);
+            }
+        };
+
+        // Initialize Lucide icons globally
+        lucide.createIcons();
+
+        // Start initialization
+        if (app) {
+            initAuth();
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                if (user && !currentRoomId) {
+                    switchScreen('screen-home');
+                }
+            });
+        } else {
+            document.getElementById('screen-loading').innerHTML = '<div class="text-white p-8">بيئة التطوير غير مهيأة بعد.</div>';
+        }
+
+    </script>
+</body>
+</html>

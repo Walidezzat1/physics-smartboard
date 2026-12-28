@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة الخداع الذكي | Multiplayer Quiz</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { cairo: ['Cairo', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            dark: '#1e1b4b', primary: '#4f46e5', secondary: '#ec4899',
+                            accent: '#f59e0b', success: '#10b981'
+                        }
+                    },
+                    animation: { 'bounce-slow': 'bounce 3s infinite' }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #0f172a; color: white; overflow-x: hidden; }
+        .glass-panel { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .btn-primary { background: linear-gradient(135deg, #4f46e5, #ec4899); transition: transform 0.2s; }
+        .btn-primary:hover { transform: scale(1.05); }
+        .btn-primary:active { transform: scale(0.95); }
+        .toast-enter { animation: slideIn 0.3s ease-out forwards; }
+        @keyframes slideIn { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 4px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 relative">
+
+    <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+        <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-brand-primary rounded-full mix-blend-multiply filter blur-[100px] opacity-30 animate-pulse"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-brand-secondary rounded-full mix-blend-multiply filter blur-[100px] opacity-30 animate-pulse" style="animation-delay: 2s;"></div>
+    </div>
+
+    <div id="app-container" class="w-full max-w-2xl mx-auto flex flex-col items-center space-y-6 hidden">
+        <div id="screen-login" class="w-full glass-panel rounded-2xl p-8 flex flex-col items-center space-y-6 text-center">
+            <div class="w-24 h-24 bg-brand-primary rounded-full flex items-center justify-center shadow-lg shadow-brand-primary/50 mb-2">
+                <i data-lucide="brain-circuit" class="w-12 h-12 text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-primary to-brand-secondary">الخداع الذكي</h1>
+                <p class="text-brand-accent font-bold mt-2 text-lg">من تصميم الموجه الفني للفيزياء أ/ وليد عزت</p>
+            </div>
+            <p class="text-gray-300">أدخل اسماً مستعاراً للبدء في اللعب</p>
+            <input type="text" id="input-nickname" placeholder="اسمك المستعار..." class="w-full max-w-xs px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-brand-primary text-center font-bold text-lg" maxlength="15">
+            <div class="flex flex-col w-full max-w-xs space-y-3 pt-4">
+                <button onclick="createRoom()" class="btn-primary w-full py-3 rounded-xl font-bold text-lg shadow-lg flex items-center justify-center gap-2"><i data-lucide="plus-circle" class="w-5 h-5"></i> إنشاء غرفة جديدة</button>
+                <div class="relative flex py-2 items-center">
+                    <div class="flex-grow border-t border-slate-700"></div>
+                    <span class="flex-shrink-0 mx-4 text-slate-500 text-sm">أو</span>
+                    <div class="flex-grow border-t border-slate-700"></div>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="input-room-code" placeholder="كود الغرفة" class="flex-1 px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-brand-secondary text-center uppercase font-mono tracking-widest" maxlength="5">
+                    <button onclick="joinRoom()" class="bg-slate-700 hover:bg-slate-600 text-white px-6 rounded-xl font-bold transition-colors">انضمام</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-lobby" class="w-full glass-panel rounded-2xl p-6 hidden flex-col items-center">
+            <h2 class="text-2xl font-bold mb-2">غرفة الانتظار</h2>
+            <div class="bg-slate-800 px-6 py-3 rounded-xl border border-slate-700 flex items-center gap-4 mb-6">
+                <span class="text-gray-400">كود الغرفة:</span>
+                <span id="display-room-code" class="text-3xl font-mono font-bold text-brand-accent tracking-widest">----</span>
+                <button onclick="copyRoomCode()" class="text-slate-400 hover:text-white transition-colors" title="نسخ الكود"><i data-lucide="copy" class="w-5 h-5"></i></button>
+            </div>
+            <div class="w-full bg-slate-800/50 rounded-xl p-4 mb-6 min-h-[150px]">
+                <h3 class="text-lg font-semibold mb-3 flex items-center gap-2"><i data-lucide="users" class="w-5 h-5 text-brand-primary"></i> اللاعبون المتصلون (<span id="player-count">0</span>)</h3>
+                <div id="players-list" class="flex flex-wrap gap-3 max-h-48 overflow-y-auto p-2"></div>
+            </div>
+            <div id="host-controls" class="w-full hidden flex-col items-center">
+                <button onclick="startGame()" class="btn-primary w-full max-w-xs py-3 rounded-xl font-bold text-lg shadow-lg flex items-center justify-center gap-2"><i data-lucide="play" class="w-5 h-5"></i> ابدأ اللعبة الآن</button>
+            </div>
+            <div id="guest-waiting" class="w-full flex flex-col items-center">
+                <div class="w-8 h-8 border-4 border-brand-primary border-t-transparent rounded-full animate-spin mb-3"></div>
+                <p class="text-slate-400">في انتظار مدير الغرفة لبدء اللعبة...</p>
+            </div>
+        </div>
+
+        <div id="screen-write" class="w-full hidden flex-col items-center space-y-6">
+            <div class="w-full flex justify-between items-center bg-slate-800/80 px-4 py-2 rounded-full border border-slate-700">
+                <span class="font-bold text-brand-secondary">الجولة <span id="round-number-write">1</span> من 25</span>
+                <div class="flex items-center gap-2 font-mono text-xl text-brand-accent font-bold"><i data-lucide="timer" class="w-5 h-5"></i><span id="timer-write">30</span></div>
+            </div>
+            <div class="w-full glass-panel rounded-2xl p-6 text-center shadow-xl">
+                <span class="text-sm text-brand-primary font-bold mb-2 block" id="question-category">...</span>
+                <h2 id="question-text" class="text-2xl md:text-3xl font-bold leading-relaxed mb-6">...</h2>
+                <div id="write-area" class="space-y-4">
+                    <input type="text" id="input-fake-answer" placeholder="إجابتك المضللة هنا..." class="w-full px-4 py-4 rounded-xl bg-slate-800 border-2 border-slate-600 text-white focus:outline-none focus:border-brand-primary text-center font-bold text-lg">
+                    <button onclick="submitFakeAnswer()" class="btn-primary w-full py-3 rounded-xl font-bold text-lg shadow-lg">تأكيد الإجابة</button>
+                </div>
+                <div id="write-waiting" class="hidden flex-col items-center py-6">
+                    <i data-lucide="check-circle-2" class="w-12 h-12 text-brand-success mb-3"></i>
+                    <p class="text-slate-400">في انتظار باقي اللاعبين...</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-choose" class="w-full hidden flex-col items-center space-y-6">
+            <div class="w-full flex justify-between items-center bg-slate-800/80 px-4 py-2 rounded-full border border-slate-700">
+                <span class="font-bold text-brand-secondary">الجولة <span id="round-number-choose">1</span> من 25</span>
+                <div class="flex items-center gap-2 font-mono text-xl text-brand-accent font-bold"><i data-lucide="timer" class="w-5 h-5"></i><span id="timer-choose">20</span></div>
+            </div>
+            <div class="w-full glass-panel rounded-2xl p-6 text-center shadow-xl">
+                <h2 id="question-text-choose" class="text-xl md:text-2xl font-bold leading-relaxed mb-6">...</h2>
+                <div id="choices-area" class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[50vh] overflow-y-auto p-2"></div>
+                <div id="choose-waiting" class="hidden flex-col items-center py-6 mt-4">
+                    <i data-lucide="check-circle-2" class="w-12 h-12 text-brand-success mb-3"></i>
+                    <p class="text-slate-400">تم اختيار إجابتك!</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-results" class="w-full hidden flex-col items-center space-y-6">
+            <div class="w-full glass-panel rounded-2xl p-6 text-center shadow-xl">
+                <h2 class="text-3xl font-bold text-white mb-2">نتائج الجولة</h2>
+                <div class="bg-brand-success/20 border border-brand-success/50 rounded-xl p-4 mb-8">
+                    <p class="text-sm text-brand-success mb-1">الإجابة الصحيحة هي:</p>
+                    <h3 id="correct-answer-display" class="text-2xl font-bold text-white">...</h3>
+                </div>
+                <div id="results-details" class="space-y-4 text-right max-h-[40vh] overflow-y-auto p-4 bg-slate-800/50 rounded-xl"></div>
+                <div id="host-next-round" class="hidden mt-8">
+                    <button onclick="nextRound()" class="btn-primary w-full py-3 rounded-xl font-bold text-lg shadow-lg flex items-center justify-center gap-2">التالي <i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-leaderboard" class="w-full hidden flex-col items-center space-y-6">
+            <div class="w-full glass-panel rounded-2xl p-6 text-center shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-brand-accent to-brand-secondary"></div>
+                <i data-lucide="trophy" class="w-16 h-16 text-brand-accent mx-auto mb-4 drop-shadow-[0_0_15px_rgba(245,158,11,0.5)]"></i>
+                <h2 class="text-3xl font-bold text-white mb-6">الترتيب النهائي</h2>
+                <div id="leaderboard-list" class="space-y-3 mb-8 max-h-[50vh] overflow-y-auto p-2"></div>
+                <div class="flex justify-center gap-4">
+                    <button onclick="leaveRoom()" class="bg-slate-700 hover:bg-slate-600 text-white px-6 py-3 rounded-xl font-bold transition-colors">الخروج</button>
+                    <div id="host-play-again" class="hidden"><button onclick="playAgain()" class="btn-primary px-6 py-3 rounded-xl font-bold shadow-lg">لعب 25 جولة جديدة</button></div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="w-full text-center text-slate-500 text-xs py-4">إعداد موجّه الفيزياء أ/وليد عزت</footer>
+    </div>
+
+    <div id="loading-overlay" class="fixed inset-0 bg-slate-900 z-50 flex flex-col items-center justify-center p-6">
+        <div id="loader-content" class="flex flex-col items-center transition-all">
+            <div class="w-16 h-16 border-4 border-brand-primary border-t-transparent rounded-full animate-spin mb-6"></div>
+            <p class="text-xl font-bold text-white text-center">جاري الاتصال بالخادم...</p>
+            <p class="text-slate-400 text-sm mt-2 text-center max-w-xs">يرجى وضع إعدادات Firebase الخاصة بك لتعمل اللعبة.</p>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot, updateDoc, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 🔴 ضع مفاتيح Firebase الخاصة بك هنا لتعمل اللعبة على GitHub 🔴
+        // =========================================================================
+        const myFirebaseConfig = {
+            apiKey: "AIzaSyD5vPVQnEEnmx1yv6BGrtDVzmEjQ3PcP1Q",
+            authDomain: "smartgame-dbb51.firebaseapp.com",
+            projectId: "smartgame-dbb51",
+            storageBucket: "smartgame-dbb51.firebasestorage.app",
+            messagingSenderId: "943840300648",
+            appId: "1:943840300648:web:31f18ee9ea6d92ba96b5dd"
+        };
+        // =========================================================================
+
+        // قاعدة البيانات (أكثر من 25 سؤالاً لتغطية الجولات)
+        const questionDatabase = [
+            { q: "ما هو أطول نهر في العالم؟", a: "نهر النيل", c: "جغرافيا" },
+            { q: "ما هو المعدن السائل في درجة حرارة الغرفة؟", a: "الزئبق", c: "علوم" },
+            { q: "من رسم لوحة الموناليزا؟", a: "ليوناردو دا فينشي", c: "فنون" },
+            { q: "ما هو الكوكب الملقب بالكوكب الأحمر؟", a: "المريخ", c: "علوم" },
+            { q: "في أي قارة تقع دولة البرازيل؟", a: "أمريكا الجنوبية", c: "جغرافيا" },
+            { q: "ما هي عاصمة اليابان؟", a: "طوكيو", c: "جغرافيا" },
+            { q: "من هو مخترع المصباح الكهربائي؟", a: "توماس إديسون", c: "تاريخ" },
+            { q: "ما هو العنصر الكيميائي الذي رمزه O؟", a: "الأكسجين", c: "علوم" },
+            { q: "ما هو الحيوان البري الأسرع في العالم؟", a: "الفهد", c: "علوم" },
+            { q: "كم عدد قارات العالم؟", a: "سبع قارات", c: "جغرافيا" },
+            { q: "ما هو أقرب كوكب للشمس؟", a: "عطارد", c: "علوم" },
+            { q: "في أي عام بدأت الحرب العالمية الثانية؟", a: "1939", c: "تاريخ" },
+            { q: "من هو مؤلف كتاب البخلاء؟", a: "الجاحظ", c: "أدب" },
+            { q: "ما هي العملة الرسمية في اليابان؟", a: "الين", c: "ثقافة عامة" },
+            { q: "ما هو الغاز الذي تمتصه النباتات؟", a: "ثاني أكسيد الكربون", c: "علوم" },
+            { q: "أين يقع تمثال الحرية؟", a: "نيويورك", c: "جغرافيا" },
+            { q: "كم عدد أسنان الإنسان البالغ؟", a: "32", c: "علوم" },
+            { q: "ما هي أكبر دولة في العالم من حيث المساحة؟", a: "روسيا", c: "جغرافيا" },
+            { q: "ما هو لون الزمرد؟", a: "أخضر", c: "ثقافة عامة" },
+            { q: "كم عدد اللاعبين في فريق كرة القدم؟", a: "11", c: "رياضة" },
+            { q: "ما هو الحيوان الملقب بسفينة الصحراء؟", a: "الجمل", c: "علوم" },
+            { q: "ما هي اللغة الأكثر تحدثاً في العالم كلغة أم؟", a: "الماندرين (الصينية)", c: "ثقافة عامة" },
+            { q: "من هو أول رائد فضاء في العالم؟", a: "يوري غاغارين", c: "تاريخ" },
+            { q: "ما هو أصغر كوكب في المجموعة الشمسية؟", a: "عطارد", c: "علوم" },
+            { q: "ما هي عاصمة إيطاليا؟", a: "روما", c: "جغرافيا" },
+            { q: "من بنى أهرامات الجيزة؟", a: "الفراعنة", c: "تاريخ" },
+            { q: "كم عدد أيام السنة الكبيسة؟", a: "366", c: "ثقافة عامة" },
+            { q: "ما هو صوت الأسد؟", a: "زئير", c: "ثقافة عامة" },
+            { q: "ما هي المادة التي تشكل 70% من جسم الإنسان؟", a: "الماء", c: "علوم" },
+            { q: "أين يقع برج إيفل؟", a: "باريس", c: "جغرافيا" },
+            { q: "ما هو الطائر الذي لا يطير ويعيش في القارة القطبية؟", a: "البطريق", c: "علوم" },
+            { q: "ما هي أكبر محيطات العالم؟", a: "المحيط الهادئ", c: "جغرافيا" },
+            { q: "من هو مكتشف الجاذبية الأرضية؟", a: "إسحاق نيوتن", c: "تاريخ" },
+            { q: "ما هو الجهاز الذي يقيس الزلازل؟", a: "السيسموغراف", c: "علوم" },
+            { q: "ما هي عاصمة إسبانيا؟", a: "مدريد", c: "جغرافيا" },
+            { q: "كم عدد حواس الإنسان الأساسية؟", a: "خمس", c: "علوم" },
+            { q: "ما هو اللون الذي ينتج عن خلط الأحمر والأصفر؟", a: "البرتقالي", c: "ثقافة عامة" },
+            { q: "ما هو أعلى جبل في العالم؟", a: "إيفرست", c: "جغرافيا" },
+            { q: "ما هو الكوكب الذي يمتلك حلقات واضحة حوله؟", a: "زحل", c: "علوم" },
+            { q: "ما هي القارة الملقبة بالقارة السمراء؟", a: "أفريقيا", c: "جغرافيا" },
+            { q: "من هو مؤسس شركة مايكروسوفت؟", a: "بيل غيتس", c: "تكنولوجيا" },
+            { q: "ما هي الشبكة الاجتماعية التي تعتمد على التغريدات القصيرة؟", a: "تويتر (X)", c: "تكنولوجيا" },
+            { q: "ما هو أسرع طائر في العالم؟", a: "الشاهين", c: "علوم" },
+            { q: "أين تقع الكعبة المشرفة؟", a: "مكة المكرمة", c: "جغرافيا" },
+            { q: "كم عدد الألوان في قوس قزح؟", a: "سبعة", c: "علوم" },
+            { q: "ما هو أشهر محرك بحث على الإنترنت؟", a: "جوجل", c: "تكنولوجيا" },
+            { q: "ما هي الدولة التي قدمت تمثال الحرية لأمريكا؟", a: "فرنسا", c: "تاريخ" },
+            { q: "ما هو أكبر حيوان على وجه الأرض؟", a: "الحوت الأزرق", c: "علوم" },
+            { q: "ما هو المكون الرئيسي للزجاج؟", a: "الرمل (السيليكا)", c: "علوم" },
+            { q: "في أي عام تم إطلاق أول هاتف آيفون؟", a: "2007", c: "تكنولوجيا" },
+            
+            // --- الرياضة المحلية والعالمية ---
+            { q: "كم عدد مرات فوز منتخب الكويت ببطولة كأس الخليج العربي؟", a: "10 مرات", c: "رياضة محلية" },
+            { q: "في أي عام فاز منتخب الكويت بكأس آسيا لكرة القدم؟", a: "1980", c: "رياضة محلية" },
+            { q: "من هو الهداف التاريخي لبطولات كأس الخليج العربي؟", a: "جاسم يعقوب", c: "رياضة محلية" },
+            { q: "في أي عام شارك منتخب الكويت في نهائيات كأس العالم لكرة القدم؟", a: "1982", c: "رياضة محلية" },
+            { q: "ما هو النادي الكويتي الملقب بـ 'الزعيم'؟", a: "نادي العربي", c: "رياضة محلية" },
+            { q: "ما هو النادي الكويتي الملقب بـ 'الملكي'؟", a: "نادي القادسية", c: "رياضة محلية" },
+            { q: "ما هو النادي الكويتي الملقب بـ 'العميد'؟", a: "نادي الكويت", c: "رياضة محلية" },
+            { q: "من هو الرامي الكويتي الفائز بذهبية أولمبياد ريو 2016؟", a: "فهيد الديحاني", c: "رياضة محلية" },
+            { q: "من هو اللاعب الكويتي الملقب بـ 'المرعب'؟", a: "جاسم يعقوب", c: "رياضة محلية" },
+            { q: "من هو اللاعب الكويتي الملقب بـ 'الفارس الأسمر'؟", a: "فتحي كميل", c: "رياضة محلية" },
+            { q: "أين أقيمت بطولة خليجي 25 التي فاز بها العراق؟", a: "البصرة", c: "رياضة خليجية" },
+            { q: "النادي السعودي الملقب بـ 'الزعيم' هو؟", a: "الهلال", c: "رياضة خليجية" },
+            { q: "النادي السعودي الملقب بـ 'العالمي' هو؟", a: "النصر", c: "رياضة خليجية" },
+            { q: "النادي السعودي الملقب بـ 'العميد' هو؟", a: "الاتحاد", c: "رياضة خليجية" },
+            { q: "من هو الهداف التاريخي للمنتخب السعودي؟", a: "ماجد عبد الله", c: "رياضة خليجية" },
+            { q: "أكثر نادي مصري وأفريقي تتويجاً بدوري أبطال أفريقيا هو؟", a: "الأهلي المصري", c: "رياضة عربية" },
+            { q: "ما هو النادي المصري الملقب بـ 'مدرسة الفن والهندسة'؟", a: "الزمالك", c: "رياضة عربية" },
+            { q: "المنتخب العربي الوحيد الذي وصل لنصف نهائي كأس العالم (2022) هو؟", a: "المغرب", c: "رياضة عربية" },
+            { q: "أول دولة عربية تستضيف كأس العالم هي؟", a: "قطر", c: "رياضة عربية" },
+            { q: "من هو اللاعب المصري الملقب بـ 'فخر العرب'؟", a: "محمد صلاح", c: "رياضة عربية" },
+            { q: "أي دولة عربية فازت بكأس آسيا لكرة القدم 2023 (التي أقيمت في 2024)؟", a: "قطر", c: "رياضة عربية" },
+            { q: "النادي المغربي الملقب بـ 'وداد الأمة' هو؟", a: "الوداد الرياضي", c: "رياضة عربية" },
+            { q: "العداء المغربي الأسطوري حامل الرقم القياسي السابق في 1500 متر؟", a: "هشام الكروج", c: "رياضة عربية" },
+            { q: "المنتخب الأكثر تتويجاً بكأس العالم لكرة القدم (5 مرات) هو؟", a: "البرازيل", c: "رياضة عالمية" },
+            { q: "كم عدد بطولات كأس العالم التي فازت بها الأرجنتين حتى 2022؟", a: "3 بطولات", c: "رياضة عالمية" },
+            { q: "من هو الهداف التاريخي لكأس العالم لكرة القدم (16 هدف)؟", a: "ميروسلاف كلوزه", c: "رياضة عالمية" },
+            { q: "النادي الأكثر تتويجاً بدوري أبطال أوروبا لكرة القدم هو؟", a: "ريال مدريد", c: "رياضة عالمية" },
+            { q: "في أي مدينة أقيمت دورة الألعاب الأولمبية الصيفية 2024؟", a: "باريس", c: "رياضة عالمية" },
+            { q: "من هو اللاعب الأكثر فوزاً بجائزة الكرة الذهبية (بالون دور)؟", a: "ليونيل ميسي", c: "رياضة عالمية" },
+            { q: "في أي رياضة يشتهر الأسطورة 'مايكل جوردان'؟", a: "كرة السلة", c: "رياضة عالمية" }
+        ];
+
+        let auth, db, currentUser = null;
+        let currentRoomId = null;
+        let unsubscribeRoom = null;
+        let localRoomState = {};
+        
+        let isUsingCustomConfig = false;
+
+        async function startApp() {
+            try {
+                let firebaseConfig = null;
+
+                if (myFirebaseConfig && myFirebaseConfig.apiKey) {
+                    firebaseConfig = myFirebaseConfig;
+                    isUsingCustomConfig = true;
+                } else if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    firebaseConfig = JSON.parse(__firebase_config);
+                    isUsingCustomConfig = false;
+                } else {
+                    throw new Error("يرجى إدخال مفاتيح Firebase الخاصة بك في الكود بالأعلى");
+                }
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                const initAuth = async () => {
+                    if (!isUsingCustomConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+
+                await initAuth();
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        document.getElementById('loading-overlay').classList.add('hidden');
+                        document.getElementById('app-container').classList.remove('hidden');
+                        if (window.lucide) lucide.createIcons();
+                        showScreen('screen-login');
+                    }
+                });
+
+            } catch (err) {
+                console.error("Firebase Init Error:", err);
+                document.getElementById('loader-content').innerHTML = `
+                    <div class="text-red-500 mb-4"><i data-lucide="alert-triangle" class="w-16 h-16 mx-auto"></i></div>
+                    <p class="text-xl font-bold text-white text-center">لم يتم إعداد قاعدة البيانات بعد</p>
+                    <p class="text-slate-400 text-sm mt-2 text-center max-w-xs">${err.message}</p>
+                `;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', startApp);
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'smart-bluff-v2';
+
+        function showScreen(screenId) {
+            ['screen-login', 'screen-lobby', 'screen-write', 'screen-choose', 'screen-results', 'screen-leaderboard'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.classList.add('hidden');
+            });
+            const target = document.getElementById(screenId);
+            if(target) {
+                target.classList.remove('hidden');
+                target.classList.add('animate-[slideIn_0.3s_ease-out]');
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function showToast(msg, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const color = type === 'success' ? 'bg-brand-success' : (type === 'error' ? 'bg-red-500' : 'bg-brand-primary');
+            toast.className = `toast-enter ${color} text-white px-4 py-2 rounded-lg shadow-lg font-bold text-sm pointer-events-auto mb-2`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 3000);
+        }
+
+        window.createRoom = async () => {
+            if (!currentUser) return;
+            const name = document.getElementById('input-nickname').value.trim();
+            if(!name) return showToast("أدخل اسمك أولاً", "error");
+            localStorage.setItem('nickname', name);
+
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            const code = Array.from({length: 5}, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*31)]).join('');
+            currentRoomId = code;
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+            try {
+                await setDoc(roomRef, {
+                    host: currentUser.uid,
+                    state: 'waiting',
+                    players: { [currentUser.uid]: { name: name, score: 0 } },
+                    // تعديل عدد الأسئلة إلى 25
+                    questions: [...questionDatabase].sort(() => 0.5 - Math.random()).slice(0, 25),
+                    currentQuestionIndex: 0,
+                    // تعديل إجمالي الجولات إلى 25
+                    totalRounds: 25,
+                    answers: {}, choices: {}
+                });
+                listenToRoom(code);
+            } catch(e) { 
+                showToast("فشل إنشاء الغرفة. تأكد من إعدادات قاعدة البيانات.", "error"); 
+                document.getElementById('loading-overlay').classList.add('hidden'); 
+            }
+        };
+
+        window.joinRoom = async () => {
+            if (!currentUser) return;
+            const name = document.getElementById('input-nickname').value.trim();
+            const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+            if(!name || code.length < 5) return showToast("أدخل الاسم والكود بشكل صحيح", "error");
+            
+            document.getElementById('loading-overlay').classList.remove('hidden');
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+            try {
+                const snap = await getDoc(roomRef);
+                if(snap.exists() && snap.data().state === 'waiting') {
+                    await updateDoc(roomRef, { [`players.${currentUser.uid}`]: { name, score: 0 } });
+                    listenToRoom(code);
+                } else { throw new Error(); }
+            } catch(e) { 
+                showToast("الغرفة غير موجودة أو بدأت بالفعل", "error"); 
+                document.getElementById('loading-overlay').classList.add('hidden'); 
+            }
+        };
+
+        function listenToRoom(roomId) {
+            currentRoomId = roomId;
+            if (!currentUser) return;
+            if(unsubscribeRoom) unsubscribeRoom();
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+            
+            unsubscribeRoom = onSnapshot(roomRef, (snap) => {
+                document.getElementById('loading-overlay').classList.add('hidden');
+                if(!snap.exists()) { showScreen('screen-login'); return; }
+                const data = snap.data();
+                if(data.players && !data.players[currentUser.uid]) { 
+                    showToast("لقد تم طردك من الغرفة", "error");
+                    showScreen('screen-login'); 
+                    return; 
+                }
+                const prevState = localRoomState.state;
+                localRoomState = data;
+                updateUI(data, prevState);
+            }, (error) => {
+                console.error("Firestore error:", error);
+            });
+        }
+
+        function updateUI(data, prevState) {
+            const isHost = data.host === currentUser.uid;
+            if(isHost) checkHostTransitions(data);
+
+            if(data.state === 'waiting') renderLobby(data, isHost);
+            else if(data.state === 'writing') setupWritePhase(data);
+            else if(data.state === 'choosing') setupChoosePhase(data);
+            else if(data.state === 'results') setupResultsPhase(data, isHost);
+            else if(data.state === 'leaderboard') renderLeaderboard(data, isHost);
+        }
+
+        function renderLobby(data, isHost) {
+            showScreen('screen-lobby');
+            document.getElementById('display-room-code').textContent = currentRoomId;
+            const list = document.getElementById('players-list');
+            list.innerHTML = Object.entries(data.players).map(([uid, p]) => `
+                <div class="px-4 py-2 rounded-full text-sm font-bold flex items-center gap-2 ${uid === currentUser.uid ? 'bg-brand-primary' : 'bg-slate-700'}">
+                    ${p.name} ${uid === data.host ? '👑' : ''}
+                    ${isHost && uid !== currentUser.uid ? `<button onclick="kickPlayer('${uid}')" class="ml-2 text-red-400 font-bold hover:text-red-200">×</button>` : ''}
+                </div>
+            `).join('');
+            document.getElementById('player-count').textContent = Object.keys(data.players).length;
+            document.getElementById('host-controls').classList.toggle('hidden', !isHost);
+            document.getElementById('guest-waiting').classList.toggle('hidden', isHost);
+        }
+
+        window.kickPlayer = (uid) => {
+            if (!currentUser) return;
+            const players = { ...localRoomState.players };
+            delete players[uid];
+            updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId), { players });
+        };
+
+        window.startGame = () => {
+            if (!currentUser) return;
+            updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId), { 
+                state: 'writing', 
+                roundEndTime: Date.now() + 35000 
+            });
+        };
+        
+        window.submitFakeAnswer = () => {
+            if (!currentUser) return;
+            const ans = document.getElementById('input-fake-answer').value.trim();
+            if(!ans) return showToast("اكتب إجابة", "error");
+            updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId), { [`answers.${currentUser.uid}`]: ans });
+        };
+
+        function setupWritePhase(data) {
+            showScreen('screen-write');
+            const q = data.questions[data.currentQuestionIndex];
+            document.getElementById('question-category').textContent = q.c;
+            document.getElementById('question-text').textContent = q.q;
+            document.getElementById('round-number-write').textContent = data.currentQuestionIndex + 1;
+            const submitted = data.answers && data.answers[currentUser.uid];
+            document.getElementById('write-area').classList.toggle('hidden', !!submitted);
+            document.getElementById('write-waiting').classList.toggle('hidden', !submitted);
+            updateTimer(data.roundEndTime, 'timer-write');
+        }
+
+        function setupChoosePhase(data) {
+            showScreen('screen-choose');
+            const q = data.questions[data.currentQuestionIndex];
+            document.getElementById('question-text-choose').textContent = q.q;
+            const submitted = data.choices && data.choices[currentUser.uid];
+            document.getElementById('choose-waiting').classList.toggle('hidden', !submitted);
+            const area = document.getElementById('choices-area');
+            area.classList.toggle('hidden', !!submitted);
+            
+            if(!submitted) {
+                const options = [q.a];
+                Object.entries(data.answers || {}).forEach(([uid, ans]) => {
+                    if (uid !== currentUser.uid) options.push(ans);
+                });
+                
+                area.innerHTML = options.sort(() => 0.5 - Math.random()).map(opt => `
+                    <button onclick="submitChoice('${opt.replace(/'/g, "\\'")}')" class="p-4 bg-slate-800 rounded-xl font-bold border-2 border-slate-700 hover:border-brand-primary transition-all">
+                        ${opt}
+                    </button>
+                `).join('');
+            }
+            updateTimer(data.roundEndTime, 'timer-choose');
+        }
+
+        window.submitChoice = (val) => {
+            if (!currentUser) return;
+            updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId), { [`choices.${currentUser.uid}`]: val });
+        };
+
+        function setupResultsPhase(data, isHost) {
+            showScreen('screen-results');
+            const q = data.questions[data.currentQuestionIndex];
+            document.getElementById('correct-answer-display').textContent = q.a;
+            document.getElementById('host-next-round').classList.toggle('hidden', !isHost);
+            const details = document.getElementById('results-details');
+            
+            details.innerHTML = Object.entries(data.choices || {}).map(([uid, choice]) => `
+                <p class="text-sm border-b border-slate-700 py-2">
+                    <span class="text-brand-accent font-bold">${data.players[uid]?.name || 'لاعب'}</span> 
+                    اختار: <span class="text-white">${choice}</span> 
+                    ${choice === q.a ? '<span class="text-brand-success font-bold">(صحيح!)</span>' : '<span class="text-red-400 font-bold">(خدعه صديقه!)</span>'}
+                </p>
+            `).join('') || '<p class="text-center text-slate-500">لم يقم أحد بالاختيار!</p>';
+        }
+
+        window.nextRound = () => {
+            if (!currentUser) return;
+            const nextIdx = localRoomState.currentQuestionIndex + 1;
+            const state = nextIdx >= localRoomState.totalRounds ? 'leaderboard' : 'writing';
+            updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId), { 
+                state, 
+                currentQuestionIndex: nextIdx, 
+                answers: {}, 
+                choices: {}, 
+                roundEndTime: Date.now() + 35000 
+            });
+        };
+
+        function renderLeaderboard(data, isHost) {
+            showScreen('screen-leaderboard');
+            const sorted = Object.values(data.players).sort((a,b) => b.score - a.score);
+            document.getElementById('leaderboard-list').innerHTML = sorted.map((p, i) => `
+                <div class="flex justify-between p-3 bg-slate-800 rounded-lg border border-slate-700 items-center">
+                    <span class="font-bold">${i+1}. ${p.name}</span>
+                    <span class="text-brand-accent font-mono text-xl">${p.score}</span>
+                </div>
+            `).join('');
+            document.getElementById('host-play-again').classList.toggle('hidden', !isHost);
+        }
+
+        window.playAgain = () => {
+            if (!currentUser) return;
+            const resetPlayers = { ...localRoomState.players };
+            Object.keys(resetPlayers).forEach(uid => resetPlayers[uid].score = 0);
+            updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId), { 
+                state: 'waiting', 
+                players: resetPlayers, 
+                // سحب 25 سؤال لجولة الإعادة
+                questions: [...questionDatabase].sort(() => 0.5 - Math.random()).slice(0, 25),
+                currentQuestionIndex: 0,
+                answers: {},
+                choices: {}
+            });
+        };
+
+        let activeTimer = null;
+        function updateTimer(end, id) {
+            const el = document.getElementById(id);
+            if(!el) return;
+            if(activeTimer) clearInterval(activeTimer);
+            const tick = () => {
+                const rem = Math.max(0, Math.floor((end - Date.now()) / 1000));
+                el.textContent = rem;
+                if (rem <= 5) el.classList.add('text-red-500', 'animate-pulse');
+                else el.classList.remove('text-red-500', 'animate-pulse');
+                if(rem <= 0) clearInterval(activeTimer);
+            };
+            activeTimer = setInterval(tick, 1000);
+            tick();
+        }
+
+        async function checkHostTransitions(data) {
+            if (!currentUser) return;
+            const pCount = Object.keys(data.players).length;
+            const now = Date.now();
+            
+            if(data.state === 'writing') {
+                if(Object.keys(data.answers || {}).length === pCount || now > data.roundEndTime) {
+                    updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId), { 
+                        state: 'choosing', 
+                        roundEndTime: now + 25000 
+                    });
+                }
+            } else if(data.state === 'choosing') {
+                if(Object.keys(data.choices || {}).length === pCount || now > data.roundEndTime) {
+                    let nextPlayers = JSON.parse(JSON.stringify(data.players));
+                    const correct = data.questions[data.currentQuestionIndex].a;
+                    
+                    Object.entries(data.choices || {}).forEach(([uid, val]) => {
+                        if(val === correct) {
+                            nextPlayers[uid].score += 1000;
+                        } else {
+                            const authorEntry = Object.entries(data.answers || {}).find(([auid, a]) => a === val);
+                            const authorUid = authorEntry ? authorEntry[0] : null;
+                            if(authorUid && authorUid !== uid && nextPlayers[authorUid]) {
+                                nextPlayers[authorUid].score += 1000;
+                            }
+                        }
+                    });
+                    
+                    updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId), { 
+                        state: 'results', 
+                        players: nextPlayers,
+                        roundEndTime: 0
+                    });
+                }
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة تجربة الكرة والحلقة</title>
+    <!-- استخدام Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap');
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #e2e8f0;
+            margin: 0;
+            padding: 10px; /* تقليل المسافة الخارجية */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden; /* منع التمرير الزائد */
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background: linear-gradient(to bottom, #1a202c, #2d3748);
+            border-radius: 0.75rem;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+            width: 100%;
+            height: auto;
+            max-height: 55vh; /* تحديد أقصى ارتفاع ليتناسب مع الشاشة */
+            object-fit: contain;
+        }
+        .btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        /* تنسيق أشرطة التمرير */
+        input[type=range] {
+            accent-color: currentColor;
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-white rounded-2xl shadow-2xl p-4 md:p-5 w-full max-w-5xl flex flex-col md:flex-row gap-4 max-h-[95vh] overflow-y-auto overflow-x-hidden">
+    
+    <!-- قسم التحكم (اليمين) -->
+    <div class="w-full md:w-1/3 flex flex-col gap-2">
+        <h1 class="text-xl md:text-2xl font-extrabold text-slate-800 mb-1 border-b-2 border-blue-500 pb-1">
+            تجربة الكرة والحلقة 
+            <span class="block text-indigo-700 font-bold text-xs mt-1">إعداد الموجه الفني للفيزياء أ/ وليد عزت</span>
+        </h1>
+        <p class="text-slate-600 text-xs md:text-sm mb-2 leading-relaxed">
+            تُستخدم هذه التجربة لإثبات التمدد الحراري للمواد الصلبة. قم بتغيير درجة حرارة الكرة لتلاحظ كيف يزداد حجمها وتفشل في المرور عبر الحلقة.
+        </p>
+
+        <!-- أدوات التحكم بالكرة -->
+        <div class="bg-red-50 p-3 rounded-xl border border-red-100">
+            <h3 class="font-bold text-red-800 mb-2 flex justify-between text-sm">
+                <span>الكرة المعدنية</span>
+                <span id="ballTempText" class="text-red-600 font-mono" dir="ltr">25 °C</span>
+            </h3>
+            <div class="flex gap-2 mb-2">
+                <button id="heatBallBtn" class="btn flex-1 bg-red-500 hover:bg-red-600 text-white py-1.5 rounded-lg font-bold shadow text-sm">
+                    تسخين 🔥
+                </button>
+                <button id="coolBallBtn" class="btn flex-1 bg-blue-400 hover:bg-blue-500 text-white py-1.5 rounded-lg font-bold shadow text-sm">
+                    تبريد ❄️
+                </button>
+            </div>
+            <!-- شريط تمرير حرارة الكرة -->
+            <input type="range" id="ballTempSlider" min="25" max="300" value="25" class="w-full h-2 bg-red-200 rounded-lg appearance-none cursor-pointer text-red-500">
+        </div>
+
+        <!-- أدوات التحكم بالحلقة -->
+        <div class="bg-orange-50 p-3 rounded-xl border border-orange-100 mt-1">
+            <h3 class="font-bold text-orange-800 mb-2 flex justify-between text-sm">
+                <span>الحلقة المعدنية</span>
+                <span id="ringTempText" class="text-orange-600 font-mono" dir="ltr">25 °C</span>
+            </h3>
+            <div class="flex gap-2 mb-2">
+                <button id="heatRingBtn" class="btn flex-1 bg-orange-500 hover:bg-orange-600 text-white py-1.5 rounded-lg font-bold shadow text-sm">
+                    تسخين 🔥
+                </button>
+                <button id="coolRingBtn" class="btn flex-1 bg-blue-400 hover:bg-blue-500 text-white py-1.5 rounded-lg font-bold shadow text-sm">
+                    تبريد ❄️
+                </button>
+            </div>
+            <!-- شريط تمرير حرارة الحلقة -->
+            <input type="range" id="ringTempSlider" min="25" max="300" value="25" class="w-full h-2 bg-orange-200 rounded-lg appearance-none cursor-pointer text-orange-500">
+        </div>
+
+        <!-- أزرار الحركة -->
+        <div class="mt-auto pt-2 flex flex-col gap-2">
+            <button id="testBtn" class="btn w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl font-bold shadow-md">
+                إسقاط الكرة (اختبار) 👇
+            </button>
+            <button id="resetBtn" class="btn w-full bg-slate-200 hover:bg-slate-300 text-slate-700 py-1.5 rounded-xl font-bold text-sm">
+                إعادة ضبط التجربة 🔄
+            </button>
+        </div>
+    </div>
+
+    <!-- قسم العرض والمحاكاة (اليسار) -->
+    <div class="w-full md:w-2/3 flex flex-col justify-center">
+        <div class="relative">
+            <canvas id="simCanvas" width="600" height="450"></canvas>
+            
+            <!-- لوحة الحالة -->
+            <div class="absolute top-2 right-4 left-4 bg-white/90 backdrop-blur rounded-lg p-2 text-center shadow font-bold text-sm md:text-base" id="statusMessage">
+                قم بإسقاط الكرة لاختبار مرورها عبر الحلقة.
+            </div>
+        </div>
+        
+        <div class="mt-3 grid grid-cols-2 gap-3 text-center">
+            <div class="bg-slate-100 p-3 rounded-lg border-2 border-transparent transition-colors" id="ballSizePanel">
+                <span class="block text-xs text-slate-500 mb-1">قطر الكرة الحالي</span>
+                <span id="ballSizeText" class="font-bold text-slate-700 font-mono text-lg" dir="ltr">60.0 mm</span>
+            </div>
+            <div class="bg-slate-100 p-3 rounded-lg border-2 border-transparent transition-colors" id="ringSizePanel">
+                <span class="block text-xs text-slate-500 mb-1">القطر الداخلي للحلقة</span>
+                <span id="ringSizeText" class="font-bold text-slate-700 font-mono text-lg" dir="ltr">62.0 mm</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // إعدادات الـ Canvas
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // عناصر واجهة المستخدم
+    const ballTempText = document.getElementById('ballTempText');
+    const ringTempText = document.getElementById('ringTempText');
+    const ballSizeText = document.getElementById('ballSizeText');
+    const ringSizeText = document.getElementById('ringSizeText');
+    const statusMessage = document.getElementById('statusMessage');
+    const ballTempSlider = document.getElementById('ballTempSlider');
+    const ringTempSlider = document.getElementById('ringTempSlider');
+    const ballSizePanel = document.getElementById('ballSizePanel');
+    const ringSizePanel = document.getElementById('ringSizePanel');
+
+    // المتغيرات الفيزيائية
+    const ROOM_TEMP = 25;
+    const MAX_TEMP = 300;
+    const EXPANSION_COEFFICIENT = 0.05; // تم زيادة المعامل لتوضيح تغير الحجم بشكل أكبر
+
+    let ball = {
+        temp: ROOM_TEMP,
+        baseRadius: 30, // الحجم الأساسي
+        currentRadius: 30,
+        x: 300,
+        y: 80,
+        startY: 80,
+        state: 'idle', // idle, moving_down, stuck, passing, moving_up
+        speed: 4
+    };
+
+    let ring = {
+        temp: ROOM_TEMP,
+        baseInnerRadius: 32, // يجب أن تكون أكبر قليلاً من الكرة الأساسية لتمر
+        currentInnerRadius: 32,
+        baseOuterRadius: 42,
+        currentOuterRadius: 42,
+        x: 300,
+        y: 250
+    };
+
+    // تحديث الأحجام بناءً على الحرارة
+    function updatePhysics() {
+        // حساب التمدد: نصف القطر الجديد = نصف القطر الأصلي + (فرق الحرارة * معامل التمدد)
+        ball.currentRadius = ball.baseRadius + ((ball.temp - ROOM_TEMP) * EXPANSION_COEFFICIENT);
+        
+        ring.currentInnerRadius = ring.baseInnerRadius + ((ring.temp - ROOM_TEMP) * EXPANSION_COEFFICIENT);
+        ring.currentOuterRadius = ring.baseOuterRadius + ((ring.temp - ROOM_TEMP) * EXPANSION_COEFFICIENT);
+
+        // تحديث النصوص في الواجهة
+        ballTempText.innerText = `${Math.round(ball.temp)} °C`;
+        ringTempText.innerText = `${Math.round(ring.temp)} °C`;
+        
+        // تحديث أشرطة التمرير
+        ballTempSlider.value = ball.temp;
+        ringTempSlider.value = ring.temp;
+        
+        // ضرب الحجم في 2 للحصول على القطر للعرض فقط
+        ballSizeText.innerText = `${(ball.currentRadius * 2).toFixed(1)} mm`;
+        ringSizeText.innerText = `${(ring.currentInnerRadius * 2).toFixed(1)} mm`;
+
+        // إبراز الحجم الأكبر باللون الأحمر لتوضيح سبب عدم المرور
+        if (ball.currentRadius > ring.currentInnerRadius) {
+            ballSizePanel.classList.add('border-red-400', 'bg-red-50');
+            ringSizePanel.classList.remove('border-emerald-400', 'bg-emerald-50');
+        } else {
+            ballSizePanel.classList.remove('border-red-400', 'bg-red-50');
+            ringSizePanel.classList.add('border-emerald-400', 'bg-emerald-50');
+        }
+    }
+
+    // حساب الألوان بناءً على الحرارة (توهج أحمر/برتقالي عند التسخين)
+    function getGlowColor(temp, isBall = true) {
+        let ratio = (temp - ROOM_TEMP) / (MAX_TEMP - ROOM_TEMP); // قيمة من 0 إلى 1
+        ratio = Math.max(0, Math.min(1, ratio));
+        
+        if (isBall) {
+            // من الرمادي الفضي إلى الأحمر المتوهج
+            let r = Math.round(150 + (105 * ratio));
+            let g = Math.round(160 - (100 * ratio));
+            let b = Math.round(170 - (150 * ratio));
+            return `rgb(${r}, ${g}, ${b})`;
+        } else {
+            // الحلقة (نحاس/برونز)
+            let r = Math.round(200 + (55 * ratio));
+            let g = Math.round(150 - (50 * ratio));
+            let b = Math.round(50 - (30 * ratio));
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+    }
+
+    // رسم المشهد
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. رسم الحامل الخشبي/المعدني للحلقة
+        ctx.fillStyle = "#4a5568";
+        ctx.fillRect(100, 240, 200, 20); // الذراع
+        ctx.fillRect(80, 50, 40, 380); // العمود
+        ctx.fillRect(40, 410, 120, 20); // القاعدة
+
+        // 2. رسم السلسلة المعلقة بها الكرة
+        ctx.strokeStyle = "#a0aec0";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ball.x, 0);
+        ctx.lineTo(ball.x, ball.y - ball.currentRadius);
+        ctx.stroke();
+
+        // إعداد ألوان الحلقة
+        const ringColor = getGlowColor(ring.temp, false);
+
+        // حساب أبعاد رسم الحلقة لكي تتطابق بصرياً مع الأرقام الفيزيائية
+        const midRadius = (ring.currentInnerRadius + ring.currentOuterRadius) / 2;
+        const ringThickness = ring.currentOuterRadius - ring.currentInnerRadius;
+
+        // 3. رسم الجزء الخلفي من الحلقة (لإعطاء عمق ثلاثي الأبعاد)
+        ctx.lineWidth = ringThickness;
+        ctx.strokeStyle = ringColor;
+        ctx.beginPath();
+        // رسم النصف العلوي/الخلفي من القطع الناقص
+        ctx.ellipse(ring.x, ring.y, midRadius, midRadius * 0.4, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+
+        // 4. رسم الكرة
+        const ballColor = getGlowColor(ball.temp, true);
+        const gradient = ctx.createRadialGradient(
+            ball.x - ball.currentRadius*0.3, 
+            ball.y - ball.currentRadius*0.3, 
+            ball.currentRadius*0.1, 
+            ball.x, 
+            ball.y, 
+            ball.currentRadius
+        );
+        gradient.addColorStop(0, "#ffffff"); // لمعة
+        gradient.addColorStop(0.3, ballColor);
+        gradient.addColorStop(1, tempToShadow(ball.temp)); // ظل
+
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.currentRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 5. رسم الجزء الأمامي من الحلقة (يُرسم فوق الكرة إذا كانت الكرة تمر من خلالها)
+        ctx.beginPath();
+        // رسم النصف السفلي/الأمامي من القطع الناقص
+        ctx.ellipse(ring.x, ring.y, midRadius, midRadius * 0.4, 0, 0, Math.PI);
+        ctx.stroke();
+
+        // إضافة لمعة للحلقة الأمامية
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255,255,255,0.4)";
+        ctx.beginPath();
+        ctx.ellipse(ring.x, ring.y, midRadius, midRadius * 0.4, 0, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+    }
+
+    // دالة مساعدة لظل الكرة
+    function tempToShadow(temp) {
+        let ratio = (temp - ROOM_TEMP) / (MAX_TEMP - ROOM_TEMP);
+        ratio = Math.max(0, Math.min(1, ratio));
+        let r = Math.round(50 + (100 * ratio));
+        let g = Math.round(60 - (40 * ratio));
+        let b = Math.round(70 - (60 * ratio));
+        return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    // منطق الحركة والتصادم
+    function update() {
+        if (ball.state === 'moving_down') {
+            ball.y += ball.speed;
+
+            // التحقق من الوصول إلى مستوى الحلقة
+            if (ball.y + ball.currentRadius >= ring.y && ball.y < ring.y) {
+                // هل الكرة أكبر من الفتحة الداخلية للحلقة؟
+                if (ball.currentRadius > ring.currentInnerRadius) {
+                    ball.state = 'stuck';
+                    ball.y = ring.y - (ball.currentRadius * 0.7); // التوقف فوق الحلقة قليلاً
+                    setStatus("الكرة تمددت ولا يمكنها المرور عبر الحلقة!", "text-red-600");
+                    
+                    // العودة للأعلى بعد ثانيتين
+                    setTimeout(() => {
+                        if(ball.state === 'stuck') ball.state = 'moving_up';
+                    }, 2000);
+                }
+            }
+
+            // إذا نجحت في المرور ووصلت للأسفل
+            if (ball.state === 'moving_down' && ball.y > ring.y + 100) {
+                ball.state = 'passing';
+                setStatus("الكرة مرت بنجاح عبر الحلقة.", "text-emerald-600");
+                
+                // العودة للأعلى
+                setTimeout(() => {
+                    ball.state = 'moving_up';
+                }, 1000);
+            }
+        } 
+        else if (ball.state === 'moving_up') {
+            ball.y -= ball.speed;
+            
+            // التحقق من التصادم أثناء الصعود (في حال بردت الحلقة والكرة بالأسفل)
+            if (ball.y - ball.currentRadius <= ring.y && ball.y > ring.y) {
+                if (ball.currentRadius > ring.currentInnerRadius) {
+                    ball.state = 'stuck_bottom';
+                    ball.y = ring.y + (ball.currentRadius * 0.7);
+                    setStatus("الكرة عالقة من الأسفل! قم بتبريدها أو تسخين الحلقة.", "text-orange-600");
+                }
+            }
+
+            // الوصول لنقطة البداية
+            if (ball.state === 'moving_up' && ball.y <= ball.startY) {
+                ball.y = ball.startY;
+                ball.state = 'idle';
+                setStatus("عادت الكرة إلى موضعها. جاهز للتجربة.", "text-slate-800");
+            }
+        }
+        else if (ball.state === 'stuck' || ball.state === 'stuck_bottom') {
+             // التحقق المستمر إذا تغيرت الحرارة أثناء وهي عالقة
+             if (ball.currentRadius <= ring.currentInnerRadius) {
+                 if (ball.state === 'stuck') {
+                    ball.state = 'moving_down'; // تكمل النزول
+                    setStatus("ممتاز! انكمشت الكرة (أو تمددت الحلقة) ومرت.", "text-emerald-600");
+                 } else {
+                    ball.state = 'moving_up'; // تكمل الصعود
+                 }
+             }
+        }
+
+        updatePhysics();
+    }
+
+    // حلقة الأنيميشن الرئيسية
+    function loop() {
+        update();
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    // واجهة رسائل الحالة
+    function setStatus(msg, colorClass) {
+        statusMessage.innerText = msg;
+        statusMessage.className = `absolute top-4 right-4 left-4 bg-white/95 backdrop-blur rounded-lg p-3 text-center shadow-lg font-bold text-lg transition-colors duration-300 ${colorClass}`;
+    }
+
+    // --- ربط الأزرار وأشرطة التمرير ---
+
+    function changeTemp(target, amount) {
+        if (target === 'ball') {
+            ball.temp += amount;
+            if (ball.temp > MAX_TEMP) ball.temp = MAX_TEMP;
+            if (ball.temp < ROOM_TEMP) ball.temp = ROOM_TEMP;
+        } else {
+            ring.temp += amount;
+            if (ring.temp > MAX_TEMP) ring.temp = MAX_TEMP;
+            if (ring.temp < ROOM_TEMP) ring.temp = ROOM_TEMP;
+        }
+        updatePhysics();
+    }
+
+    // ربط أشرطة التمرير (Sliders) للتغيير المباشر
+    ballTempSlider.addEventListener('input', (e) => {
+        ball.temp = parseFloat(e.target.value);
+        updatePhysics();
+    });
+
+    ringTempSlider.addEventListener('input', (e) => {
+        ring.temp = parseFloat(e.target.value);
+        updatePhysics();
+    });
+
+    // التسخين والتبريد بالأزرار (باستمرار الضغط)
+    let heatInterval;
+    document.getElementById('heatBallBtn').addEventListener('mousedown', () => { heatInterval = setInterval(() => changeTemp('ball', 2), 50); });
+    document.getElementById('coolBallBtn').addEventListener('mousedown', () => { heatInterval = setInterval(() => changeTemp('ball', -4), 50); });
+    document.getElementById('heatRingBtn').addEventListener('mousedown', () => { heatInterval = setInterval(() => changeTemp('ring', 2), 50); });
+    document.getElementById('coolRingBtn').addEventListener('mousedown', () => { heatInterval = setInterval(() => changeTemp('ring', -4), 50); });
+
+    // إيقاف التغيير عند إفلات الزر
+    ['mouseup', 'mouseleave', 'touchend'].forEach(evt => {
+        document.getElementById('heatBallBtn').addEventListener(evt, () => clearInterval(heatInterval));
+        document.getElementById('coolBallBtn').addEventListener(evt, () => clearInterval(heatInterval));
+        document.getElementById('heatRingBtn').addEventListener(evt, () => clearInterval(heatInterval));
+        document.getElementById('coolRingBtn').addEventListener(evt, () => clearInterval(heatInterval));
+    });
+
+    // للضغطات المفردة
+    document.getElementById('heatBallBtn').addEventListener('click', () => changeTemp('ball', 10));
+    document.getElementById('coolBallBtn').addEventListener('click', () => changeTemp('ball', -20));
+    document.getElementById('heatRingBtn').addEventListener('click', () => changeTemp('ring', 10));
+    document.getElementById('coolRingBtn').addEventListener('click', () => changeTemp('ring', -20));
+
+
+    // زر الإسقاط
+    document.getElementById('testBtn').addEventListener('click', () => {
+        if (ball.state === 'idle') {
+            ball.state = 'moving_down';
+            setStatus("الكرة تتحرك للأسفل...", "text-blue-600");
+        }
+    });
+
+    // زر إعادة الضبط
+    document.getElementById('resetBtn').addEventListener('click', () => {
+        ball.temp = ROOM_TEMP;
+        ring.temp = ROOM_TEMP;
+        ball.y = ball.startY;
+        ball.state = 'idle';
+        updatePhysics();
+        setStatus("تم إعادة ضبط التجربة.", "text-slate-800");
+    });
+
+    // بدء المحاكاة
+    updatePhysics();
+    loop();
+
+</script>
+</body>
+</html>

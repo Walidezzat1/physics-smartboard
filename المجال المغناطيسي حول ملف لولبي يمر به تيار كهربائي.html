@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المجال المغناطيسي لملف لولبي (3D)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تضمين مكتبة Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- تضمين أداة التحكم بالكاميرا OrbitControls -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            outline: none;
+        }
+        /* تصميم مخصص لأشرطة التمرير */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 3px;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        .glow-text {
+            text-shadow: 0 0 15px currentColor, 0 0 30px currentColor;
+        }
+        #poleN, #poleS {
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        /* شريط التمرير للوحة الجانبية */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col md:flex-row">
+
+    <!-- لوحة التحكم -->
+    <div class="w-full md:w-1/3 lg:w-1/4 xl:w-1/5 bg-slate-900 p-3 md:p-4 flex flex-col gap-3 border-l border-slate-700 overflow-y-auto z-10 shadow-2xl">
+        <div>
+            <h1 class="text-xl font-bold text-blue-400 mb-1">الملف اللولبي 3D</h1>
+            <p class="text-[10px] md:text-[11px] text-slate-400 leading-tight">محاكاة تفاعلية ثلاثية الأبعاد للمجال المغناطيسي لملف لولبي.</p>
+        </div>
+
+        <!-- 1. التحكم في الخصائص الفيزيائية -->
+        <div class="space-y-2.5 border-b border-slate-700 pb-3">
+            <!-- التحكم في التيار -->
+            <div class="flex flex-col gap-1.5">
+                <label class="font-semibold text-slate-200 flex justify-between text-xs">
+                    <span>شدة التيار (I)</span>
+                    <span id="currentValue" class="text-blue-400">5 A</span>
+                </label>
+                <input type="range" id="currentSlider" min="0" max="10" value="5" step="1" class="h-1.5">
+                <div class="flex justify-between text-[9px] text-slate-500">
+                    <span>0</span>
+                    <span>5</span>
+                    <span>10</span>
+                </div>
+                <button id="reverseBtn" class="mt-0.5 bg-slate-700 hover:bg-slate-600 text-white py-1 px-2 rounded transition-colors text-[11px] font-semibold">
+                    عكس اتجاه التيار 🔄
+                </button>
+            </div>
+
+            <!-- التحكم في عدد اللفات -->
+            <div class="flex flex-col gap-1.5">
+                <label class="font-semibold text-slate-200 flex justify-between text-xs">
+                    <span>عدد اللفات (N)</span>
+                    <span id="turnsValue" class="text-blue-400">12</span>
+                </label>
+                <input type="range" id="turnsSlider" min="5" max="30" value="12" step="1" class="h-1.5">
+            </div>
+
+            <!-- التحكم في طول الملف -->
+            <div class="flex flex-col gap-1.5">
+                <label class="font-semibold text-slate-200 flex justify-between text-xs">
+                    <span>طول الملف (L)</span>
+                    <span id="lengthValue" class="text-blue-400">200 mm</span>
+                </label>
+                <input type="range" id="lengthSlider" min="100" max="400" value="200" step="10" class="h-1.5">
+            </div>
+
+            <!-- قلب من الحديد -->
+            <div class="flex items-center gap-2 bg-slate-800/50 p-2 rounded-lg border border-slate-700 mt-1">
+                <input type="checkbox" id="ironCoreToggle" class="w-3.5 h-3.5 accent-amber-500 cursor-pointer rounded">
+                <label for="ironCoreToggle" class="font-semibold text-slate-200 cursor-pointer flex-1 text-[11px]">إدخال قلب من الحديد</label>
+            </div>
+        </div>
+
+        <!-- 2. العلاقة الرياضية والحاسبة -->
+        <div class="space-y-2.5">
+            <!-- العلاقة الرياضية -->
+            <div class="bg-slate-800 p-2.5 rounded-lg border border-slate-700">
+                <h3 class="font-bold text-amber-400 mb-1.5 text-[11px]">العلاقة الرياضية:</h3>
+                <div class="text-center text-[13px] font-mono text-slate-200 py-1.5 px-1 bg-slate-950 rounded border border-slate-700 shadow-inner w-full block whitespace-nowrap overflow-x-auto">
+                    B = μ · (N / L) · I
+                </div>
+            </div>
+
+            <!-- الحاسبة -->
+            <div class="bg-slate-800 p-2.5 rounded-lg border border-emerald-700/50 shadow-[0_0_10px_rgba(16,185,129,0.1)]">
+                <h3 class="font-bold text-emerald-400 mb-1 text-[11px]">الحاسبة (كثافة الفيض B)</h3>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-300 text-[11px]">النتيجة المحسوبة:</span>
+                    <span id="calcResult" class="font-bold text-emerald-300 text-xs bg-slate-900 px-1.5 py-1 rounded">0.00 mT</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. القواعد والمعلومات -->
+        <div class="mt-auto space-y-2">
+            <!-- قاعدة اليد اليمنى -->
+            <div class="bg-slate-800 p-2.5 rounded-lg border border-indigo-700/50 shadow-[0_0_10px_rgba(79,70,229,0.1)]">
+                <h3 class="font-bold text-indigo-400 mb-1 text-[11px]">قاعدة اليد اليمنى</h3>
+                <p class="text-[9.5px] text-slate-300 leading-tight">
+                    <b>التفاف الأصابع:</b> يشير لاتجاه التيار. <b>الإبهام:</b> يشير للقطب الشمالي (N).
+                </p>
+            </div>
+
+            <!-- دليل الألوان -->
+            <div class="bg-slate-800 p-2.5 rounded-lg border border-slate-700">
+                <h3 class="font-bold text-blue-400 mb-1.5 text-[11px]">دليل الألوان</h3>
+                <div class="grid grid-cols-2 gap-y-1.5 gap-x-1 text-[9px] text-slate-300">
+                    <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#c86539] shadow-[0_0_5px_#c86539]"></span> سلك نحاسي</div>
+                    <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#38bdf8] shadow-[0_0_5px_#38bdf8]"></span> المجال (B)</div>
+                    <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_5px_#ef4444]"></span> قطب N</div>
+                    <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_5px_#3b82f6]"></span> قطب S</div>
+                    <div class="flex items-center gap-1 col-span-2"><span class="w-2 h-2 rounded-full bg-white shadow-[0_0_5px_#ffffff]"></span> اتجاه التيار الكهربائي (I)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مساحة العرض 3D -->
+    <div id="canvas-container" class="flex-1 relative bg-slate-950 flex items-center justify-center overflow-hidden cursor-move">
+        <!-- الأقطاب المغناطيسية كعناصر HTML عائمة تتزامن مع الـ 3D -->
+        <div id="poleN" class="absolute font-bold text-5xl text-red-500 glow-text" style="opacity: 0; transform: translate(-50%, -50%);">N</div>
+        <div id="poleS" class="absolute font-bold text-5xl text-blue-500 glow-text" style="opacity: 0; transform: translate(-50%, -50%);">S</div>
+
+        <!-- حقوق الإعداد -->
+        <div class="absolute bottom-4 left-6 text-slate-500/80 font-semibold text-sm z-20 select-none pointer-events-none">
+            إعداد موجه الفيزياء / وليد عزت
+        </div>
+    </div>
+
+    <script>
+        // --- إعدادات المحرك 3D (Three.js) ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f172a); // مطابقة للون الخلفية
+
+        // الكاميرا
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 1, 3000);
+        camera.position.set(0, 300, 400);
+
+        // المصير (Renderer)
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
+
+        // أدوات التحكم بالكاميرا
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // الإضاءة
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(100, 200, 100);
+        scene.add(dirLight);
+
+        const fillLight = new THREE.DirectionalLight(0xaabbff, 0.4);
+        fillLight.position.set(-100, -100, -100);
+        scene.add(fillLight);
+
+        // --- المتغيرات الفيزيائية وواجهة المستخدم ---
+        const currentSlider = document.getElementById('currentSlider');
+        const turnsSlider = document.getElementById('turnsSlider');
+        const lengthSlider = document.getElementById('lengthSlider');
+        const ironCoreToggle = document.getElementById('ironCoreToggle');
+        
+        const currentValueLabel = document.getElementById('currentValue');
+        const turnsValueLabel = document.getElementById('turnsValue');
+        const lengthValueLabel = document.getElementById('lengthValue');
+        const calcResultLabel = document.getElementById('calcResult'); // عنصر النتيجة للحاسبة
+
+        const reverseBtn = document.getElementById('reverseBtn');
+        const poleN = document.getElementById('poleN');
+        const poleS = document.getElementById('poleS');
+
+        let currentMagnitude = parseInt(currentSlider.value);
+        let currentDirection = 1;
+        let current = currentMagnitude * currentDirection;
+        let turns = parseInt(turnsSlider.value);
+        let solenoidLength = parseInt(lengthSlider.value);
+        let solenoidRadius = 40;
+        let hasIronCore = false;
+
+        // مجموعات الكائنات لتسهيل الإدارة وتحديثها
+        let solenoidGroup = new THREE.Group();
+        let fieldGroup = new THREE.Group();
+        let particlesGroup = new THREE.Group();
+        scene.add(solenoidGroup);
+        scene.add(fieldGroup);
+        scene.add(particlesGroup);
+
+        // مصفوفة لتخزين الجسيمات المتحركة (أسهم المجال) وأسهم السلك
+        let movingParticles = [];
+        let wireArrows = [];
+        let currentHelixPath = null; // مسار الملف اللولبي لحسابات التحديث الديناميكي
+
+        // --- دالة الحاسبة الفيزيائية ---
+        function updateCalculator() {
+            // الثوابت المغناطيسية
+            const mu_0 = 4 * Math.PI * 1e-7; // نفاذية الفراغ
+            const mu_r = hasIronCore ? 200 : 1; // النفاذية النسبية (200 افتراضية للحديد لغرض التوضيح)
+            const mu = mu_r * mu_0;
+            
+            // تحويل الطول من مليمتر إلى متر
+            const lengthInMeters = solenoidLength / 1000; 
+            
+            // استخدام القيمة المطلقة للتيار
+            const I = Math.abs(current); 
+            
+            // حساب كثافة الفيض المغناطيسي (تسلا)
+            // B = μ * (N / L) * I
+            let B_tesla = 0;
+            if (lengthInMeters > 0) {
+                B_tesla = mu * (turns / lengthInMeters) * I;
+            }
+            
+            // تحويل التسلا إلى ملي تسلا (mT) لسهولة القراءة
+            const B_mT = B_tesla * 1000;
+            
+            // عرض النتيجة
+            calcResultLabel.innerText = B_mT.toFixed(2) + " mT";
+            
+            // إضافة تأثير توهج مؤقت عند التحديث
+            calcResultLabel.classList.add('text-white');
+            setTimeout(() => calcResultLabel.classList.remove('text-white'), 150);
+        }
+
+        // دالة مخصصة لإنشاء مسار حلزوني (للملف اللولبي)
+        class HelixCurve extends THREE.Curve {
+            constructor(turns, length, radius) {
+                super();
+                this.turns = turns;
+                this.length = length;
+                this.radius = radius;
+            }
+            getPoint(t, optionalTarget = new THREE.Vector3()) {
+                const x = (t - 0.5) * this.length; // يتمركز حول الصفر
+                const angle = t * Math.PI * 2 * this.turns;
+                const y = Math.cos(angle) * this.radius;
+                const z = Math.sin(angle) * this.radius;
+                return optionalTarget.set(x, y, z);
+            }
+        }
+
+        // تفريغ الذاكرة من الكائنات القديمة قبل إعادة بنائها
+        function clearGroup(group) {
+            while (group.children.length > 0) {
+                const child = group.children[0];
+                group.remove(child);
+                if (child.geometry) child.geometry.dispose();
+                if (child.material) {
+                    if (Array.isArray(child.material)) {
+                        child.material.forEach(m => m.dispose());
+                    } else {
+                        child.material.dispose();
+                    }
+                }
+            }
+        }
+
+        // بناء الملف اللولبي السلكي والقلب الحديدي
+        function buildSolenoid() {
+            clearGroup(solenoidGroup);
+            wireArrows = []; // تفريغ مصفوفة أسهم السلك
+
+            currentHelixPath = new HelixCurve(turns, solenoidLength, solenoidRadius);
+            
+            // 1. السلك النحاسي
+            const tubeGeom = new THREE.TubeGeometry(currentHelixPath, turns * 30, 2.5, 8, false);
+            const copperMaterial = new THREE.MeshStandardMaterial({
+                color: 0xc86539, // لون النحاس
+                metalness: 0.8,
+                roughness: 0.3
+            });
+            const wireMesh = new THREE.Mesh(tubeGeom, copperMaterial);
+            solenoidGroup.add(wireMesh);
+
+            // إضافة مجسمات لبيان اتجاه التيار سيتم تحديث موقعها لاحقاً بشكل ديناميكي
+            const arrowGeom = new THREE.ConeGeometry(2, 6, 8);
+            const arrowMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); // أسهم بيضاء للتيار
+            
+            for (let i = 0; i < turns; i++) {
+                const arrowMesh = new THREE.Mesh(arrowGeom, arrowMat);
+                solenoidGroup.add(arrowMesh);
+                wireArrows.push({ mesh: arrowMesh });
+            }
+
+            // 2. القلب الحديدي
+            if (hasIronCore) {
+                const coreGeom = new THREE.CylinderGeometry(solenoidRadius - 5, solenoidRadius - 5, solenoidLength + 20, 32);
+                // تدوير الأسطوانة لتكون على محور الـ X
+                coreGeom.rotateZ(Math.PI / 2);
+                
+                const ironMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x555555,
+                    metalness: 0.9,
+                    roughness: 0.5
+                });
+                const coreMesh = new THREE.Mesh(coreGeom, ironMaterial);
+                solenoidGroup.add(coreMesh);
+            }
+        }
+
+        // بناء خطوط المجال المغناطيسي والجسيمات
+        function buildField() {
+            clearGroup(fieldGroup);
+            clearGroup(particlesGroup);
+            movingParticles = [];
+
+            if (currentMagnitude === 0) return;
+
+            // حساب كثافة الخطوط بناءً على العوامل الفيزيائية
+            let strength = (currentMagnitude * turns / solenoidLength) * (hasIronCore ? 3 : 1);
+            let loopCount = Math.min(6, Math.max(1, Math.ceil(strength * 10))); // عدد الحلقات الشعاعية
+            let planesCount = 6; // عدد المستويات (الزوايا) في الفضاء الـ 3D
+
+            const lineMaterial = new THREE.LineBasicMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.15
+            });
+
+            // تصحيح شكل السهم
+            const arrowGeom = new THREE.ConeGeometry(2.5, 10, 8);
+
+            for (let angleStr = 0; angleStr < planesCount; angleStr++) {
+                const theta = (angleStr / planesCount) * Math.PI * 2;
+
+                // خط المركز (مستقيم)
+                if (angleStr === 0) {
+                    const centerPoints = [new THREE.Vector3(-solenoidLength*3, 0, 0), new THREE.Vector3(solenoidLength*3, 0, 0)];
+                    const centerGeom = new THREE.BufferGeometry().setFromPoints(centerPoints);
+                    const centerLine = new THREE.Line(centerGeom, lineMaterial);
+                    fieldGroup.add(centerLine);
+
+                    // إضافة جسيمات للمركز
+                    const centerCurve = new THREE.LineCurve3(centerPoints[0], centerPoints[1]);
+                    const numCenterParticles = 3;
+                    for(let p=0; p<numCenterParticles; p++) addParticle(centerCurve, true, p, numCenterParticles);
+                }
+
+                // الحلقات المنحنية
+                for (let i = 0; i < loopCount; i++) {
+                    const h = (solenoidRadius / loopCount) * (i + 0.5); 
+                    const H = solenoidRadius * 1.5 + i * (solenoidRadius * 1.2); 
+                    const L_half = solenoidLength / 2;
+                    
+                    const W = H * 1.5; 
+
+                    const pInsideRight = new THREE.Vector3(L_half, h, 0);
+                    const pApex = new THREE.Vector3(0, H, 0);
+                    const pInsideLeft = new THREE.Vector3(-L_half, h, 0);
+                    
+                    const pCtrlRight1 = new THREE.Vector3(L_half + W, h, 0);
+                    const pCtrlRight2 = new THREE.Vector3(W * 0.7, H, 0);
+                    
+                    const pCtrlLeft1 = new THREE.Vector3(-W * 0.7, H, 0);
+                    const pCtrlLeft2 = new THREE.Vector3(-L_half - W, h, 0);
+
+                    const loopCurve = new THREE.CurvePath();
+                    loopCurve.add(new THREE.LineCurve3(pInsideLeft, pInsideRight));
+                    loopCurve.add(new THREE.CubicBezierCurve3(pInsideRight, pCtrlRight1, pCtrlRight2, pApex));
+                    loopCurve.add(new THREE.CubicBezierCurve3(pApex, pCtrlLeft1, pCtrlLeft2, pInsideLeft));
+
+                    const points = loopCurve.getPoints(120); 
+                    points.forEach(p => p.applyAxisAngle(new THREE.Vector3(1, 0, 0), theta));
+                    
+                    const finalCurve = new THREE.CatmullRomCurve3(points, true);
+
+                    const lineGeom = new THREE.BufferGeometry().setFromPoints(points);
+                    const lineMesh = new THREE.LineLoop(lineGeom, lineMaterial);
+                    fieldGroup.add(lineMesh);
+
+                    const numParticles = 2 + Math.floor(i / 1.5); 
+                    for(let p=0; p < numParticles; p++) {
+                        addParticle(finalCurve, false, p, numParticles);
+                    }
+                }
+            }
+
+            function addParticle(curve, isCenter, index, totalParticles) {
+                const alpha = Math.min(Math.abs(current) / 5, 1) * 0.8 + 0.2;
+                const arrowMaterial = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: alpha });
+                const mesh = new THREE.Mesh(arrowGeom, arrowMaterial);
+                
+                particlesGroup.add(mesh);
+                
+                const curveLength = curve.getLength();
+                const deltaT = 10 / curveLength; 
+
+                movingParticles.push({
+                    mesh: mesh,
+                    curve: curve,
+                    t: index / totalParticles, 
+                    isCenter: isCenter,
+                    baseSpeed: 0.002, 
+                    deltaT: deltaT 
+                });
+            }
+        }
+
+        // تحديث مواقع الأقطاب على شاشة 2D بناءً على حركة الكاميرا 3D
+        function updatePolesHTML() {
+            if (current === 0) {
+                poleN.style.opacity = 0;
+                poleS.style.opacity = 0;
+                return;
+            }
+
+            poleN.style.opacity = 0.8;
+            poleS.style.opacity = 0.8;
+
+            const offset = (solenoidLength / 2) + 30;
+            
+            let posN = new THREE.Vector3(offset, 0, 0);
+            let posS = new THREE.Vector3(-offset, 0, 0);
+
+            if (current < 0) {
+                posN = new THREE.Vector3(-offset, 0, 0);
+                posS = new THREE.Vector3(offset, 0, 0);
+            }
+
+            posN.project(camera);
+            posS.project(camera);
+
+            const xN = (posN.x * 0.5 + 0.5) * container.clientWidth;
+            const yN = -(posN.y * 0.5 - 0.5) * container.clientHeight;
+
+            const xS = (posS.x * 0.5 + 0.5) * container.clientWidth;
+            const yS = -(posS.y * 0.5 - 0.5) * container.clientHeight;
+
+            poleN.style.left = `${xN}px`;
+            poleN.style.top = `${yN}px`;
+
+            poleS.style.left = `${xS}px`;
+            poleS.style.top = `${yS}px`;
+        }
+
+        // --- مستمعات الأحداث للتفاعل ---
+
+        function updateAll() {
+            buildSolenoid();
+            buildField();
+            updateCalculator(); // تحديث الحاسبة دائماً
+        }
+
+        currentSlider.addEventListener('input', (e) => {
+            currentMagnitude = parseInt(e.target.value);
+            current = currentMagnitude * currentDirection;
+            currentValueLabel.innerText = current + " A";
+            buildField(); 
+            updateCalculator();
+        });
+
+        turnsSlider.addEventListener('input', (e) => {
+            turns = parseInt(e.target.value);
+            turnsValueLabel.innerText = turns;
+            updateAll();
+        });
+
+        lengthSlider.addEventListener('input', (e) => {
+            solenoidLength = parseInt(e.target.value);
+            lengthValueLabel.innerText = solenoidLength + " mm";
+            updateAll();
+        });
+
+        ironCoreToggle.addEventListener('change', (e) => {
+            hasIronCore = e.target.checked;
+            updateAll();
+        });
+
+        reverseBtn.addEventListener('click', () => {
+            currentDirection *= -1;
+            current = currentMagnitude * currentDirection;
+            currentValueLabel.innerText = current + " A";
+            updateCalculator();
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        // --- حلقة الرسم (Animation Loop) ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            controls.update(); 
+
+            // تحديث حركة خطوط المجال
+            if (current !== 0) {
+                let speedMulti = (current / 10);
+                if (hasIronCore) speedMulti *= 3;
+
+                movingParticles.forEach(p => {
+                    let s = p.baseSpeed * speedMulti;
+                    if (p.isCenter) s *= 1.5;
+
+                    p.t += s;
+                    
+                    if (p.t > 1) p.t -= 1;
+                    if (p.t < 0) p.t += 1;
+
+                    let tTail = p.t;
+                    let tHead = p.t + p.deltaT;
+
+                    if (tHead > 1) {
+                        if (!p.isCenter) {
+                            tHead -= 1; 
+                        } else {
+                            tHead = 1; 
+                            tTail = 1 - p.deltaT;
+                        }
+                    }
+
+                    const posTail = p.curve.getPointAt(tTail);
+                    const posHead = p.curve.getPointAt(tHead);
+
+                    const centerPos = new THREE.Vector3().addVectors(posTail, posHead).multiplyScalar(0.5);
+                    p.mesh.position.copy(centerPos);
+
+                    const direction = new THREE.Vector3().subVectors(posHead, posTail).normalize();
+
+                    if (current < 0) {
+                         direction.negate();
+                    }
+
+                    const up = new THREE.Vector3(0, 1, 0);
+                    p.mesh.quaternion.setFromUnitVectors(up, direction);
+                });
+            }
+
+            // تحديث ديناميكي لأسهم التيار على السلك لتواجه الكاميرا دائماً
+            if (currentHelixPath && wireArrows.length > 0) {
+                // حساب الزاوية التي تواجه الكاميرا في المستوى YZ
+                let camAngle = Math.atan2(camera.position.z, camera.position.y);
+                if (camAngle < 0) camAngle += Math.PI * 2;
+
+                wireArrows.forEach((arrow, i) => {
+                    arrow.mesh.visible = (current !== 0);
+                    if (current !== 0) {
+                        // حساب النقطة t على المسار بحيث يكون السهم دائماً في الجهة المواجهة للكاميرا
+                        let t = (camAngle / (Math.PI * 2) + i) / turns;
+                        if (t < 0) t = 0;
+                        if (t > 1) t = 1;
+
+                        const pos = currentHelixPath.getPoint(t);
+                        const tangent = currentHelixPath.getTangent(t).normalize();
+                        
+                        // إزاحة السهم للخارج ليبرز من السلك
+                        const normal = new THREE.Vector3(0, pos.y, pos.z).normalize();
+                        pos.add(normal.multiplyScalar(3.5));
+
+                        arrow.mesh.position.copy(pos);
+
+                        const dir = tangent.clone();
+                        // عكس السهم إذا تم عكس التيار
+                        if (current < 0) {
+                            dir.negate();
+                        }
+                        const up = new THREE.Vector3(0, 1, 0);
+                        arrow.mesh.quaternion.setFromUnitVectors(up, dir);
+                    }
+                });
+            }
+
+            updatePolesHTML();
+
+            renderer.render(scene, camera);
+        }
+
+        // بدء التشغيل
+        updateAll();
+        animate();
+
+    </script>
+</body>
+</html>

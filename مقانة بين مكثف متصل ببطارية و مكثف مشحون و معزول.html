@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر المكثفات الكهربائية التفاعلي</title>
+    <!-- تضمين Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تضمين أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+        body { font-family: 'Tajawal', sans-serif; }
+        /* تأثيرات انتقال ناعمة للرسومات */
+        svg .transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 300ms; }
+    </style>
+</head>
+<body class="h-screen bg-slate-950 text-slate-200 p-2 md:p-4 flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="max-w-6xl mx-auto mb-3 text-center space-y-1 flex-shrink-0">
+        <div class="inline-flex items-center justify-center p-2 bg-blue-500/10 rounded-full mb-1">
+            <i data-lucide="zap" class="w-6 h-6 text-blue-400"></i>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-l from-blue-400 to-emerald-400">
+            مختبر المكثفات الكهربائية التفاعلي
+        </h1>
+        <p class="text-slate-400 max-w-2xl mx-auto text-xs md:text-sm leading-tight hidden sm:block">
+            محاكاة تقارن بين سلوك المكثف المعزول (الشحنة ثابتة) والمكثف المتصل بمصدر جهد (الجهد ثابت) عند تغيير الخصائص الفيزيائية.
+        </p>
+    </header>
+
+    <div class="max-w-7xl mx-auto w-full flex-1 flex flex-col lg:flex-row gap-4 min-h-0">
+        
+        <!-- Control Panel (Sliders) -->
+        <div class="lg:w-1/4 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3 overflow-y-auto custom-scrollbar">
+            <div class="flex items-center gap-2 border-b border-slate-800 pb-2">
+                <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
+                <h2 class="text-base font-bold text-slate-200">لوحة التحكم</h2>
+            </div>
+
+            <div class="space-y-4 flex-1">
+                <!-- Area Slider -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-emerald-400"></i> المساحة (A)
+                        </label>
+                        <span id="label-area" class="text-[11px] bg-slate-800 px-1.5 py-0.5 rounded text-emerald-400 font-mono">1.00 m²</span>
+                    </div>
+                    <input type="range" id="input-area" min="0.5" max="2.0" step="0.1" value="1" oninput="updateState('area', this.value)" class="w-full accent-emerald-500 h-1.5" />
+                </div>
+
+                <!-- Distance Slider -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                            <span class="flex flex-col gap-[1px]"><i data-lucide="minus" class="w-3.5 h-3.5 text-blue-400 -mb-2"></i><i data-lucide="minus" class="w-3.5 h-3.5 text-blue-400"></i></span> 
+                            المسافة (d)
+                        </label>
+                        <span id="label-distance" class="text-[11px] bg-slate-800 px-1.5 py-0.5 rounded text-blue-400 font-mono">1.00 m</span>
+                    </div>
+                    <input type="range" id="input-distance" min="0.5" max="2.0" step="0.1" value="1" oninput="updateState('distance', this.value)" class="w-full accent-blue-500 h-1.5" />
+                </div>
+
+                <!-- Dielectric Slider -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                            <i data-lucide="layers" class="w-3.5 h-3.5 text-sky-400"></i> العازل (κ)
+                        </label>
+                        <span id="label-kappa" class="text-[11px] bg-slate-800 px-1.5 py-0.5 rounded text-sky-400 font-mono">1.00</span>
+                    </div>
+                    <input type="range" id="input-kappa" min="1" max="5" step="0.1" value="1" oninput="updateState('kappa', this.value)" class="w-full accent-sky-500 h-1.5" />
+                </div>
+
+                <!-- Voltage Slider -->
+                <div class="space-y-1.5 pt-3 border-t border-slate-800">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                            <i data-lucide="battery" class="w-3.5 h-3.5 text-amber-400"></i> الجهد (V)
+                        </label>
+                        <span id="label-vSource" class="text-[11px] bg-slate-800 px-1.5 py-0.5 rounded text-amber-400 font-mono">10.00 V</span>
+                    </div>
+                    <input type="range" id="input-vSource" min="0" max="20" step="1" value="10" oninput="updateState('vSource', this.value)" class="w-full accent-amber-500 h-1.5" />
+                </div>
+            </div>
+            
+            <button 
+                onclick="resetState()"
+                class="w-full py-1.5 mt-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-medium transition-colors border border-slate-700"
+            >
+                إعادة ضبط المصنع
+            </button>
+        </div>
+
+        <!-- Comparison Area -->
+        <div class="lg:w-3/4 flex flex-col md:flex-row gap-4 min-h-0">
+            
+            <!-- Isolated Capacitor Panel -->
+            <div class="flex-1 bg-slate-900 border border-slate-800 rounded-2xl p-3 shadow-xl flex flex-col min-h-0">
+                <div class="text-center pb-2 border-b border-slate-800 flex-shrink-0">
+                    <h3 class="text-lg font-bold text-rose-400 leading-none mb-1.5">مكثف معزول</h3>
+                    <p class="text-[10px] text-slate-400 bg-slate-800/50 inline-block px-2 py-0.5 rounded-full">الدائرة مفتوحة • الشحنة (Q) ثابتة</p>
+                </div>
+                
+                <div id="iso-visualizer" class="relative flex-1 flex justify-center items-center p-2 bg-slate-800 rounded-xl border border-slate-700 shadow-inner my-2 overflow-hidden min-h-[120px]">
+                    <!-- يضاف الرسم هنا برمجياً -->
+                </div>
+                
+                <div id="iso-metrics" class="grid grid-cols-2 md:grid-cols-3 gap-2 flex-shrink-0">
+                    <!-- تضاف القيم هنا برمجياً -->
+                </div>
+            </div>
+
+            <!-- Connected Capacitor Panel -->
+            <div class="flex-1 bg-slate-900 border border-slate-800 rounded-2xl p-3 shadow-xl flex flex-col min-h-0">
+                <div class="text-center pb-2 border-b border-slate-800 flex-shrink-0">
+                    <h3 class="text-lg font-bold text-amber-400 leading-none mb-1.5">مكثف متصل ببطارية</h3>
+                    <p class="text-[10px] text-slate-400 bg-slate-800/50 inline-block px-2 py-0.5 rounded-full">الدائرة مغلقة • الجهد (V) ثابت</p>
+                </div>
+                
+                <div id="con-visualizer" class="relative flex-1 flex justify-center items-center p-2 bg-slate-800 rounded-xl border border-slate-700 shadow-inner my-2 overflow-hidden min-h-[120px]">
+                    <!-- يضاف الرسم هنا برمجياً -->
+                </div>
+                
+                <div id="con-metrics" class="grid grid-cols-2 md:grid-cols-3 gap-2 flex-shrink-0">
+                    <!-- تضاف القيم هنا برمجياً -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Educational Note Footer -->
+    <div class="max-w-7xl mx-auto w-full mt-3 bg-slate-800/50 border border-blue-900/30 rounded-xl p-3 flex-shrink-0">
+        <h4 class="font-bold text-blue-400 text-sm mb-1.5 flex items-center gap-1.5">
+            <i data-lucide="zap" class="w-4 h-4"></i> القاعدة الذهبية:
+        </h4>
+        <ul class="list-disc list-inside text-xs text-slate-300 space-y-1.5 leading-snug">
+            <li><strong>السعة (C):</strong> تعتمد فقط على الأبعاد الهندسية والعازل <span class="text-emerald-400 px-1 font-mono" dir="ltr">(C = κ·ε₀·A / d)</span>، وتتغير بنفس المقدار في كلتا الحالتين.</li>
+            <li class="hidden sm:list-item"><strong>المعزول:</strong> مسار الشحنات مقطوع، تظل <strong>الشحنة (Q) ثابتة</strong>. تغير السعة يؤثر عكسياً على الجهد <span class="text-amber-400 px-1 font-mono" dir="ltr">(V = Q / C)</span>.</li>
+            <li class="hidden sm:list-item"><strong>المتصل:</strong> البطارية تحافظ على <strong>جهد (V) ثابت</strong>. تغير السعة يجعل البطارية تضخ شحنات لتتغير <span class="text-rose-400 px-1 font-mono" dir="ltr">(Q = C·V)</span> طردياً.</li>
+        </ul>
+    </div>
+
+    <!-- Credits Footer -->
+    <footer class="max-w-7xl mx-auto w-full mt-2 mb-1 text-center flex-shrink-0">
+        <p class="text-slate-400 text-[11px] font-medium">
+            إعداد وتصميم: <span class="text-emerald-400 font-bold">الموجه الفني للفيزياء أ/ وليد عزت</span>
+        </p>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        // المتغيرات الأساسية للمحاكاة
+        let state = { area: 1, distance: 1, kappa: 1, vSource: 10 };
+
+        // دالة تنسيق الأرقام
+        const fmt = (num) => Number(num).toFixed(2);
+
+        // دالة تحديث الحالة عند تحريك أي شريط تمرير
+        function updateState(key, val) {
+            state[key] = Number(val);
+            render();
+        }
+
+        // دالة استعادة الوضع الافتراضي
+        function resetState() {
+            state = { area: 1, distance: 1, kappa: 1, vSource: 10 };
+            document.getElementById('input-area').value = state.area;
+            document.getElementById('input-distance').value = state.distance;
+            document.getElementById('input-kappa').value = state.kappa;
+            document.getElementById('input-vSource').value = state.vSource;
+            render();
+        }
+
+        // دالة بناء كروت القيم (القراءات) بشكل مدمج
+        function getMetricCardHTML(label, value, unit, colorClass, highlight, extraClasses = "") {
+            const bgClass = highlight ? 'bg-slate-700/80 border-amber-400/50 shadow-[0_0_8px_rgba(251,191,36,0.15)]' : 'bg-slate-800 border-slate-700/50';
+            return `
+                <div class="p-1.5 rounded-lg border flex flex-col items-center justify-center text-center transition-colors duration-300 ${bgClass} ${extraClasses}">
+                    <span class="text-[10px] text-slate-400 font-semibold mb-0.5">${label}</span>
+                    <div class="flex items-baseline gap-0.5">
+                        <span class="text-sm font-bold font-mono ${colorClass}">${value}</span>
+                        <span class="text-[9px] text-slate-500">${unit}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // دالة بناء رسومات الـ SVG الديناميكية بميزة الـ viewBox
+        function getVisualizerHTML(isConnected, Q, V, E, kappa, area, distance) {
+            const svgWidth = 240;
+            const svgHeight = 240;
+            const centerY = svgHeight / 2;
+            const centerX = svgWidth / 2;
+
+            const plateWidth = 100 * area;
+            const plateHeight = 8;
+            const halfDist = 20 * distance;
+
+            const topPlateY = centerY - halfDist - plateHeight;
+            const bottomPlateY = centerY + halfDist;
+
+            const numCharges = Math.min(Math.floor(Q), 30);
+            const chargeSpacing = plateWidth / (numCharges > 0 ? numCharges : 1);
+
+            const numLines = Math.min(Math.floor(E), 20);
+            const lineSpacing = plateWidth / (numLines > 0 ? numLines : 1);
+
+            let linesHTML = '';
+            for(let i=0; i<numLines; i++) {
+                const x = centerX - plateWidth / 2 + (i + 0.5) * lineSpacing;
+                linesHTML += `
+                    <g class="transition-all duration-300 opacity-60">
+                        <line x1="${x}" y1="${topPlateY + plateHeight + 2}" x2="${x}" y2="${bottomPlateY - 2}" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 2" />
+                        <polygon points="${x-3},${bottomPlateY-5} ${x+3},${bottomPlateY-5} ${x},${bottomPlateY-1}" fill="#ef4444" />
+                    </g>
+                `;
+            }
+
+            let posChargesHTML = '';
+            for(let i=0; i<numCharges; i++) {
+                const x = centerX - plateWidth / 2 + (i + 0.5) * chargeSpacing;
+                posChargesHTML += `<text x="${x}" y="${topPlateY - 5}" fill="#ef4444" font-size="20" font-weight="bold" text-anchor="middle" class="transition-all duration-300">+</text>`;
+            }
+
+            let negChargesHTML = '';
+            for(let i=0; i<numCharges; i++) {
+                const x = centerX - plateWidth / 2 + (i + 0.5) * chargeSpacing;
+                negChargesHTML += `<text x="${x}" y="${bottomPlateY + 20}" fill="#3b82f6" font-size="24" font-weight="bold" text-anchor="middle" class="transition-all duration-300">-</text>`;
+            }
+
+            let switchOrBattery = '';
+            if (!isConnected) {
+                switchOrBattery = `
+                    <g transform="translate(10, ${svgHeight / 2 - 20})">
+                        <rect x="0" y="0" width="20" height="40" fill="#1e293b" />
+                        <line x1="10" y1="0" x2="25" y2="15" stroke="#ef4444" stroke-width="4" stroke-linecap="round" />
+                        <circle cx="10" cy="0" r="4" fill="#cbd5e1" />
+                        <circle cx="10" cy="40" r="4" fill="#cbd5e1" />
+                    </g>
+                `;
+            } else {
+                switchOrBattery = `
+                    <g transform="translate(0, ${svgHeight / 2 - 15})">
+                        <rect x="5" y="0" width="30" height="30" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="2" />
+                        <rect x="12" y="-5" width="16" height="5" fill="#fbbf24" />
+                        <text x="20" y="20" fill="#fbbf24" font-size="14" font-weight="bold" text-anchor="middle" font-family="monospace">${fmt(V)}V</text>
+                    </g>
+                `;
+            }
+
+            let dielectricHTML = '';
+            if (kappa > 1) {
+                dielectricHTML = `
+                    <rect x="${centerX - plateWidth / 2}" y="${topPlateY + plateHeight}" width="${plateWidth}" height="${bottomPlateY - (topPlateY + plateHeight)}" fill="#0ea5e9" opacity="${0.2 + (kappa / 10)}" class="transition-all duration-300" />
+                `;
+            }
+
+            return `
+                <svg viewBox="0 0 ${svgWidth} ${svgHeight}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" class="overflow-visible absolute inset-0 m-auto">
+                    <path d="M ${centerX} ${topPlateY} L ${centerX} 20 L 20 20 L 20 ${svgHeight - 20} L ${centerX} ${svgHeight - 20} L ${centerX} ${bottomPlateY + plateHeight}" stroke="#64748b" stroke-width="3" fill="none" class="transition-all duration-300" />
+                    ${switchOrBattery}
+                    ${dielectricHTML}
+                    ${linesHTML}
+                    <rect x="${centerX - plateWidth / 2}" y="${topPlateY}" width="${plateWidth}" height="${plateHeight}" fill="#94a3b8" rx="2" class="transition-all duration-300" />
+                    <rect x="${centerX - plateWidth / 2}" y="${bottomPlateY}" width="${plateWidth}" height="${plateHeight}" fill="#94a3b8" rx="2" class="transition-all duration-300" />
+                    ${posChargesHTML}
+                    ${negChargesHTML}
+                </svg>
+                ${kappa > 1 ? `<div class="absolute bottom-2 left-2 font-bold text-sky-400 opacity-80 text-xs bg-slate-900/50 px-1 rounded">κ = ${fmt(kappa)}</div>` : ''}
+            `;
+        }
+
+        // دالة العرض الرئيسية
+        function render() {
+            document.getElementById('label-area').innerText = fmt(state.area) + ' m²';
+            document.getElementById('label-distance').innerText = fmt(state.distance) + ' m';
+            document.getElementById('label-kappa').innerText = fmt(state.kappa);
+            document.getElementById('label-vSource').innerText = fmt(state.vSource) + ' V';
+
+            const C0 = 1;
+            const C = (state.kappa * state.area) / state.distance;
+
+            const Q_iso = C0 * state.vSource;
+            const V_iso = Q_iso / C;
+            const E_iso = V_iso / state.distance;
+            const U_iso = (Q_iso * Q_iso) / (2 * C);
+
+            const V_con = state.vSource;
+            const Q_con = C * V_con;
+            const E_con = V_con / state.distance;
+            const U_con = 0.5 * C * V_con * V_con;
+
+            // تحديث واجهة المكثف المعزول
+            document.getElementById('iso-visualizer').innerHTML = getVisualizerHTML(false, Q_iso, V_iso, E_iso, state.kappa, state.area, state.distance);
+            document.getElementById('iso-metrics').innerHTML = `
+                ${getMetricCardHTML('السعة (C)', fmt(C), 'F', 'text-emerald-400', false)}
+                ${getMetricCardHTML('الشحنة (Q)', fmt(Q_iso), 'C', 'text-rose-400', true)}
+                ${getMetricCardHTML('الجهد (V)', fmt(V_iso), 'V', 'text-amber-400', false)}
+                ${getMetricCardHTML('المجال (E)', fmt(E_iso), 'V/m', 'text-purple-400', false)}
+                ${getMetricCardHTML('الطاقة (U)', fmt(U_iso), 'J', 'text-blue-400', false, "col-span-2 md:col-span-1")}
+            `;
+
+            // تحديث واجهة المكثف المتصل
+            document.getElementById('con-visualizer').innerHTML = getVisualizerHTML(true, Q_con, V_con, E_con, state.kappa, state.area, state.distance);
+            document.getElementById('con-metrics').innerHTML = `
+                ${getMetricCardHTML('السعة (C)', fmt(C), 'F', 'text-emerald-400', false)}
+                ${getMetricCardHTML('الشحنة (Q)', fmt(Q_con), 'C', 'text-rose-400', false)}
+                ${getMetricCardHTML('الجهد (V)', fmt(V_con), 'V', 'text-amber-400', true)}
+                ${getMetricCardHTML('المجال (E)', fmt(E_con), 'V/m', 'text-purple-400', false)}
+                ${getMetricCardHTML('الطاقة (U)', fmt(U_con), 'J', 'text-blue-400', false, "col-span-2 md:col-span-1")}
+            `;
+            
+            if(window.lucide) { lucide.createIcons(); }
+        }
+
+        window.onload = () => {
+            render();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاكاة المحرك الكهربائي - فيزياء 12 (الكويت)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- استدعاء مكتبة Three.js للرسم ثلاثي الأبعاد -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #1a1a2e; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #canvas-container { width: 100vw; height: 100vh; display: block; }
+        
+        /* تصميم لوحة التحكم */
+        #ui-panel {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            max-height: 90vh;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+        }
+        
+        /* تخصيص شريط التمرير (Slider) */
+        input[type=range] {
+            accent-color: #3b82f6;
+        }
+
+        /* تعليمات إرشادية */
+        .tooltip {
+            position: absolute;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- حاوية الرسم ثلاثي الأبعاد -->
+    <div id="canvas-container"></div>
+
+    <!-- رسالة سفلية -->
+    <div class="tooltip hidden sm:block">يمكنك تحريك الكاميرا بالسحب بالماوس، والتكبير/التصغير بعجلة الماوس</div>
+
+    <!-- لوحة التحكم الجانبية -->
+    <div id="ui-panel" class="bg-white/95 w-[90%] max-w-[20rem] sm:w-80 p-4 sm:p-5 rounded-xl shadow-2xl border border-gray-200 z-10">
+        <h1 class="text-xl sm:text-2xl font-bold text-gray-800 mb-2 border-b-2 border-blue-500 pb-2">المحرك الكهربائي (DC)</h1>
+        <p class="text-xs sm:text-sm text-gray-600 mb-4">محاكاة تفاعلية لمنهج الفيزياء (الصف 12 - الكويت)، توضح عمل المحرك باستخدام عزم الازدواج المغناطيسي.</p>
+        
+        <!-- أزرار التشغيل -->
+        <div class="flex gap-2 mb-6">
+            <button id="btn-toggle" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded transition duration-200">
+                إيقاف المحرك
+            </button>
+        </div>
+
+        <!-- أداة التحكم بالسرعة -->
+        <div class="mb-5">
+            <label class="block text-gray-700 font-bold mb-2">سرعة الدوران (الجهد الكهربائي)</label>
+            <input type="range" id="speed-slider" min="1" max="10" value="3" class="w-full">
+            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                <span>بطيء</span>
+                <span>سريع</span>
+            </div>
+        </div>
+
+        <!-- خيارات العرض (المتجهات) -->
+        <div class="mb-5 space-y-3">
+            <h3 class="font-bold text-gray-800 border-b border-gray-200 pb-1">المتجهات الفيزيائية:</h3>
+            
+            <label class="flex items-center space-x-3 space-x-reverse cursor-pointer">
+                <input type="checkbox" id="check-bfield" checked class="form-checkbox h-5 w-5 text-green-500 rounded focus:ring-green-500">
+                <span class="text-gray-700">المجال المغناطيسي <span class="text-green-600 font-bold">(B)</span></span>
+            </label>
+            
+            <label class="flex items-center space-x-3 space-x-reverse cursor-pointer">
+                <input type="checkbox" id="check-current" checked class="form-checkbox h-5 w-5 text-cyan-500 rounded focus:ring-cyan-500">
+                <span class="text-gray-700">اتجاه التيار <span class="text-cyan-600 font-bold">(I)</span></span>
+            </label>
+            
+            <label class="flex items-center space-x-3 space-x-reverse cursor-pointer">
+                <input type="checkbox" id="check-force" checked class="form-checkbox h-5 w-5 text-pink-500 rounded focus:ring-pink-500">
+                <span class="text-gray-700">القوة المغناطيسية <span class="text-pink-600 font-bold">(F)</span></span>
+            </label>
+        </div>
+
+        <!-- الشرح الفيزيائي -->
+        <div class="bg-blue-50 p-3 rounded-lg border border-blue-100 text-sm text-gray-700 leading-relaxed mb-3">
+            <strong class="text-blue-800">قاعدة اليد اليمنى لأمبير:</strong> <br>
+            الإبهام: التيار <span class="text-cyan-600 font-bold">(I)</span>، باقي الأصابع: المجال <span class="text-green-600 font-bold">(B)</span>، باطن اليد يشير إلى اتجاه: القوة <span class="text-pink-600 font-bold">(F)</span>.<br><br>
+            <strong class="text-blue-800">اتجاه التيار في الملف:</strong><br>
+            راقب حركة الأسهم السماوية. في النصف الأول من الدورة يمر التيار في المسار <strong>(a → b → c → d)</strong>. وعندما يكمل نصف دورة، يعكس المبادل اتجاهه ليصبح <strong>(d → c → b → a)</strong> ليحافظ على دوران المحرك في اتجاه واحد.
+            
+            <!-- الشاشة الديناميكية لعرض المسار الحي -->
+            <div id="current-path-display" class="mt-3 text-center text-lg sm:text-xl font-bold text-cyan-900 bg-cyan-200 border-2 border-cyan-500 p-2 rounded-lg shadow-inner transition-colors duration-300">
+                المسار: a → b → c → d
+            </div>
+        </div>
+
+        <!-- شرح مصدر التيار -->
+        <div class="bg-yellow-50 p-3 rounded-lg border border-yellow-200 text-xs sm:text-sm text-gray-700 leading-relaxed">
+            <strong class="text-yellow-800">مصدر التيار (البطارية):</strong> <br>
+            يعمل المحرك بـ <span class="font-bold">تيار مستمر (DC)</span>. يخرج التيار من القطب الموجب <span class="text-red-600 font-bold">(+)</span>، يمر عبر الفرشاة الثابتة ثم للمبادل، ويدور في الملف، ثم يعود للقطب السالب <span class="font-bold">(-)</span>.
+        </div>
+    </div>
+
+    <!-- حقوق الإعداد -->
+    <div class="absolute bottom-2 sm:bottom-4 left-2 sm:left-4 bg-white/90 backdrop-blur px-3 py-1 sm:px-4 sm:py-2 rounded-lg shadow-lg border border-blue-200 text-xs sm:text-sm font-bold text-blue-900 pointer-events-none z-50">
+        إعداد موجه الفيزياء: أ/ وليد عزت
+    </div>
+
+    <script>
+        // إعداد المشهد الأساسي لـ Three.js
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#1e293b'); // لون خلفية داكن
+
+        // إعداد الكاميرا
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        // تم إبعاد الكاميرا ورفعها لتشمل كامل المحرك والبطارية بوضوح
+        camera.position.set(18, 12, 24);
+
+        // إعداد المصير (Renderer)
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // أداة التحكم بالكاميرا
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        // توجيه مركز الكاميرا للأسفل قليلاً لتتوسط المسافة بين الملف والبطارية
+        controls.target.set(0, -1.5, 2); 
+        controls.update(); // تحديث فوري للكاميرا
+
+        // الإضاءة
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(5, 10, 5);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        // --- بناء مكونات المحرك ---
+
+        // 1. توليد نسيج نصي للمغناطيس (شمال وجنوب)
+        function createTextTexture(text, bgColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256; canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, 256, 256);
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 120px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 128, 128);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // دالة لإنشاء رموز زوايا الملف (a, b, c, d)
+        function createCornerLabel(text) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'transparent';
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.font = 'bold 80px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = '#ffffff';
+            ctx.strokeText(text, 64, 64);
+            ctx.fillStyle = '#00ffff'; // سماوي ساطع ليتوافق مع لون التيار
+            ctx.fillText(text, 64, 64);
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+            const sprite = new THREE.Sprite(material);
+            sprite.scale.set(1.5, 1.5, 1);
+            return sprite;
+        }
+
+        const texN = createTextTexture('N', '#ef4444'); // أحمر للشمال
+        const texS = createTextTexture('S', '#3b82f6'); // أزرق للجنوب
+
+        // 2. المغناطيس
+        const magnetGeo = new THREE.BoxGeometry(2, 6, 8);
+        
+        // القطب الشمالي (يسار)
+        const matN = [
+            new THREE.MeshStandardMaterial({ map: texN }), // الجانب المواجه للملف
+            new THREE.MeshStandardMaterial({ color: 0xcc0000 }),
+            new THREE.MeshStandardMaterial({ color: 0xcc0000 }),
+            new THREE.MeshStandardMaterial({ color: 0xcc0000 }),
+            new THREE.MeshStandardMaterial({ color: 0xcc0000 }),
+            new THREE.MeshStandardMaterial({ color: 0xcc0000 })
+        ];
+        const magnetN = new THREE.Mesh(magnetGeo, matN);
+        magnetN.position.set(-6, 0, 0);
+        scene.add(magnetN);
+
+        // القطب الجنوبي (يمين)
+        const matS = [
+            new THREE.MeshStandardMaterial({ color: 0x0000cc }),
+            new THREE.MeshStandardMaterial({ map: texS }), // الجانب المواجه للملف
+            new THREE.MeshStandardMaterial({ color: 0x0000cc }),
+            new THREE.MeshStandardMaterial({ color: 0x0000cc }),
+            new THREE.MeshStandardMaterial({ color: 0x0000cc }),
+            new THREE.MeshStandardMaterial({ color: 0x0000cc })
+        ];
+        const magnetS = new THREE.Mesh(magnetGeo, matS);
+        magnetS.position.set(6, 0, 0);
+        scene.add(magnetS);
+
+        // 3. الجزء الدوار (Rotor/Armature)
+        const rotorGroup = new THREE.Group();
+        scene.add(rotorGroup);
+
+        // المحور (Shaft)
+        const shaftGeo = new THREE.CylinderGeometry(0.2, 0.2, 12, 16);
+        const shaftMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.8, roughness: 0.2 });
+        const shaft = new THREE.Mesh(shaftGeo, shaftMat);
+        shaft.rotation.x = Math.PI / 2; // وضعه على محور Z
+        rotorGroup.add(shaft);
+
+        // الملف النحاسي (Coil)
+        const coilWidth = 4;
+        const coilLength = 6;
+        const wireRadius = 0.15;
+        const copperMat = new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.6, roughness: 0.4 });
+        
+        // السلك الأيسر (السلك النشط الأول)
+        const wireLeft = new THREE.Mesh(new THREE.CylinderGeometry(wireRadius, wireRadius, coilLength, 16), copperMat);
+        wireLeft.rotation.x = Math.PI / 2;
+        wireLeft.position.set(-coilWidth/2, 0, 0);
+        rotorGroup.add(wireLeft);
+        
+        // السلك الأيمن (السلك النشط الثاني)
+        const wireRight = new THREE.Mesh(new THREE.CylinderGeometry(wireRadius, wireRadius, coilLength, 16), copperMat);
+        wireRight.rotation.x = Math.PI / 2;
+        wireRight.position.set(coilWidth/2, 0, 0);
+        rotorGroup.add(wireRight);
+
+        // التوصيلات الأمامية والخلفية للملف
+        const wireFront = new THREE.Mesh(new THREE.CylinderGeometry(wireRadius, wireRadius, coilWidth, 16), copperMat);
+        wireFront.rotation.z = Math.PI / 2;
+        wireFront.position.set(0, 0, coilLength/2);
+        rotorGroup.add(wireFront);
+
+        const wireBack = new THREE.Mesh(new THREE.CylinderGeometry(wireRadius, wireRadius, coilWidth, 16), copperMat);
+        wireBack.rotation.z = Math.PI / 2;
+        wireBack.position.set(0, 0, -coilLength/2);
+        rotorGroup.add(wireBack);
+
+        // تسمية زوايا الملف (a, b, c, d) لتوضيح مسار التيار
+        const labelA = createCornerLabel('a');
+        labelA.position.set(-coilWidth/2 - 0.8, 0, coilLength/2 + 0.8);
+        rotorGroup.add(labelA);
+
+        const labelB = createCornerLabel('b');
+        labelB.position.set(-coilWidth/2 - 0.8, 0, -coilLength/2 - 0.8);
+        rotorGroup.add(labelB);
+
+        const labelC = createCornerLabel('c');
+        labelC.position.set(coilWidth/2 + 0.8, 0, -coilLength/2 - 0.8);
+        rotorGroup.add(labelC);
+
+        const labelD = createCornerLabel('d');
+        labelD.position.set(coilWidth/2 + 0.8, 0, coilLength/2 + 0.8);
+        rotorGroup.add(labelD);
+
+        // 4. عاكس التيار (Split-ring Commutator)
+        const commGeo = new THREE.CylinderGeometry(0.6, 0.6, 1, 32, 1, false, 0.1, Math.PI - 0.2);
+        const commMat = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.9, roughness: 0.2 }); // ذهبي/نحاسي
+        
+        const commHalf1 = new THREE.Mesh(commGeo, commMat);
+        commHalf1.rotation.x = Math.PI / 2;
+        commHalf1.position.set(0, 0, coilLength/2 + 1);
+        rotorGroup.add(commHalf1);
+
+        const commHalf2 = new THREE.Mesh(commGeo, commMat);
+        commHalf2.rotation.x = Math.PI / 2;
+        commHalf2.rotation.y = Math.PI; // النصف الآخر
+        commHalf2.position.set(0, 0, coilLength/2 + 1);
+        rotorGroup.add(commHalf2);
+
+        // 5. الفرش الكربونية (Brushes) - ثابتة لا تدور
+        const brushGeo = new THREE.BoxGeometry(0.4, 1.2, 0.8);
+        const brushMat = new THREE.MeshStandardMaterial({ color: 0x333333 }); // كربون داكن
+        
+        const brushLeft = new THREE.Mesh(brushGeo, brushMat);
+        brushLeft.position.set(-0.8, 0, coilLength/2 + 1);
+        scene.add(brushLeft);
+
+        const brushRight = new THREE.Mesh(brushGeo, brushMat);
+        brushRight.position.set(0.8, 0, coilLength/2 + 1);
+        scene.add(brushRight);
+
+        // 6. مصدر التيار (البطارية) وأسلاك التوصيل
+        const batteryGroup = new THREE.Group();
+        scene.add(batteryGroup);
+
+        // جسم البطارية
+        const batteryBody = new THREE.Mesh(
+            new THREE.BoxGeometry(4, 1.5, 2), 
+            new THREE.MeshStandardMaterial({ color: 0x475569 }) // رمادي غامق
+        );
+        batteryBody.position.set(0, -3.5, coilLength/2 + 4);
+        batteryGroup.add(batteryBody);
+
+        // القطب الموجب (+)
+        const posTerminal = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.3, 0.3, 0.5), 
+            new THREE.MeshStandardMaterial({ color: 0xef4444 }) // أحمر
+        );
+        posTerminal.position.set(-1.5, -2.65, coilLength/2 + 4);
+        batteryGroup.add(posTerminal);
+
+        // القطب السالب (-)
+        const negTerminal = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.3, 0.3, 0.5), 
+            new THREE.MeshStandardMaterial({ color: 0x111827 }) // أسود
+        );
+        negTerminal.position.set(1.5, -2.65, coilLength/2 + 4);
+        batteryGroup.add(negTerminal);
+
+        // علامات + و - (كلوحات مسطحة فوق الأقطاب)
+        const texPlus = createTextTexture('+', '#ef4444');
+        const planePlus = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texPlus }));
+        planePlus.position.set(-1.5, -2.3, coilLength/2 + 4.5);
+        batteryGroup.add(planePlus);
+
+        const texMinus = createTextTexture('-', '#111827');
+        const planeMinus = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texMinus }));
+        planeMinus.position.set(1.5, -2.3, coilLength/2 + 4.5);
+        batteryGroup.add(planeMinus);
+
+        // أسلاك التوصيل من البطارية إلى الفرش (أسلاك صفراء/نحاسية لتمييزها)
+        const extWireMat = new THREE.LineBasicMaterial({ color: 0xeab308, linewidth: 3 });
+        
+        // السلك الموجب (يسار المحاكاة)
+        const pointsL = [
+            new THREE.Vector3(-1.5, -2.65, coilLength/2 + 4), 
+            new THREE.Vector3(-1.5, 0, coilLength/2 + 4), 
+            new THREE.Vector3(-0.8, 0, coilLength/2 + 1)
+        ];
+        const geoL = new THREE.BufferGeometry().setFromPoints(pointsL);
+        scene.add(new THREE.Line(geoL, extWireMat));
+
+        // السلك السالب (يمين المحاكاة)
+        const pointsR = [
+            new THREE.Vector3(1.5, -2.65, coilLength/2 + 4), 
+            new THREE.Vector3(1.5, 0, coilLength/2 + 4), 
+            new THREE.Vector3(0.8, 0, coilLength/2 + 1)
+        ];
+        const geoR = new THREE.BufferGeometry().setFromPoints(pointsR);
+        scene.add(new THREE.Line(geoR, extWireMat));
+
+
+        // --- المتجهات الفيزيائية (الأسهم) ---
+        
+        const arrowsGroup = new THREE.Group();
+        scene.add(arrowsGroup);
+
+        // أ. المجال المغناطيسي B (من N إلى S ، أي من اليسار لليمين +X)
+        const bArrows = [];
+        const bColor = 0x22c55e; // أخضر
+        for (let i = -3; i <= 3; i+=2) {
+            for (let j = -3; j <= 3; j+=2) {
+                const arrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-4, i, j), 8, bColor, 0.5, 0.3);
+                arrow.line.material.transparent = true;
+                arrow.line.material.opacity = 0.3;
+                bArrows.push(arrow);
+                arrowsGroup.add(arrow);
+            }
+        }
+
+        // ب. أسهم التيار I (على الملف)
+        const iColor = 0x00ffff; // سماوي ساطع ليكون أوضح للعين
+        const numArrows = 14; // عدد الأسهم التي تتتابع لتشكيل تيار متصل
+        const currentArrows = [];
+        
+        for (let i = 0; i < numArrows; i++) {
+            // تقصير طول السهم قليلا ليلتف حول الزوايا بشكل أفضل
+            const arrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 1.0, iColor, 0.4, 0.3);
+            currentArrows.push(arrow);
+            rotorGroup.add(arrow);
+        }
+
+        const totalPathLength = 2 * coilLength + 2 * coilWidth; // محيط الملف المستطيل (20 وحدة)
+
+        // دالة لحساب موضع السهم واتجاهه أثناء انزلاقه على مسار الملف
+        function getArrowTransform(s, isReversed) {
+            s = s % totalPathLength;
+            let pos = new THREE.Vector3();
+            let dir = new THREE.Vector3();
+            let yOffset = 0.25; // رفع الأسهم قليلاً لتطفو بوضوح على سطح السلك ولا تنغرس بداخله
+            
+            if (!isReversed) {
+                // المسار: a -> b -> c -> d -> a
+                if (s < coilLength) {
+                    pos.set(-coilWidth/2, yOffset, coilLength/2 - s);
+                    dir.set(0, 0, -1);
+                } else if (s < coilLength + coilWidth) {
+                    let s2 = s - coilLength;
+                    pos.set(-coilWidth/2 + s2, yOffset, -coilLength/2);
+                    dir.set(1, 0, 0);
+                } else if (s < 2 * coilLength + coilWidth) {
+                    let s2 = s - (coilLength + coilWidth);
+                    pos.set(coilWidth/2, yOffset, -coilLength/2 + s2);
+                    dir.set(0, 0, 1);
+                } else {
+                    let s2 = s - (2 * coilLength + coilWidth);
+                    pos.set(coilWidth/2 - s2, yOffset, coilLength/2);
+                    dir.set(-1, 0, 0);
+                }
+            } else {
+                // المسار: d -> c -> b -> a -> d
+                if (s < coilLength) {
+                    pos.set(coilWidth/2, yOffset, coilLength/2 - s);
+                    dir.set(0, 0, -1);
+                } else if (s < coilLength + coilWidth) {
+                    let s2 = s - coilLength;
+                    pos.set(coilWidth/2 - s2, yOffset, -coilLength/2);
+                    dir.set(-1, 0, 0);
+                } else if (s < 2 * coilLength + coilWidth) {
+                    let s2 = s - (coilLength + coilWidth);
+                    pos.set(-coilWidth/2, yOffset, -coilLength/2 + s2);
+                    dir.set(0, 0, 1);
+                } else {
+                    let s2 = s - (2 * coilLength + coilWidth);
+                    pos.set(-coilWidth/2 + s2, yOffset, coilLength/2);
+                    dir.set(1, 0, 0);
+                }
+            }
+            return { pos, dir };
+        }
+
+        // ج. أسهم القوة المغناطيسية F
+        // القوة تعتمد على الموقع في الفراغ: السلك الذي على اليسار يتأثر بقوة للأعلى، والذي على اليمين بقوة للأسفل
+        const fColor = 0xec4899; // وردي
+        const fArrowLeft = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0,0,0), 3, fColor, 0.8, 0.4);
+        const fArrowRight = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0,0,0), 3, fColor, 0.8, 0.4);
+        arrowsGroup.add(fArrowLeft);
+        arrowsGroup.add(fArrowRight);
+
+        // --- المتغيرات وحالة المحاكاة ---
+        let isPlaying = true;
+        let rotationAngle = 0;
+        let speed = 0.05;
+
+        // --- ربط واجهة المستخدم بالمنطق ---
+        const btnToggle = document.getElementById('btn-toggle');
+        btnToggle.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            btnToggle.textContent = isPlaying ? "إيقاف المحرك" : "تشغيل المحرك";
+            btnToggle.className = isPlaying 
+                ? "flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded transition duration-200"
+                : "flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded transition duration-200";
+        });
+        
+        // تعيين الزر للأحمر مبدئيا لأنه يعمل
+        btnToggle.textContent = "إيقاف المحرك";
+        btnToggle.className = "flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded transition duration-200";
+
+        const speedSlider = document.getElementById('speed-slider');
+        speedSlider.addEventListener('input', (e) => {
+            speed = e.target.value * 0.015;
+        });
+        // التهيئة الأولية للسرعة
+        speed = speedSlider.value * 0.015;
+
+        document.getElementById('check-bfield').addEventListener('change', (e) => {
+            bArrows.forEach(a => a.visible = e.target.checked);
+        });
+
+        document.getElementById('check-current').addEventListener('change', (e) => {
+            const isVisible = e.target.checked;
+            currentArrows.forEach(arrow => arrow.visible = isVisible);
+        });
+
+        document.getElementById('check-force').addEventListener('change', (e) => {
+            const isVisible = e.target.checked;
+            fArrowLeft.visible = isVisible;
+            fArrowRight.visible = isVisible;
+        });
+
+        // التعامل مع تغير حجم الشاشة
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- حلقة الحركة (Animation Loop) ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isPlaying) {
+                rotationAngle += speed;
+                // دوران الملف حول محور Z
+                rotorGroup.rotation.z = rotationAngle;
+
+                // 1. تحديد ما إذا كان المبادل قد عكس التيار (يحدث عندما يصبح الملف عمودياً، أي قاطعاً للمجال)
+                // الزاوية المعيارية بين 0 و 2PI
+                let normalizedAngle = rotationAngle % (Math.PI * 2);
+                if (normalizedAngle < 0) normalizedAngle += Math.PI * 2;
+                
+                // عاكس التيار يبدل عند PI/2 (90 درجة) و 3PI/2 (270 درجة)
+                let isCurrentReversed = (normalizedAngle > Math.PI/2 && normalizedAngle < 3*Math.PI/2);
+
+                const pathDisplay = document.getElementById('current-path-display');
+
+                // تحديث اللوحة النصية
+                if (isCurrentReversed) {
+                    if(pathDisplay) pathDisplay.innerText = 'المسار: d → c → b → a';
+                } else {
+                    if(pathDisplay) pathDisplay.innerText = 'المسار: a → b → c → d';
+                }
+
+                // حركة الأسهم المائية (تنزلق على السلك بشكل متصل)
+                let flowSpeed = 6; // سرعة الانزلاق
+                let currentDistance = (Date.now() / 1000) * flowSpeed;
+
+                for (let i = 0; i < numArrows; i++) {
+                    let s = currentDistance + i * (totalPathLength / numArrows);
+                    let transform = getArrowTransform(s, isCurrentReversed);
+                    currentArrows[i].position.copy(transform.pos);
+                    currentArrows[i].setDirection(transform.dir);
+                }
+
+                // 3. تحديث أسهم القوة F (ثابتة في اتجاهها في الفراغ لأن عاكس التيار يقوم بعمله)
+                // حساب الموقع العالمي (World Position) لمركزي السلكين الأيسر والأيمن
+                const leftWireWorldPos = new THREE.Vector3();
+                wireLeft.getWorldPosition(leftWireWorldPos);
+                
+                const rightWireWorldPos = new THREE.Vector3();
+                wireRight.getWorldPosition(rightWireWorldPos);
+
+                // وضع أسهم القوة في منتصف الأسلاك الموازية لمحور الدوران
+                fArrowLeft.position.copy(leftWireWorldPos);
+                fArrowRight.position.copy(rightWireWorldPos);
+
+                // القوة دائماً للأعلى في السلك الموجود في النصف الأيسر، وللأسفل في النصف الأيمن.
+                // حجم القوة يتناسب مع زاوية القطع (جيب التمام)، أقصاها عندما يكون الملف أفقياً.
+                let forceMagnitude = Math.abs(Math.cos(rotationAngle)) * 3; // 3 هو الطول الأقصى للسهم
+                if (forceMagnitude < 0.1) forceMagnitude = 0.1; // منع السهم من الاختفاء تماماً لأغراض توضيحية
+
+                // السلك "الأيسر" الأصلي قد يذهب لليمين! علينا توجيه القوة بناءً على موقعه الديكارتي الحالي (X)
+                if (leftWireWorldPos.x < 0) {
+                    fArrowLeft.setDirection(new THREE.Vector3(0, -1, 0)); // أسفل (ليتوافق مع الدوران وقاعدة اليد اليمنى لأمبير)
+                } else {
+                    fArrowLeft.setDirection(new THREE.Vector3(0, 1, 0)); // أعلى
+                }
+                fArrowLeft.setLength(forceMagnitude, 0.8, 0.4);
+
+                if (rightWireWorldPos.x < 0) {
+                    fArrowRight.setDirection(new THREE.Vector3(0, -1, 0)); // أسفل
+                } else {
+                    fArrowRight.setDirection(new THREE.Vector3(0, 1, 0)); // أعلى
+                }
+                fArrowRight.setLength(forceMagnitude, 0.8, 0.4);
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // بدء حلقة الحركة
+        animate();
+
+    </script>
+</body>
+</html>
